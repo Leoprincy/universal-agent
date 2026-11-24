@@ -40,7 +40,9 @@ def get_current_identity(
         elif x_api_key:
             provided_key = x_api_key.strip()
 
-        if not provided_key or provided_key != configured_key:
+        import hmac
+
+        if not provided_key or not hmac.compare_digest(provided_key, configured_key):
             raise UnauthorizedError("Invalid or missing API key")
 
         return AuthIdentity(owner=settings.workspace_owner, authenticated=True)
