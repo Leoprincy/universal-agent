@@ -103,6 +103,30 @@ Remove-Item Env:UGA_TEST_DATABASE_URL
 
 Confirm the URL database name is `universal_growth_test` before running the test. Never use `universal_growth` for `UGA_TEST_DATABASE_URL`.
 
+### Frontend and browser tests (Stage 3)
+
+From `apps/dashboard` (Node.js required; Chromium installed once via `npx playwright install chromium`):
+
+```powershell
+npm run typecheck   # TypeScript check
+npm run lint        # ESLint
+npm run build       # production build
+npm test            # Vitest unit/component tests (13 tests)
+npm run test:coverage
+npm run test:e2e    # Playwright browser E2E (8 tests)
+```
+
+`npm run test:e2e` starts its own backend (port 8010, database `universal_growth_e2e`, Redis DB `/1`) and Vite dev server (port 5174) automatically. The E2E database must exist and be migrated once:
+
+```powershell
+# create universal_growth_e2e, then from apps/backend:
+$env:UGA_DATABASE_URL = "postgresql+psycopg://uga:<url-encoded-password>@127.0.0.1:15432/universal_growth_e2e"
+.\.venv\Scripts\python.exe -m alembic upgrade head
+Remove-Item Env:UGA_DATABASE_URL
+```
+
+The dashboard sends `X-API-Key` when `VITE_API_KEY` is set (root `.env` or environment). Backend authentication is mandatory outside `development`/`test`-less environments — see `.env.example`.
+
 ### Health verification
 
 With Docker and the backend running, verify the live dependency state:

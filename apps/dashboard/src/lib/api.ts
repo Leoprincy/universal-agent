@@ -62,10 +62,15 @@ import type {
 
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 const apiBaseUrl = configuredBaseUrl.replace(/\/$/, "");
+const apiKey = import.meta.env.VITE_API_KEY as string | undefined;
+
+function authHeaders(): Record<string, string> {
+  return apiKey ? { "X-API-Key": apiKey } : {};
+}
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, {
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", ...authHeaders() },
   });
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
@@ -105,7 +110,7 @@ export async function createProject(data: ProjectCreateInput): Promise<Project> 
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -126,7 +131,7 @@ export async function updateProject(idOrSlug: string, data: ProjectUpdateInput):
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -141,6 +146,7 @@ export async function updateProject(idOrSlug: string, data: ProjectUpdateInput):
 export async function deleteProject(id: string): Promise<void> {
   const response = await fetch(`${apiBaseUrl}/api/v1/projects/${id}`, {
     method: "DELETE",
+      headers: authHeaders(),
   });
   if (!response.ok && response.status !== 204) {
     throw new Error(`Failed to delete project: HTTP ${response.status}`);
@@ -177,7 +183,7 @@ export async function createResearchRecord(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -198,7 +204,7 @@ export async function updateResearchRecord(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -213,6 +219,7 @@ export async function updateResearchRecord(
 export async function deleteResearchRecord(projectId: string, recordId: string): Promise<void> {
   const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research/${recordId}`, {
     method: "DELETE",
+      headers: authHeaders(),
   });
   if (!response.ok && response.status !== 204) {
     throw new Error(`Failed to delete research record: HTTP ${response.status}`);
@@ -253,7 +260,7 @@ export async function createOpportunity(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -276,7 +283,7 @@ export async function updateOpportunity(
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
+        Accept: "application/json", ...authHeaders(),
       },
       body: JSON.stringify(data),
     }
@@ -294,6 +301,7 @@ export async function deleteOpportunity(projectId: string, idOrSlug: string): Pr
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}`,
     {
       method: "DELETE",
+      headers: authHeaders(),
     }
   );
   if (!response.ok && response.status !== 204) {
@@ -314,7 +322,7 @@ export async function transitionOpportunity(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
+        Accept: "application/json", ...authHeaders(),
       },
       body: JSON.stringify(data),
     }
@@ -347,7 +355,7 @@ export async function associateResearch(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
+        Accept: "application/json", ...authHeaders(),
       },
       body: JSON.stringify({ items }),
     }
@@ -378,6 +386,7 @@ export async function unlinkResearch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}/research/${researchId}`,
     {
       method: "DELETE",
+      headers: authHeaders(),
     }
   );
   if (!response.ok && response.status !== 204) {
@@ -410,7 +419,7 @@ export async function createStrategy(
 ): Promise<GrowthStrategy> {
   const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/strategies`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -430,7 +439,7 @@ export async function updateStrategy(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}`,
     {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify(data),
     }
   );
@@ -447,6 +456,7 @@ export async function deleteStrategy(projectId: string, idOrSlug: string): Promi
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}`,
     {
       method: "DELETE",
+      headers: authHeaders(),
     }
   );
   if (!response.ok && response.status !== 204) {
@@ -465,7 +475,7 @@ export async function transitionStrategy(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}/transition`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify(data),
     }
   );
@@ -518,7 +528,7 @@ export async function createGoal(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify(data),
     }
   );
@@ -540,7 +550,7 @@ export async function updateGoal(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}`,
     {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify(data),
     }
   );
@@ -561,6 +571,7 @@ export async function deleteGoal(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}`,
     {
       method: "DELETE",
+      headers: authHeaders(),
     }
   );
   if (!response.ok && response.status !== 204) {
@@ -580,7 +591,7 @@ export async function recordGoalProgress(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}/progress`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify(data),
     }
   );
@@ -632,7 +643,7 @@ export async function associateOpportunities(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/opportunities`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify({ items }),
     }
   );
@@ -653,6 +664,7 @@ export async function unlinkOpportunity(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/opportunities/${opportunityId}`,
     {
       method: "DELETE",
+      headers: authHeaders(),
     }
   );
   if (!response.ok && response.status !== 204) {
@@ -677,7 +689,7 @@ async function mutateJson<T>(
     method,
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
+      Accept: "application/json", ...authHeaders(),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

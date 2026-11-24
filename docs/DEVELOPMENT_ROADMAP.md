@@ -63,3 +63,14 @@ This roadmap formalizes the sequential eight-phase development model for Univers
 - External services remain optional and configurable; self-hosted operation remains supported.
 - Destructive or externally visible campaign actions require explicit product-level safeguards.
 - Provider and model choices are made against a concrete use case rather than embedded in foundational modules.
+
+## Gap-Closure Stages (Post-Phase-8 Audit)
+
+Independent audit verdict: CONDITIONAL PASS. Remediation proceeds in stages; each requires its own verification before the next begins.
+
+- **Stage 1 — Security hardening (done):** mandatory `UGA_API_KEY` outside `development`; constant-time comparison; docs endpoints disabled outside development; credential-encryption and approval-boundary verification. Commits `c9d2881`, `616d427`, `f4a1fab`.
+- **Stage 2 — Test coverage (done):** pytest-cov branch coverage (87%→91%), 29 risk-based tests, one defect fixed (naive/aware datetime in `GoalService.record_progress`). Commit `f9faa5b`.
+- **Stage 3 — Frontend & browser testing (done):** Vitest+RTL component tests (13), Playwright Chromium E2E against real backend/PostgreSQL/Redis (8), dedicated `universal_growth_e2e` DB, `VITE_API_KEY` auth support added to the API client. See `docs/STAGE_3_*.md`.
+- **Stage 4 — Performance & reliability (pending).**
+- **Stage 5 — Operational independence (pending).**
+- **Stage 6 — Autonomous intelligence (pending).**
