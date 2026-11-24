@@ -67,7 +67,10 @@ created through the existing domain services, so lifecycle, history, and approva
 boundaries are unchanged. Autonomy is capped at level 2 (plan); levels 3–4 and all
 always-approval actions (spend, publish, contact, delete, security) have no execution
 path. API: `/projects/{id}/intelligence*`; dashboard: Intelligence console.
-Details: `docs/STAGE_6_*.md`.
+Gap closure added: SSRF-hardened research fetcher, connector architecture
+(DDG Lite), per-call usage accounting (`intelligence_usage_records` + `/usage`),
+knowledge freshness (TTL/`stale`/supersession), prompt-injection delimiters with
+adversarial tests, and a live-verified Ollama path. Details: `docs/STAGE_6_*.md`.
 
 ## Operational behavior
 

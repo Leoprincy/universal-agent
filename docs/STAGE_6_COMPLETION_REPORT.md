@@ -131,3 +131,17 @@ Clean at completion; nothing pushed.
 "intelligence" currently means *bounded, provenance-honest, approval-gated
 planning* — not autonomous execution, not live-model-verified, not real market
 research. Those are documented gaps, not hidden claims.
+
+---
+
+## Addendum — Gap Closure Phase
+
+A follow-on phase closed/hardened the register in `STAGE_6_GAP_REGISTER.md`
+(18 gaps: 6 CLOSED, 2 PARTIALLY CLOSED, 5 DEFERRED, 4 NOT APPLICABLE, 1 OPEN-
+bounded). Highlights: SSRF-hardened `fetcher.py`, connector architecture +
+DDG Lite connector, `intelligence_usage_records` + `/usage` endpoint, knowledge
+TTL/stale/supersession, `<untrusted_research>` injection containment with
+adversarial tests, idempotent run creation, and a **live-verified Ollama run**
+(`gemma3:4b`, succeeded, real token usage). See `STAGE_6_GAP_CLOSURE_REPORT.md`
+and the five sibling `STAGE_6_*` hardening/verification docs. Backend suite:
+495 passed; frontend: 34 vitest + tsc + eslint clean.

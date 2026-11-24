@@ -168,9 +168,19 @@ plan); nothing executes external actions — strategies are approval-gated plans
   is always labelled simulated; real model output is labelled hypothesis.
 - API: `GET/POST /api/v1/projects/{id}/intelligence`,
   `GET .../intelligence/{run_id}`, `POST .../intelligence/{run_id}/cancel`,
-  `GET .../intelligence/knowledge`.
+  `GET .../intelligence/knowledge`, `GET .../intelligence/usage`.
+- Research fetching is SSRF-hardened (`app/intelligence/fetcher.py`): scheme/port
+  allowlists, DNS+IP validation, per-redirect revalidation, size/time bounds.
+- Research connectors (`UGA_RESEARCH_SEARCH_PROVIDER`) feed provenance-tagged
+  external observations; see `docs/STAGE_6_RESEARCH_CONNECTORS.md`.
+- Every model call is accounted in `intelligence_usage_records` (provider, model,
+  tokens, duration, status) with a project-level `/usage` summary — costs are
+  never invented for local providers.
+- Knowledge items carry freshness (`last_verified_at`, `expires_at`, `stale`)
+  and cross-run supersession history.
 - Dashboard: the **Intelligence** page creates runs, shows per-step progress,
-  provenance-tagged findings, and linked opportunities/strategies.
+  provenance-tagged findings, usage totals, stale badges, and linked
+  opportunities/strategies.
 - Docs: `docs/STAGE_6_*.md` (architecture, autonomy & safety, provider guide,
   research & evidence, first-product workflow, gap register).
 

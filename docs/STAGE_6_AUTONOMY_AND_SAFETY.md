@@ -59,9 +59,19 @@ opportunity is traceable back to the exact run and model that produced it.
 
 ## What is honestly NOT protected yet
 
-- No per-run token/cost accounting beyond call counts (providers don't all return usage).
 - `UGA_INTELLIGENCE_MAX_RUN_SECONDS` is declared but not yet enforced as a hard wall —
   the job timeout is the effective bound.
 - No anomaly detection / automatic suspension (level-4 concern).
 - Mock provider is the default; production deployments must consciously select a real
   provider — `mock` output is always labelled, never passed off as research.
+
+## Gap-closure update
+
+- Per-call token/cost accounting now exists (`intelligence_usage_records`,
+  `/usage` summary) — provider-reported tokens only, costs never invented.
+- Prompt-injection containment hardened: all external content is wrapped in
+  `<untrusted_research>` blocks; adversarial tests prove injected autonomy/
+  approval directives cannot take effect (enforced in backend code).
+- Autonomy regression tests cover invalid levels, step-gating bypass attempts,
+  approval requirements, revocation/expiry, duplicate execution, project
+  isolation, and cancellation mid-run (`test_stage6_gap_closure.py`).
