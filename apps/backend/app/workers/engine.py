@@ -167,6 +167,21 @@ class WorkerEngine:
                     or job.locked_by != self.worker_id):
                 return
             now = _utcnow()
+            if job.cancel_requested_at is not None:
+                # A pending cooperative cancel wins over every other
+                # outcome — checked under the row lock so a cancel that
+                # commits between the handler finishing and this update
+                # cannot be overwritten by 'completed'/'failed'/'pending'.
+                job.status = "cancelled"
+                job.completed_at = now
+                job.last_error = (error or "cooperative cancellation")[:4000]
+                job.locked_by = None
+                job.locked_until = None
+                self._event(session, job, "cancelled", "running", "cancelled",
+                            self.worker_id, "cooperative cancellation")
+                job.updated_at = now
+                session.commit()
+                return
             if retry_at is not None:
                 # retryable failure → back to pending with backoff schedule
                 job.status = "pending"
