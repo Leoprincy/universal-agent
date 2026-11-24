@@ -28,6 +28,11 @@ from app.jobs.queue import UnavailableJobQueue
 
 logger = logging.getLogger(__name__)
 
+# A `queued` job older than this with no pending/recent dispatch is assumed
+# to have lost its Redis queue entry (worker crash between pop and claim,
+# or Redis data loss) and is re-dispatched through the outbox.
+STALE_QUEUED_GRACE_SECONDS = 300.0
+
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -53,6 +58,7 @@ async def scheduler_tick(session_factory: sessionmaker) -> dict[str, int]:
     try:
         service = JobService(session, UnavailableJobQueue())
         promoted = service.promote_due_pending()
+        redispatched = service.redispatch_stale_queued(STALE_QUEUED_GRACE_SECONDS)
 
         now = _utcnow()
         schedules = session.scalars(
@@ -94,7 +100,8 @@ async def scheduler_tick(session_factory: sessionmaker) -> dict[str, int]:
             schedule.next_run_at = next_slot_after(schedule, now)
             schedule.updated_at = now
         session.commit()
-        return {"promoted": promoted, "materialized": materialized}
+        return {"promoted": promoted, "materialized": materialized,
+                "redispatched": redispatched}
     except Exception:
         session.rollback()
         raise

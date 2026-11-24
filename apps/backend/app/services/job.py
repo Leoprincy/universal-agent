@@ -256,6 +256,69 @@ class JobService:
             self._session.commit()
         return len(jobs)
 
+    def redispatch_stale_queued(
+        self, grace_seconds: float, limit: int = 100
+    ) -> int:
+        """Re-dispatch `queued` jobs whose queue entry may have been lost.
+
+        A worker that pops a job ID from Redis and then crashes before
+        claiming leaves the job `queued` with no queue entry — nothing else
+        reconciles that state. Jobs queued longer than `grace_seconds` with
+        a due (or absent) schedule get a fresh pending outbox row so the
+        publisher pushes the ID again. Duplicate queue entries are harmless
+        because claims are atomic. Skips jobs that already have a pending
+        outbox row or were dispatched within the grace window.
+        """
+        now = _utcnow()
+        cutoff = now.timestamp() - grace_seconds
+        stale_before = datetime.fromtimestamp(cutoff, tz=timezone.utc)
+        jobs = self._session.scalars(
+            select(Job)
+            .where(
+                (Job.status == "queued")
+                & (Job.updated_at < stale_before)
+                & ((Job.scheduled_at.is_(None)) | (Job.scheduled_at <= now))
+            )
+            .order_by(Job.updated_at)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        ).all()
+        redispatched = 0
+        for job in jobs:
+            pending_dispatch = self._session.scalar(
+                select(JobOutboxEvent.id).where(
+                    (JobOutboxEvent.job_id == job.id)
+                    & (JobOutboxEvent.status == "pending")
+                )
+            )
+            if pending_dispatch is not None:
+                continue
+            recent_publish = self._session.scalar(
+                select(JobOutboxEvent.id).where(
+                    (JobOutboxEvent.job_id == job.id)
+                    & (JobOutboxEvent.status == "published")
+                    & (JobOutboxEvent.published_at > stale_before)
+                )
+            )
+            if recent_publish is not None:
+                continue
+            self._session.add(
+                JobOutboxEvent(
+                    id=str(uuid.uuid4()),
+                    job_id=job.id,
+                    project_id=job.project_id,
+                    status="pending",
+                )
+            )
+            self._record_event(
+                job, "queued", "queued", "queued", "scheduler",
+                "redispatch: queue entry lost or expired",
+            )
+            redispatched += 1
+        if redispatched:
+            self._session.commit()
+        return redispatched
+
     def queue_eligible_jobs(self, project_id: str | None = None) -> Sequence[Job]:
         """Pending jobs whose scheduled_at is due (or unset). Read-only."""
         now = _utcnow()

@@ -1,0 +1,81 @@
+{
+  "base": "http://127.0.0.1:8010",
+  "levels": [
+    {
+      "users": 1,
+      "duration_s": 15.0,
+      "requests": 863,
+      "rps": 57.5,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "200": 809,
+        "201": 54
+      },
+      "latency_ms": {
+        "p50": 16.0,
+        "p90": 31.0,
+        "p95": 32.0,
+        "p99": 47.0,
+        "max": 78.0
+      }
+    },
+    {
+      "users": 5,
+      "duration_s": 15.0,
+      "requests": 1879,
+      "rps": 125.3,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "200": 1778,
+        "201": 101
+      },
+      "latency_ms": {
+        "p50": 32.0,
+        "p90": 62.0,
+        "p95": 63.0,
+        "p99": 79.0,
+        "max": 110.0
+      }
+    },
+    {
+      "users": 10,
+      "duration_s": 15.0,
+      "requests": 1637,
+      "rps": 109.1,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "200": 1553,
+        "201": 84
+      },
+      "latency_ms": {
+        "p50": 63.0,
+        "p90": 156.0,
+        "p95": 219.0,
+        "p99": 375.0,
+        "max": 750.0
+      }
+    },
+    {
+      "users": 25,
+      "duration_s": 15.0,
+      "requests": 1197,
+      "rps": 79.8,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "status_codes": {
+        "200": 1144,
+        "201": 53
+      },
+      "latency_ms": {
+        "p50": 203.0,
+        "p90": 672.0,
+        "p95": 860.0,
+        "p99": 1531.0,
+        "max": 3218.0
+      }
+    }
+  ]
+}

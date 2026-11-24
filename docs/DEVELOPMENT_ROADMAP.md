@@ -71,6 +71,6 @@ Independent audit verdict: CONDITIONAL PASS. Remediation proceeds in stages; eac
 - **Stage 1 — Security hardening (done):** mandatory `UGA_API_KEY` outside `development`; constant-time comparison; docs endpoints disabled outside development; credential-encryption and approval-boundary verification. Commits `c9d2881`, `616d427`, `f4a1fab`.
 - **Stage 2 — Test coverage (done):** pytest-cov branch coverage (87%→91%), 29 risk-based tests, one defect fixed (naive/aware datetime in `GoalService.record_progress`). Commit `f9faa5b`.
 - **Stage 3 — Frontend & browser testing (done):** Vitest+RTL component tests (13), Playwright Chromium E2E against real backend/PostgreSQL/Redis (8), dedicated `universal_growth_e2e` DB, `VITE_API_KEY` auth support added to the API client. See `docs/STAGE_3_*.md`.
-- **Stage 4 — Performance & reliability (pending).**
+- **Stage 4 — Performance & reliability (done):** bounded httpx load harness (0 errors at 25 users after pool fix), stuck-`queued`-job redispatch fix, bounded Redis health check, configurable DB pool, 19 new reliability/concurrency tests (real-PG claim races). See `docs/STAGE_4_*.md`.
 - **Stage 5 — Operational independence (pending).**
 - **Stage 6 — Autonomous intelligence (pending).**

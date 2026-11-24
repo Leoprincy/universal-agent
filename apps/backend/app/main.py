@@ -31,7 +31,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         redis_url = app_settings.redis_url.get_secret_value() if app_settings.redis_url else None
         app.state.settings = app_settings
-        app.state.database = DatabaseConnection(database_url)
+        app.state.database = DatabaseConnection(
+            database_url,
+            pool_size=app_settings.db_pool_size,
+            max_overflow=app_settings.db_max_overflow,
+            pool_timeout=app_settings.db_pool_timeout,
+        )
         app.state.redis = RedisConnection(redis_url)
         logger.info("Application startup complete", extra={"environment": app_settings.environment})
         try:

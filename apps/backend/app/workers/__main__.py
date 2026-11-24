@@ -32,7 +32,10 @@ logger = logging.getLogger("uga.worker")
 async def _amain() -> int:
     settings = get_settings()
     db = DatabaseConnection(
-        settings.database_url.get_secret_value() if settings.database_url else None
+        settings.database_url.get_secret_value() if settings.database_url else None,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout=settings.db_pool_timeout,
     )
     if not db.configured:
         logger.error("UGA_DATABASE_URL is not configured; worker cannot start")

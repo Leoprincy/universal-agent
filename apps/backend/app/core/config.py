@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     workspace_owner: str = "default"
     credential_encryption_key: SecretStr | None = None
     approval_ttl_seconds: int = Field(default=86400, gt=0)
+    db_pool_size: int = Field(default=10, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout: float = Field(default=5.0, gt=0)
 
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):
