@@ -155,6 +155,25 @@ supervision, backup/restore, migrations, and recovery procedures are
 documented in `docs/STAGE_5_*.md` — start with
 `STAGE_5_DEPLOYMENT_GUIDE.md` and `STAGE_5_BACKUP_AND_RESTORE.md`.
 
+### Intelligence (Stage 6)
+
+UGA can run bounded intelligence workflows per project: register/select a
+product, supply context and optional source URLs, and the worker executes a
+research → findings → opportunities → strategy pipeline inside the existing
+job infrastructure. Autonomy levels 0–2 are implemented (observe / recommend /
+plan); nothing executes external actions — strategies are approval-gated plans.
+
+- Model providers are replaceable via `UGA_MODEL_PROVIDER` (`mock` default —
+  deterministic, offline, zero cost; `ollama`; `openai_compatible`). Mock output
+  is always labelled simulated; real model output is labelled hypothesis.
+- API: `GET/POST /api/v1/projects/{id}/intelligence`,
+  `GET .../intelligence/{run_id}`, `POST .../intelligence/{run_id}/cancel`,
+  `GET .../intelligence/knowledge`.
+- Dashboard: the **Intelligence** page creates runs, shows per-step progress,
+  provenance-tagged findings, and linked opportunities/strategies.
+- Docs: `docs/STAGE_6_*.md` (architecture, autonomy & safety, provider guide,
+  research & evidence, first-product workflow, gap register).
+
 From `apps/dashboard`:
 
 ```powershell

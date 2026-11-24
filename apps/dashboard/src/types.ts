@@ -737,3 +737,68 @@ export interface OpsOverview {
     next_run_at: string | null; last_run_at: string | null;
   }[];
 }
+
+// ── Stage 6: Intelligence ─────────────────────────────────────────────────
+
+export interface IntelligenceRun {
+  id: string;
+  project_id: string;
+  objective: string;
+  autonomy_level: number;
+  provider: string;
+  model: string | null;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  job_id: string | null;
+  max_model_calls: number;
+  model_calls_used: number;
+  error: string | null;
+  result_summary: string | null;
+  created_by: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface IntelligenceRunStep {
+  id: string;
+  seq: number;
+  step: string;
+  status: "pending" | "running" | "succeeded" | "failed" | "skipped";
+  detail_json: Record<string, unknown> | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface KnowledgeItem {
+  id: string;
+  kind: string;
+  title: string;
+  content: string;
+  provenance: string;
+  source_ref: string | null;
+  confidence: number | null;
+  metadata_json: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface IntelligenceRunDetail {
+  run: IntelligenceRun;
+  steps: IntelligenceRunStep[];
+  knowledge: KnowledgeItem[];
+  opportunities: Record<string, unknown>[];
+  strategies: Record<string, unknown>[];
+}
+
+export interface IntelligenceRunListResponse {
+  items: IntelligenceRun[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface KnowledgeListResponse {
+  items: KnowledgeItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}

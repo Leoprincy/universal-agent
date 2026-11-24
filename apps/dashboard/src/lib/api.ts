@@ -17,12 +17,16 @@ import type {
   GrowthStrategyTransitionInput,
   GrowthStrategyUpdateInput,
   HealthResponse,
+  IntelligenceRun,
+  IntelligenceRunDetail,
+  IntelligenceRunListResponse,
   Job,
   JobEvent,
   JobListResponse,
   JobSchedule,
   JobScheduleListResponse,
   JobStats,
+  KnowledgeListResponse,
   OpsOverview,
   IntegrationAction,
   IntegrationActionCreateInput,
@@ -1105,4 +1109,64 @@ export function setJobScheduleEnabled(
 
 export function getOpsOverview(): Promise<OpsOverview> {
   return getJson<OpsOverview>("/api/v1/ops/overview");
+}
+
+// ── Stage 6: Intelligence ─────────────────────────────────────────────────
+
+export function listIntelligenceRuns(
+  projectId: string,
+  options?: { limit?: number; offset?: number },
+): Promise<IntelligenceRunListResponse> {
+  const params = new URLSearchParams();
+  if (options?.limit !== undefined) params.set("limit", String(options.limit));
+  if (options?.offset !== undefined) params.set("offset", String(options.offset));
+  const qs = params.toString();
+  return getJson<IntelligenceRunListResponse>(
+    `/api/v1/projects/${projectId}/intelligence${qs ? `?${qs}` : ""}`
+  );
+}
+
+export function createIntelligenceRun(
+  projectId: string,
+  data: {
+    objective: string;
+    autonomy_level?: number;
+    source_urls?: string[];
+    max_model_calls?: number;
+  },
+): Promise<IntelligenceRun> {
+  return mutateJson<IntelligenceRun>(
+    `/api/v1/projects/${projectId}/intelligence`, "POST", data
+  );
+}
+
+export function getIntelligenceRun(
+  projectId: string, runId: string,
+): Promise<IntelligenceRunDetail> {
+  return getJson<IntelligenceRunDetail>(
+    `/api/v1/projects/${projectId}/intelligence/${runId}`
+  );
+}
+
+export function cancelIntelligenceRun(
+  projectId: string, runId: string,
+): Promise<IntelligenceRun> {
+  return mutateJson<IntelligenceRun>(
+    `/api/v1/projects/${projectId}/intelligence/${runId}/cancel`, "POST"
+  );
+}
+
+export function listKnowledge(
+  projectId: string,
+  options?: { kind?: string; provenance?: string; limit?: number; offset?: number },
+): Promise<KnowledgeListResponse> {
+  const params = new URLSearchParams();
+  if (options?.kind) params.set("kind", options.kind);
+  if (options?.provenance) params.set("provenance", options.provenance);
+  if (options?.limit !== undefined) params.set("limit", String(options.limit));
+  if (options?.offset !== undefined) params.set("offset", String(options.offset));
+  const qs = params.toString();
+  return getJson<KnowledgeListResponse>(
+    `/api/v1/projects/${projectId}/intelligence/knowledge${qs ? `?${qs}` : ""}`
+  );
 }

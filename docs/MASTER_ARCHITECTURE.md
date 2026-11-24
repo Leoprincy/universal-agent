@@ -54,6 +54,21 @@ PostgreSQL is the durable relational store and SQLAlchemy is the backend access 
 6. **Single deployable application.** The API and dashboard remain a modular monolith for now. Domain boundaries can be extracted later only when operational needs justify it.
 7. **Redis is optional to the app process.** A missing Redis URL degrades health reporting without preventing the API from starting, keeping local development and future deployment choices flexible.
 
+## Stage 6 — intelligence layer
+
+`app/intelligence` adds a bounded, auditable growth-intelligence workflow on top of the
+existing platform. An `intelligence.run` job (ordinary queue/worker/cancel machinery)
+executes level-gated steps — context → research → synthesis → opportunities → strategy —
+recording each step in `intelligence_run_steps`. Model access goes through a replaceable
+provider abstraction (`mock` | `ollama` | `openai_compatible`); all output is validated
+against pydantic contracts and stored as provenance-tagged `knowledge_items`
+(`mock_simulated`/`model_hypothesis`, never `verified`). Opportunities and strategies are
+created through the existing domain services, so lifecycle, history, and approval
+boundaries are unchanged. Autonomy is capped at level 2 (plan); levels 3–4 and all
+always-approval actions (spend, publish, contact, delete, security) have no execution
+path. API: `/projects/{id}/intelligence*`; dashboard: Intelligence console.
+Details: `docs/STAGE_6_*.md`.
+
 ## Operational behavior
 
 `GET /api/v1/health` returns HTTP 200 with `healthy` only when both configured infrastructure dependencies respond. Missing or unreachable dependencies produce `degraded`, with a per-component state of `not_configured` or `unavailable`. `GET /api/v1/system/info` returns only application name, version, and environment. Error responses use a common envelope, and unexpected server errors are logged without exposing exception contents to clients.

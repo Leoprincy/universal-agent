@@ -3,6 +3,7 @@ import {
   Activity,
   AlertCircle,
   BookOpen,
+  Brain,
   Calendar,
   ChevronDown,
   CircleHelp,
@@ -40,6 +41,7 @@ import {
 import { AdminConsole } from "./components/AdminConsole";
 import { ExperimentsConsole } from "./components/ExperimentsConsole";
 import { IntegrationsConsole } from "./components/IntegrationsConsole";
+import { IntelligenceConsole } from "./components/IntelligenceConsole";
 import { JobsConsole } from "./components/JobsConsole";
 import { LearningsConsole } from "./components/LearningsConsole";
 import { ResearchVault } from "./components/ResearchVault";
@@ -56,7 +58,7 @@ import type {
   SystemInfo,
 } from "./types";
 
-type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Agent Activity" | "Settings";
+type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Settings";
 type Connection =
   | { state: "loading" }
   | { state: "offline"; checkedAt: Date }
@@ -72,7 +74,7 @@ const navigation: { label: Page; icon: LucideIcon }[] = [
   { label: "Learnings", icon: BookOpen },
   { label: "Jobs", icon: Activity },
   { label: "Integrations", icon: Plug },
-  { label: "Agent Activity", icon: Activity },
+  { label: "Intelligence", icon: Brain },
 ];
 
 function App() {
@@ -127,7 +129,7 @@ function App() {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   };
 
-  const title = page === "Agent Activity" ? "Agent activity" : page;
+  const title = page === "Intelligence" ? "Intelligence" : page;
 
   return (
     <div className="app-shell min-h-screen bg-canvas text-white">
@@ -290,7 +292,13 @@ function App() {
               onSelectProject={setActiveProjectId}
             />
           )}
-          {page === "Agent Activity" && <EmptyPage kind="activity" />}
+          {page === "Intelligence" && (
+            <IntelligenceConsole
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
           {page === "Settings" && <SettingsPage connection={connection} />}
         </div>
       </main>
@@ -900,21 +908,6 @@ function StatusBadge({ status, label }: { status: ComponentHealth["status"]; lab
   return <span className={`status-badge ${status}`}><span className="status-dot" />{label}</span>;
 }
 
-function EmptyPage(_: { kind: "activity" }) {
-  return (
-    <div className="empty-page-wrap">
-      <div className="page-heading">
-        <div><div className="eyebrow"><span className="eyebrow-line" /> WORKSPACE</div><h1>Agent activity<span className="heading-period">.</span></h1><p className="page-subtitle">A timeline of actions and outcomes across your workspace.</p></div>
-      </div>
-      <section className="empty-page panel">
-        <div className="empty-page-icon"><Activity size={22} strokeWidth={1.6} /></div>
-        <span className="panel-kicker">ACTIVITY TIMELINE</span>
-        <h2>Nothing happening yet</h2>
-        <p>Agent activity and campaign events will appear here as work is introduced to the platform.</p>
-      </section>
-    </div>
-  );
-}
 
 function SettingsPage({ connection }: { connection: Connection }) {
   const health = connection.state === "online" ? connection.health : undefined;
