@@ -15,6 +15,7 @@ import {
   cancelIntelligenceRun,
   createIntelligenceRun,
   getIntelligenceRun,
+  getIntelligenceUsage,
   listIntelligenceRuns,
 } from "../lib/api";
 import type {
@@ -22,6 +23,7 @@ import type {
   IntelligenceRunDetail,
   KnowledgeItem,
   Project,
+  UsageSummaryResponse,
 } from "../types";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -81,6 +83,11 @@ function KnowledgeCard({ item }: { item: KnowledgeItem }) {
         <span className="text-xs uppercase tracking-wide text-neutral-500">{item.kind}</span>
         <span className="flex-1 truncate text-sm text-neutral-200">{item.title}</span>
         <ProvenanceBadge provenance={item.provenance} />
+        {item.stale && (
+          <span className="rounded-full border border-orange-500/40 px-1.5 py-0.5 text-[10px] font-medium text-orange-300">
+            stale
+          </span>
+        )}
         {item.confidence !== null && (
           <span className="text-[11px] text-neutral-500">conf {item.confidence.toFixed(2)}</span>
         )}
@@ -90,7 +97,9 @@ function KnowledgeCard({ item }: { item: KnowledgeItem }) {
           <p className="whitespace-pre-wrap text-sm text-neutral-300">{item.content}</p>
           <div className="mt-1 flex gap-3 text-[11px] text-neutral-500">
             {item.source_ref && <span>source: {item.source_ref}</span>}
-            <span>{fmt(item.created_at)}</span>
+            {item.last_verified_at && <span>verified: {fmt(item.last_verified_at)}</span>}
+            {item.expires_at && <span>expires: {fmt(item.expires_at)}</span>}
+            <span>collected: {fmt(item.created_at)}</span>
           </div>
         </div>
       )}
@@ -118,6 +127,7 @@ export function IntelligenceConsole({
   const [autonomy, setAutonomy] = useState(1);
   const [sourceUrls, setSourceUrls] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [usage, setUsage] = useState<UsageSummaryResponse | null>(null);
 
   const refresh = useCallback(async () => {
     if (!projectId) return;
@@ -127,6 +137,9 @@ export function IntelligenceConsole({
       const res = await listIntelligenceRuns(projectId, { limit: 25 });
       setRuns(res.items);
       setTotal(res.total);
+      getIntelligenceUsage(projectId)
+        .then(setUsage)
+        .catch(() => setUsage(null));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load intelligence runs");
     } finally {
@@ -278,6 +291,16 @@ export function IntelligenceConsole({
       </form>
 
       {error && <div className="rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
+
+      {usage && usage.total_calls > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-2 text-[11px] text-neutral-500">
+          <span className="font-medium uppercase tracking-wide text-neutral-600">Model usage</span>
+          <span>{usage.total_calls} calls ({usage.successful_calls} ok, {usage.failed_calls} failed, {usage.invalid_output_calls} invalid)</span>
+          {usage.total_tokens !== null && <span>{usage.total_tokens} tokens</span>}
+          {usage.simulated_calls > 0 && <span className="text-fuchsia-400">{usage.simulated_calls} simulated</span>}
+          <span>cost: {usage.cost_source === "provider_reported" ? "provider-reported" : "unpriced/local"}</span>
+        </div>
+      )}
 
       <div className="text-xs text-neutral-500">{total} run{total === 1 ? "" : "s"}</div>
 

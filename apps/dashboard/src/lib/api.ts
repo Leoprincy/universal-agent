@@ -27,6 +27,7 @@ import type {
   JobScheduleListResponse,
   JobStats,
   KnowledgeListResponse,
+  UsageSummaryResponse,
   OpsOverview,
   IntegrationAction,
   IntegrationActionCreateInput,
@@ -1168,5 +1169,13 @@ export function listKnowledge(
   const qs = params.toString();
   return getJson<KnowledgeListResponse>(
     `/api/v1/projects/${projectId}/intelligence/knowledge${qs ? `?${qs}` : ""}`
+  );
+}
+
+export function getIntelligenceUsage(
+  projectId: string
+): Promise<UsageSummaryResponse> {
+  return getJson<UsageSummaryResponse>(
+    `/api/v1/projects/${projectId}/intelligence/usage`
   );
 }

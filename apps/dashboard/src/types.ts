@@ -777,6 +777,9 @@ export interface KnowledgeItem {
   provenance: string;
   source_ref: string | null;
   confidence: number | null;
+  last_verified_at: string | null;
+  expires_at: string | null;
+  stale: boolean;
   metadata_json: Record<string, unknown> | null;
   created_at: string;
 }
@@ -801,4 +804,38 @@ export interface KnowledgeListResponse {
   total: number;
   limit: number;
   offset: number;
+}
+
+export interface UsageRecord {
+  id: string;
+  task: string;
+  provider: string;
+  model: string | null;
+  simulated: boolean;
+  status: string;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  total_tokens: number | null;
+  estimated_cost: number | null;
+  currency: string | null;
+  cost_source: string;
+  duration_ms: number | null;
+  attempt: number;
+  error: string | null;
+  created_at: string;
+}
+
+export interface UsageSummaryResponse {
+  project_id: string;
+  total_calls: number;
+  successful_calls: number;
+  failed_calls: number;
+  invalid_output_calls: number;
+  simulated_calls: number;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  total_tokens: number | null;
+  estimated_cost: number | null;
+  cost_source: string;
+  by_provider: Record<string, unknown>;
 }
