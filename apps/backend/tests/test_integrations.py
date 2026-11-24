@@ -386,3 +386,41 @@ class TestCodecFailures:
     def test_roundtrip_compatibility(self):
         codec = CredentialCodec(Fernet.generate_key().decode())
         assert codec.decrypt(codec.encrypt("roundtrip")) == "roundtrip"
+
+
+class TestExecutionFailurePaths:
+    def test_adapter_exception_marks_action_failed(self, service, project, monkeypatch):
+        import app.services.integration as mod
+
+        class BoomAdapter:
+            def execute(self, request):
+                raise RuntimeError("adapter exploded")
+
+        monkeypatch.setattr(mod, "get_adapter", lambda t: BoomAdapter())
+        p = _provider(service, project)
+        action, _ = _action(service, p, project)
+        service.approve(action.id, project.id, "a", None)
+        done = service.execute(action.id, project.id, "e")
+        assert done.status == "failed"
+        assert "adapter exploded" in (done.error or "")
+        log = service.list_call_logs(action.id, project.id)[0]
+        assert log.status == "failed"
+        assert "adapter exploded" in (log.error or "")
+
+    def test_execute_without_codec_uses_no_credentials(self, db_session, project, codec):
+        # codec present for write, then service without codec for execute
+        svc = IntegrationService(db_session, credential_codec=codec)
+        p = svc.create_provider(
+            IntegrationProviderCreate(name="S2", adapter_type="sandbox"), project_id=project.id
+        )
+        svc.set_credential(p.id, '{"k":"v"}', project_id=project.id)
+        svc_no_codec = IntegrationService(db_session, credential_codec=None)
+        action, _ = svc_no_codec.create_action(
+            p.id,
+            IntegrationActionCreate(action_type="post_update", payload={"text": "x"}),
+            project_id=project.id,
+            actor="t",
+        )
+        svc_no_codec.approve(action.id, project.id, "a", None)
+        done = svc_no_codec.execute(action.id, project.id, "e")
+        assert done.status == "succeeded"  # sandbox adapter needs no credentials

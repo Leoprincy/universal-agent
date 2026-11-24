@@ -20,6 +20,15 @@ from app.schemas.goal import (
 )
 
 
+def _aware(dt: datetime | None) -> datetime | None:
+    """Normalize DB-returned naive datetimes to UTC-aware for comparison."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 class GoalService:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -231,7 +240,7 @@ class GoalService:
                 goal.status = "achieved"
             elif not is_increasing and new_val <= target:
                 goal.status = "achieved"
-            elif goal.deadline and datetime.now(timezone.utc) > goal.deadline:
+            elif goal.deadline and datetime.now(timezone.utc) > _aware(goal.deadline):
                 goal.status = "behind"
             elif progress_pct < 0:
                 goal.status = "at_risk"

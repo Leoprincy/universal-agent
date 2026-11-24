@@ -194,3 +194,49 @@ class _NullQueue:
     async def push(self, job_id): pass
     async def pop(self, timeout=None): return None
     async def depth(self): return 0
+
+
+def test_e2e_maintenance_callbacks_and_clean_stop(isolated_env):
+    """Stage 2: maintenance loop invokes publisher/scheduler/heartbeat
+    callbacks and run()/stop() shuts down cleanly."""
+    asyncio.run(_maintenance(isolated_env))
+
+
+async def _maintenance(isolated_env):
+    sf, redis1_url = isolated_env
+    calls = {"publisher": 0, "scheduler": 0, "heartbeat": 0}
+
+    async def publisher():
+        calls["publisher"] += 1
+        return 0
+
+    async def scheduler():
+        calls["scheduler"] += 1
+        return {}
+
+    async def heartbeat():
+        calls["heartbeat"] += 1
+
+    client = Redis.from_url(redis1_url)
+    try:
+        await client.delete("uga:job-queue")
+        engine = WorkerEngine(
+            session_factory=sf,
+            queue=RedisJobQueue(client),
+            concurrency=1,
+            poll_interval=0.2,
+            publisher=publisher,
+            scheduler=scheduler,
+            heartbeat=heartbeat,
+            recovery_interval=0.3,
+        )
+        task = asyncio.create_task(engine.run())
+        await asyncio.sleep(1.2)
+        engine.stop()
+        await asyncio.wait_for(task, timeout=5)
+        assert calls["publisher"] >= 1
+        assert calls["scheduler"] >= 1
+        assert calls["heartbeat"] >= 1
+    finally:
+        await client.delete("uga:job-queue")
+        await client.aclose()
