@@ -116,6 +116,17 @@ def get_job_service(
     return JobService(session, queue=queue)
 
 
+def get_intelligence_service(
+    request: Request,
+    session: Session = Depends(get_db_session),
+    queue=Depends(get_job_queue),
+) -> "IntelligenceService":
+    from app.intelligence.service import IntelligenceService
+    return IntelligenceService(
+        session, queue=queue, settings=request.app.state.settings
+    )
+
+
 def get_integration_service(request: Request, session: Session = Depends(get_db_session)) -> IntegrationService:
     settings = request.app.state.settings
     codec = None

@@ -1,0 +1,84 @@
+"""Stage 6 intelligence API schemas."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class IntelligenceRunCreate(BaseModel):
+    objective: str = Field(min_length=10, max_length=2000)
+    autonomy_level: int = Field(default=1, ge=0, le=4)
+    source_urls: list[str] = Field(default_factory=list, max_length=3)
+    max_model_calls: Optional[int] = Field(default=None, ge=1, le=50)
+
+
+class IntelligenceRunStepResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    seq: int
+    step: str
+    status: str
+    detail_json: Optional[dict[str, Any]] = None
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+
+
+class KnowledgeItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    kind: str
+    title: str
+    content: str
+    provenance: str
+    source_ref: Optional[str] = None
+    confidence: Optional[float] = None
+    metadata_json: Optional[dict[str, Any]] = None
+    created_at: datetime
+
+
+class IntelligenceRunResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    project_id: str
+    objective: str
+    autonomy_level: int
+    provider: str
+    model: Optional[str] = None
+    status: str
+    job_id: Optional[str] = None
+    max_model_calls: int
+    model_calls_used: int
+    error: Optional[str] = None
+    result_summary: Optional[str] = None
+    created_by: str
+    created_at: datetime
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+
+
+class IntelligenceRunDetailResponse(BaseModel):
+    run: IntelligenceRunResponse
+    steps: list[IntelligenceRunStepResponse]
+    knowledge: list[KnowledgeItemResponse]
+    opportunities: list[dict[str, Any]]
+    strategies: list[dict[str, Any]]
+
+
+class IntelligenceRunListResponse(BaseModel):
+    items: list[IntelligenceRunResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class KnowledgeListResponse(BaseModel):
+    items: list[KnowledgeItemResponse]
+    total: int
+    limit: int
+    offset: int

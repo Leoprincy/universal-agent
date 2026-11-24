@@ -34,6 +34,21 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(default=10, ge=0)
     db_pool_timeout: float = Field(default=5.0, gt=0)
 
+    # ── Stage 6 intelligence ────────────────────────────────────────────
+    # Model provider: mock | ollama | openai_compatible. Mock is the
+    # deterministic offline default — zero cost, clearly simulated.
+    model_provider: Literal["mock", "ollama", "openai_compatible"] = "mock"
+    ollama_url: str | None = None
+    ollama_model: str | None = None
+    openai_compatible_base_url: str | None = None
+    openai_compatible_model: str | None = None
+    openai_compatible_api_key: SecretStr | None = None
+    # Highest autonomy level a run may request. Levels 0-2 are implemented
+    # (observe / recommend / plan); 3-4 are reserved for future stages.
+    max_autonomy_level: int = Field(default=2, ge=0, le=2)
+    intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
+    intelligence_max_run_seconds: int = Field(default=300, ge=10)
+
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):
         """Only explicit local development may run without an API key.

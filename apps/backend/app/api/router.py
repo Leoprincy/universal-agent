@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     experiments,
     health,
+    intelligence,
     integrations,
     jobs,
     ops,
@@ -53,4 +54,9 @@ api_router.include_router(
     jobs.router,
     prefix="/projects/{project_id_or_slug}/jobs",
     tags=["jobs"],
+)
+api_router.include_router(
+    intelligence.router,
+    prefix="/projects/{project_id_or_slug}/intelligence",
+    tags=["intelligence"],
 )

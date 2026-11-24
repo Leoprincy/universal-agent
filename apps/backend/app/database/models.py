@@ -1218,3 +1218,173 @@ class JobSchedule(Base):
         Index("ix_job_schedules_due", "enabled", "next_run_at"),
         Index("ix_job_schedules_project", "project_id"),
     )
+
+
+class IntelligenceRun(Base):
+    """A bounded intelligence workflow run (Stage 6).
+
+    Orchestrated by the `intelligence.run` job handler. Tracks autonomy
+    level, model budget, and lifecycle; steps/findings are child rows.
+    """
+
+    __tablename__ = "intelligence_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    autonomy_level: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    provider: Mapped[str] = mapped_column(String(50), default="mock", nullable=False)
+    model: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="queued", server_default="queued", nullable=False
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    max_model_calls: Mapped[int] = mapped_column(Integer, default=6, nullable=False)
+    model_calls_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    result_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')",
+            name="ck_intelligence_runs_status",
+        ),
+        CheckConstraint(
+            "autonomy_level >= 0 AND autonomy_level <= 4",
+            name="ck_intelligence_runs_autonomy",
+        ),
+        CheckConstraint(
+            "max_model_calls > 0 AND max_model_calls <= 50",
+            name="ck_intelligence_runs_budget",
+        ),
+        Index("ix_intelligence_runs_project_status", "project_id", "status"),
+    )
+
+
+class IntelligenceRunStep(Base):
+    """One orchestrated step inside an intelligence run (audit trail)."""
+
+    __tablename__ = "intelligence_run_steps"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    step: Mapped[str] = mapped_column(String(50), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending", nullable=False
+    )
+    detail_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "detail_json", JSON().with_variant(JSONB, "postgresql"), nullable=True
+    )
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "seq", name="uq_intelligence_steps_run_seq"),
+        CheckConstraint(
+            "status IN ('pending', 'running', 'succeeded', 'failed', 'skipped')",
+            name="ck_intelligence_steps_status",
+        ),
+    )
+
+
+class KnowledgeItem(Base):
+    """Project-scoped knowledge with provenance (Stage 6).
+
+    `provenance` distinguishes verified facts, user-provided context,
+    external observations, model-generated hypotheses, and simulated
+    (mock-provider) output. Model output is NEVER stored as verified.
+    """
+
+    __tablename__ = "knowledge_items"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    run_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(50), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    provenance: Mapped[str] = mapped_column(String(30), nullable=False)
+    source_ref: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(Numeric(3, 2), nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "provenance IN ('verified', 'user_provided', 'external_observation', "
+            "'model_hypothesis', 'mock_simulated', 'unverified_assumption')",
+            name="ck_knowledge_items_provenance",
+        ),
+        CheckConstraint(
+            "kind IN ('product_context', 'market', 'competitor', 'customer', "
+            "'finding', 'opportunity', 'strategy', 'lesson', 'other')",
+            name="ck_knowledge_items_kind",
+        ),
+        CheckConstraint(
+            "confidence IS NULL OR (confidence >= 0.00 AND confidence <= 1.00)",
+            name="ck_knowledge_items_confidence",
+        ),
+        Index("ix_knowledge_items_project_kind", "project_id", "kind"),
+        Index("ix_knowledge_items_project_provenance", "project_id", "provenance"),
+    )
