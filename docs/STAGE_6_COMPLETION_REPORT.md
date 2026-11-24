@@ -119,7 +119,7 @@ Docs: 8× `docs/STAGE_6_*.md` + README / MASTER_ARCHITECTURE / DEVELOPMENT_ROADM
 
 - `e226483` — backend intelligence slice (providers, contracts, autonomy,
   orchestrator, handlers, service, routes, schemas, migration, tests, config)
-- `ef536b8` — dashboard Intelligence console + Stage 6 documentation set
+- `5a79398` — dashboard Intelligence console + Stage 6 documentation set
 
 ## 16. Working tree
 
