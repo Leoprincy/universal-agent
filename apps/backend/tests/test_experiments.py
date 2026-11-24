@@ -532,7 +532,8 @@ def test_app():
         finally:
             session.close()
 
-    app = create_app(Settings(_env_file=None, environment="test", database_url=None, redis_url=None))
+    app = create_app(Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None))
     app.dependency_overrides[get_db_session] = override_get_db_session
     yield app
     Base.metadata.drop_all(bind=engine)
@@ -541,7 +542,7 @@ def test_app():
 def test_experiment_api_full_flow(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p = await client.post("/api/v1/projects", json={"name": "API Exp"})
                 pid = p.json()["id"]
                 s = await client.post(

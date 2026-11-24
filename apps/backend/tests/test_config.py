@@ -19,4 +19,4 @@ def test_settings_accept_expected_environment_and_hide_credentials() -> None:
 
 def test_settings_reject_unknown_environment() -> None:
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, environment="staging", database_url=None, redis_url=None)
+        Settings(_env_file=None, environment="qa", database_url=None, redis_url=None)

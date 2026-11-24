@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Universal Autonomous Growth Agent"
     app_version: str = "0.1.0"
-    environment: Literal["development", "test", "production"] = "development"
+    environment: Literal["development", "test", "staging", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
@@ -33,12 +33,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):
-        """Production (and any future non-dev/test env) must configure an API key.
+        """Only explicit local development may run without an API key.
 
-        `development` and `test` are exempt: they are local/non-serving
-        environments where the dashboard and test-suite run unauthenticated.
+        Every other environment — including `test` and `staging` — must
+        configure UGA_API_KEY so a misconfigured deployment cannot silently
+        serve unauthenticated traffic.
         """
-        if self.environment not in {"development", "test"} and not (
+        if self.environment != "development" and not (
             self.api_key and self.api_key.get_secret_value()
         ):
             raise ValueError(

@@ -29,8 +29,15 @@ class TestConfigPolicy:
     def test_development_without_key_accepted(self):
         assert _settings(environment="development").api_key is None
 
-    def test_test_environment_without_key_accepted(self):
-        assert _settings(environment="test").api_key is None
+    @pytest.mark.parametrize("env", ["test", "staging", "production"])
+    def test_non_development_without_key_rejected(self, env):
+        with pytest.raises(Exception):
+            _settings(environment=env)
+
+    @pytest.mark.parametrize("env", ["test", "staging", "production"])
+    def test_non_development_with_key_accepted(self, env):
+        s = _settings(environment=env, api_key="k" * 32)
+        assert s.api_key is not None
 
     def test_empty_string_key_treated_as_missing(self):
         with pytest.raises(Exception):
@@ -75,6 +82,18 @@ class TestRequestAuth:
             r = c.get("/api/v1/projects",
                       headers={"Authorization": "Basic secret-key-123"})
             assert r.status_code == 401
+
+    def test_docs_disabled_outside_development(self):
+        for env in ("test", "staging", "production"):
+            with self._client(db=False, environment=env, api_key="k" * 32) as c:
+                assert c.get("/docs").status_code == 404
+                assert c.get("/redoc").status_code == 404
+                assert c.get("/openapi.json").status_code == 404
+
+    def test_docs_enabled_in_development(self):
+        with self._client(db=False, environment="development") as c:
+            assert c.get("/docs").status_code == 200
+            assert c.get("/openapi.json").status_code == 200
 
     def test_health_and_system_info_public(self):
         with self._client(db=False, environment="development", api_key="secret-key-123") as c:

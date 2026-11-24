@@ -28,7 +28,8 @@ def test_app():
         finally:
             session.close()
 
-    app = create_app(Settings(_env_file=None, environment="test", database_url=None, redis_url=None))
+    app = create_app(Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None))
     app.dependency_overrides[get_db_session] = override_get_db_session
 
     yield app
@@ -39,7 +40,7 @@ def test_app():
 def test_project_api_lifecycle(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Initially empty
                 r_list = await client.get("/api/v1/projects")
                 assert r_list.status_code == 200
@@ -99,7 +100,7 @@ def test_project_api_lifecycle(test_app):
 def test_project_api_validation_errors(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Empty name
                 r_empty = await client.post("/api/v1/projects", json={"name": ""})
                 assert r_empty.status_code == 422
@@ -137,7 +138,7 @@ def test_project_api_validation_errors(test_app):
 def test_project_api_pagination_and_filters(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # Create 5 projects (3 active mobile, 2 paused saas)
                 for i in range(3):
                     await client.post(
@@ -189,7 +190,7 @@ def test_project_api_pagination_and_filters(test_app):
 def test_project_api_conflict_and_missing_handling(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Duplicate slug conflict
                 r1 = await client.post(
                     "/api/v1/projects",
@@ -225,7 +226,7 @@ def test_project_api_conflict_and_missing_handling(test_app):
 def test_client_header_cannot_spoof_workspace_owner(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Attacker sends X-Workspace-Owner: attacker-workspace
                 # System must ignore it and bind to server-configured workspace_owner ("default")
                 r_create = await client.post(
@@ -276,7 +277,7 @@ def test_client_header_cannot_spoof_workspace_owner(test_app):
 def test_client_body_cannot_inject_or_transfer_owner(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Client supplies "owner": "injected-tenant" in POST body
                 # The schema/service must ignore it and assign server-configured owner
                 r_create = await client.post(
@@ -318,7 +319,7 @@ def test_project_api_key_authorization(test_app):
 
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. No key -> 401
                 r_no_auth = await client.get("/api/v1/projects")
                 assert r_no_auth.status_code == 401

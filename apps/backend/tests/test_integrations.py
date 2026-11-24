@@ -300,3 +300,89 @@ class TestProjectDeleteIntegrationBlockers:
         ProjectService(db_session).delete_project(project.id)
         with pytest.raises(NotFoundError):
             ProjectService(db_session).get_project(project.id)
+
+
+class TestApprovalBoundariesFollowup:
+    """Remediation 01 follow-up: approval revocation, cross-project reuse,
+    worker bypass, and credential non-disclosure."""
+
+    def test_revoked_approval_cannot_execute(self, service, project):
+        p = _provider(service, project)
+        action, _ = _action(service, p, project)
+        service.approve(action.id, project.id, "approver", None)
+        service.cancel(action.id, project.id, "owner", "revoked")
+        with pytest.raises(ConflictError, match="cannot be executed"):
+            service.execute(action.id, project.id, "e")
+
+    def test_cross_project_approval_cannot_execute(self, service, project, db_session):
+        p = _provider(service, project)
+        action, _ = _action(service, p, project)
+        service.approve(action.id, project.id, "approver", None)
+        other = ProjectService(db_session).create_project(ProjectCreate(name="Other"))
+        # approving/executing under a different project id must 404, not reuse
+        with pytest.raises(NotFoundError):
+            service.execute(action.id, other.id, "e")
+        with pytest.raises(NotFoundError):
+            service.approve(action.id, other.id, "e", None)
+        # original project action remains approved but unexecuted
+        assert service.get_action(action.id, project.id).status == "approved"
+
+    def test_rejected_action_cannot_be_reapproved_or_executed(self, service, project):
+        p = _provider(service, project)
+        action, _ = _action(service, p, project)
+        service.reject(action.id, project.id, "boss", "no")
+        with pytest.raises(ConflictError):
+            service.approve(action.id, project.id, "other", None)
+        with pytest.raises(ConflictError):
+            service.execute(action.id, project.id, "e")
+
+    def test_no_worker_handler_bypasses_approval(self):
+        """The worker handler registry must not contain any handler that can
+        reach IntegrationService.execute — approval checks live only in the
+        service and no job type is registered for integrations."""
+        from app.workers.handlers import _REGISTRY, registered_types
+
+        # Test-suite e2e handlers may be registered globally; what matters is
+        # that no job type can reach the integration execution path.
+        assert not any("integration" in t for t in registered_types())
+        for job_type, (handler, _model) in _REGISTRY.items():
+            assert "integration" not in getattr(handler, "__module__", "")
+
+    def test_credential_plaintext_absent_from_audit_trail(self, service, project, db_session):
+        from app.database.models import IntegrationCredential
+
+        p = _provider(service, project)
+        secret = "PLAINTEXT-MARKER-9f8e7d"
+        service.set_credential(p.id, secret, project_id=project.id)
+        action, _ = _action(service, p, project, payload={"text": "audit-me"})
+        service.approve(action.id, project.id, "a", None)
+        service.execute(action.id, project.id, "e")
+
+        cred = db_session.query(IntegrationCredential).one()
+        assert secret not in cred.ciphertext
+        for event in service.list_events(action.id, project.id):
+            assert secret not in str(event.detail_json)
+        for log in service.list_call_logs(action.id, project.id):
+            assert secret not in str(log.error)
+        assert secret not in str(service.get_action(action.id, project.id).result_json)
+
+
+class TestCodecFailures:
+    def test_missing_key_fails_closed(self):
+        with pytest.raises(Exception, match="not configured"):
+            CredentialCodec(None)
+
+    def test_malformed_key_fails_closed(self):
+        with pytest.raises(Exception, match="not a valid Fernet key"):
+            CredentialCodec("not-a-fernet-key")
+
+    def test_wrong_key_cannot_decrypt(self):
+        codec = CredentialCodec(Fernet.generate_key().decode())
+        ct = codec.encrypt("secret")
+        other = CredentialCodec(Fernet.generate_key().decode())
+        with pytest.raises(Exception, match="cannot be decrypted"):
+            other.decrypt(ct)
+
+    def test_roundtrip_compatibility(self):
+        codec = CredentialCodec(Fernet.generate_key().decode())
+        assert codec.decrypt(codec.encrypt("roundtrip")) == "roundtrip"

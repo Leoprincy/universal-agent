@@ -9,10 +9,11 @@ from app.main import create_app
 async def request_with_lifespan(path: str, settings: Settings | None = None):
     app = create_app(
         settings
-        or Settings(_env_file=None, environment="test", database_url=None, redis_url=None)
+        or Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None)
     )
     async with app.router.lifespan_context(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
             response = await client.get(path)
     return app, response
 
@@ -42,6 +43,7 @@ def test_system_info_contains_public_metadata_only() -> None:
     settings = Settings(
         _env_file=None,
         environment="test",
+        api_key="test-only-dummy-key",
         database_url=None,
         redis_url="redis://user:system-info-secret@localhost/0",
     )

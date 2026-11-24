@@ -30,7 +30,8 @@ def test_app():
         finally:
             session.close()
 
-    app = create_app(Settings(_env_file=None, environment="test", database_url=None, redis_url=None))
+    app = create_app(Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None))
     app.dependency_overrides[get_db_session] = override_get_db_session
 
     yield app
@@ -41,7 +42,7 @@ def test_app():
 def test_strategy_api_full_lifecycle(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Create a project
                 p_res = await client.post("/api/v1/projects", json={"name": "Strategy API Project"})
                 assert p_res.status_code == 201
@@ -161,7 +162,7 @@ def test_strategy_api_full_lifecycle(test_app):
 def test_goal_api_and_metric_progress(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p_res = await client.post("/api/v1/projects", json={"name": "Goal API Project"})
                 proj_id = p_res.json()["id"]
 
@@ -235,7 +236,7 @@ def test_goal_api_and_metric_progress(test_app):
 def test_strategy_opportunity_association_api(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p_res = await client.post("/api/v1/projects", json={"name": "Assoc API Project"})
                 proj_id = p_res.json()["id"]
 
@@ -331,7 +332,7 @@ def test_strategy_opportunity_association_api(test_app):
 def test_cross_project_api_isolation(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p1_res = await client.post("/api/v1/projects", json={"name": "Project Alpha"})
                 p1_id = p1_res.json()["id"]
 
@@ -372,7 +373,7 @@ def test_cross_project_api_isolation(test_app):
 def test_goal_status_history_api(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p_res = await client.post("/api/v1/projects", json={"name": "Goal History API"})
                 proj_id = p_res.json()["id"]
 

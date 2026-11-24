@@ -38,6 +38,7 @@ def test_app():
     settings = Settings(
         _env_file=None,
         environment="test",
+        api_key="test-only-dummy-key",
         database_url=None,
         redis_url=None,
         credential_encryption_key=SecretStr(Fernet.generate_key().decode()),
@@ -53,7 +54,7 @@ def test_app():
 def test_integration_api_full_flow(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p = (await client.post("/api/v1/projects", json={"name": "Int API"})).json()
                 pid = p["id"]
 
@@ -144,7 +145,7 @@ def test_integration_api_full_flow(test_app):
 def test_integration_api_scoping_and_guards(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p1 = (await client.post("/api/v1/projects", json={"name": "P1"})).json()
                 p2 = (await client.post("/api/v1/projects", json={"name": "P2"})).json()
 

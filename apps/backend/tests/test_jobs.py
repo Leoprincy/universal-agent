@@ -305,7 +305,8 @@ def test_app():
     async def fake_queue_dep():
         return fake
 
-    app = create_app(Settings(_env_file=None, environment="test", database_url=None, redis_url=None))
+    app = create_app(Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None))
     app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[get_job_queue] = lambda: fake
     app.state.test_session_factory = session_factory
@@ -319,7 +320,7 @@ def test_job_api_flow(test_app):
         async with app.router.lifespan_context(app):
             from httpx import ASGITransport, AsyncClient
 
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 p = await client.post("/api/v1/projects", json={"name": "Job API"})
                 pid = p.json()["id"]
 

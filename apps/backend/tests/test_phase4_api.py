@@ -28,7 +28,8 @@ def test_app():
         finally:
             session.close()
 
-    app = create_app(Settings(_env_file=None, environment="test", database_url=None, redis_url=None))
+    app = create_app(Settings(_env_file=None, environment="test",
+        api_key="test-only-dummy-key", database_url=None, redis_url=None))
     app.dependency_overrides[get_db_session] = override_get_db_session
 
     yield app
@@ -39,7 +40,7 @@ def test_app():
 def test_research_api_endpoints(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Create a project
                 p_res = await client.post("/api/v1/projects", json={"name": "API Test Project"})
                 assert p_res.status_code == 201
@@ -87,7 +88,7 @@ def test_research_api_endpoints(test_app):
 def test_opportunity_and_association_api(test_app):
     async def run():
         async with test_app.router.lifespan_context(test_app):
-            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test", headers={"X-API-Key": "test-only-dummy-key"}) as client:
                 # 1. Create project
                 p_res = await client.post("/api/v1/projects", json={"name": "Opportunity API Project"})
                 project_id = p_res.json()["id"]

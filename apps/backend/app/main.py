@@ -43,10 +43,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.database.close()
             logger.info("Application shutdown complete")
 
+    is_development = app_settings.environment == "development"
     app = FastAPI(
         title=app_settings.app_name,
         version=app_settings.app_version,
         lifespan=lifespan,
+        docs_url="/docs" if is_development else None,
+        redoc_url="/redoc" if is_development else None,
+        openapi_url="/openapi.json" if is_development else None,
     )
     app.state.settings = app_settings
     app.add_middleware(
@@ -54,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=app_settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
     )
     app.include_router(api_router, prefix=app_settings.api_v1_prefix)
 
