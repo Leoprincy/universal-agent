@@ -103,6 +103,7 @@ export function EvidenceLinkerModal({
                 className="w-full bg-white/5 border border-white/15 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-violet-500"
                 value={selectedId}
                 onChange={(e) => setSelectedId(e.target.value)}
+                aria-label="Evidence record"
               >
                 {records.map((r) => (
                   <option key={r.id} value={r.id} className="bg-neutral-900 text-white">

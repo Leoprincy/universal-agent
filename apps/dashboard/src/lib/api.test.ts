@@ -35,6 +35,16 @@ describe("api client", () => {
     await expect(listProjects()).rejects.toThrow("HTTP 500");
   });
 
+  it("attaches an abort timeout signal to every request", async () => {
+    const spy = vi.fn(async (..._args: unknown[]) => okJson({ items: [], total: 0 }));
+    vi.stubGlobal("fetch", spy);
+    const { listProjects } = await import("./api");
+    await listProjects();
+    const init = spy.mock.calls[0][1] as { signal?: AbortSignal };
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
+  });
+
   it("sends X-API-Key header when VITE_API_KEY is configured", async () => {
     vi.resetModules();
     vi.stubEnv("VITE_API_KEY", "test-dummy-key");

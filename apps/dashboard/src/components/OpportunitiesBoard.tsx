@@ -163,7 +163,7 @@ export function OpportunitiesBoard({
                 className="bg-transparent text-white font-semibold focus:outline-none"
                 value={activeProject.id}
                 onChange={(e) => onSelectProject(e.target.value)}
-              >
+               aria-label="Project">
                 {projects.map((p) => (
                   <option key={p.id} value={p.id} className="bg-neutral-900 text-white">
                     {p.name}
@@ -196,7 +196,7 @@ export function OpportunitiesBoard({
             className="bg-canvas border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-          >
+           aria-label="Category filter">
             <option value="">All Categories</option>
             {CATEGORY_OPTIONS.map((c) => (
               <option key={c.value} value={c.value}>
@@ -209,7 +209,7 @@ export function OpportunitiesBoard({
             className="bg-canvas border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-          >
+           aria-label="Priority filter">
             <option value="">All Priorities</option>
             <option value="p0_urgent">P0 • Critical</option>
             <option value="p1_high">P1 • High</option>
@@ -435,7 +435,7 @@ function NewOpportunityModal({
                 className="w-full bg-white/5 border border-white/15 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-violet-500"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as OpportunityCategory)}
-              >
+               aria-label="Category">
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value} className="bg-neutral-900 text-white">
                     {c.label}
@@ -509,7 +509,7 @@ function NewOpportunityModal({
                 className="w-full bg-canvas border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none"
                 value={impact}
                 onChange={(e) => setImpact(e.target.value as OpportunityImpact)}
-              >
+               aria-label="Impact">
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
@@ -523,7 +523,7 @@ function NewOpportunityModal({
                 className="w-full bg-canvas border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none"
                 value={effort}
                 onChange={(e) => setEffort(e.target.value as OpportunityEffort)}
-              >
+               aria-label="Effort">
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>

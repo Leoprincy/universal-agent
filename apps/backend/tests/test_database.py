@@ -25,7 +25,7 @@ def test_database_connectivity_when_infrastructure_is_available() -> None:
 def test_database_connection_failure_returns_unavailable_within_timeout() -> None:
     import asyncio
 
-    database = DatabaseConnection("postgresql+psycopg://test:test@127.0.0.1:1/test")
+    database = DatabaseConnection("postgresql+psycopg2://test:test@127.0.0.1:1/test")
     started = time.monotonic()
     try:
         result = asyncio.run(database.check())

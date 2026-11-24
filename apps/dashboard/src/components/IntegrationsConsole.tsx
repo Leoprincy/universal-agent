@@ -208,7 +208,7 @@ export function IntegrationsConsole({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> EXECUTION ADAPTERS</div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
@@ -218,11 +218,12 @@ export function IntegrationsConsole({
             Provider adapters, credential vault, approval-gated actions, and immutable audit trails.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <select
-            className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white"
+            className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white max-w-52"
             value={activeProject.id}
             onChange={(e) => onSelectProject(e.target.value)}
+            aria-label="Project"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id} className="bg-neutral-900 text-white">
@@ -338,7 +339,7 @@ export function IntegrationsConsole({
 
       <div>
         <h2 className="text-sm font-semibold text-neutral-300 mb-3">Actions</h2>
-        <div className="rounded-xl border border-white/10 overflow-hidden">
+        <div className="rounded-xl border border-white/10 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-white/5 text-[11px] uppercase tracking-wide text-neutral-500">
               <tr>

@@ -164,6 +164,8 @@ async def main() -> None:
     ap.add_argument("--levels", default=os.getenv("UGA_LOAD_LEVELS", "1,5,10,25"))
     ap.add_argument("--duration", type=float,
                     default=float(os.getenv("UGA_LOAD_DURATION", "15")))
+    ap.add_argument("--out", default=None,
+                    help="output JSON path (default docs/audit/stage4_load_results.json)")
     args = ap.parse_args()
 
     headers = {"X-API-Key": args.api_key} if args.api_key else {}
@@ -181,7 +183,7 @@ async def main() -> None:
             report["levels"].append(res)
             print(json.dumps(res))
 
-        out = os.path.join(
+        out = args.out or os.path.join(
             os.path.dirname(__file__), "..", "..", "..",
             "docs", "audit", "stage4_load_results.json",
         )

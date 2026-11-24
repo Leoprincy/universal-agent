@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -18,6 +18,20 @@ const e2eRedisUrl = (env.UGA_REDIS_URL ?? "").replace(/\/0(\?.*)?$/, "/1");
 const backendDir = resolve(process.cwd(), "../backend");
 const backendPython = resolve(backendDir, ".venv", "Scripts", "python.exe");
 
+// Browser selection is env-driven: E2E_BROWSERS="chromium,firefox,webkit".
+// Default excludes firefox because some managed Windows machines block
+// firefox.exe via Device Guard policy (spawn UNKNOWN); set the env var to
+// include it where the policy permits.
+const requested = (process.env.E2E_BROWSERS ?? "chromium,webkit")
+  .split(",")
+  .map((b) => b.trim())
+  .filter(Boolean);
+const ALL_BROWSERS = {
+  chromium: { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+  firefox: { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  webkit: { name: "webkit", use: { ...devices["Desktop Safari"] } },
+} as const;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,
@@ -29,6 +43,7 @@ export default defineConfig({
     baseURL: "http://localhost:5174",
     trace: "retain-on-failure",
   },
+  projects: requested.map((b) => ALL_BROWSERS[b as keyof typeof ALL_BROWSERS]).filter(Boolean),
   webServer: [
     {
       command: `"${backendPython}" -m uvicorn app.main:app --host 127.0.0.1 --port 8010`,

@@ -387,7 +387,7 @@ class TestDependencyFailureBounds:
 
     def test_db_check_unreachable_is_bounded(self):
         db = DatabaseConnection(
-            "postgresql+psycopg://u:p@127.0.0.1:1/db",
+            "postgresql+psycopg2://u:p@127.0.0.1:1/db",
             pool_timeout=2.0,
         )
         t0 = datetime.now()

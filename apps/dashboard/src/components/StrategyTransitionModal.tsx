@@ -106,7 +106,7 @@ export function StrategyTransitionModal({
                 value={selectedTarget}
                 onChange={(e) => setSelectedTarget(e.target.value as StrategyStatus)}
                 disabled={submitting}
-              >
+               aria-label="Target status">
                 {allowedTargets.map((target) => (
                   <option key={target} value={target}>
                     {STATUS_LABELS[target]}

@@ -127,6 +127,8 @@ Remove-Item Env:UGA_DATABASE_URL
 
 The dashboard sends `X-API-Key` when `VITE_API_KEY` is set (root `.env` or environment). Backend authentication is mandatory outside `development`/`test`-less environments — see `.env.example`.
 
+> **Deployment restriction:** `VITE_API_KEY` is embedded in the browser bundle, so it is **not a secret boundary**. The dashboard is designed for a **single-operator, self-hosted** deployment where the operator already holds the key. Do **not** expose the dashboard publicly or to untrusted users under this model — any visitor can extract the key from the bundle. A public or multi-user deployment requires a server-side session/proxy auth architecture (Stage 5 decision).
+
 ### Health verification
 
 With Docker and the backend running, verify the live dependency state:

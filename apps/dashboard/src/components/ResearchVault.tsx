@@ -125,7 +125,7 @@ export function ResearchVault({
                 className="bg-transparent text-white font-semibold focus:outline-none"
                 value={activeProject.id}
                 onChange={(e) => onSelectProject(e.target.value)}
-              >
+               aria-label="Project">
                 {projects.map((p) => (
                   <option key={p.id} value={p.id} className="bg-neutral-900 text-white">
                     {p.name}
@@ -178,7 +178,7 @@ export function ResearchVault({
             className="bg-canvas border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-          >
+           aria-label="Source type filter">
             <option value="">All Source Types</option>
             {SOURCE_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -522,7 +522,7 @@ function ResearchModal({
                 className="w-full bg-white/5 border border-white/15 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-violet-500"
                 value={sourceType}
                 onChange={(e) => setSourceType(e.target.value as SourceType)}
-              >
+               aria-label="Source type">
                 {SOURCE_TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value} className="bg-neutral-900 text-white">
                     {opt.label}

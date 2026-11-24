@@ -106,7 +106,8 @@ export function StrategyCanvas({ projects, activeProjectId, onSelectProject }: S
 
   const loadStrategies = useCallback(async (silent = false) => {
     if (!projectId) return;
-    silent ? setRefreshing(true) : setLoading(true);
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     setError(null);
     try {
       const res = await listStrategies(projectId);

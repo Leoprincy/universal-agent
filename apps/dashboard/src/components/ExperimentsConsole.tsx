@@ -321,6 +321,7 @@ export function ExperimentsConsole({
           className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm"
           value={activeProject.id}
           onChange={(e) => onSelectProject(e.target.value)}
+          aria-label="Project"
         >
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
@@ -331,13 +332,14 @@ export function ExperimentsConsole({
           className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm"
           value={strategyId}
           onChange={(e) => setStrategyId(e.target.value)}
+          aria-label="Strategy filter"
         >
           {strategies.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
           ))}
         </select>
         <button
-          className="ml-auto inline-flex items-center gap-1 rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-500"
+          className="ml-auto inline-flex items-center gap-1 rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800"
           onClick={() => setShowCreate((v) => !v)}
         >
           <Plus size={14} /> New experiment
@@ -360,7 +362,7 @@ export function ExperimentsConsole({
           <div className="text-sm font-semibold">New experiment</div>
           <div className="grid gap-3 md:grid-cols-2">
             <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" placeholder="Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.goal_id} onChange={(e) => setForm({ ...form, goal_id: e.target.value })}>
+            <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.goal_id} onChange={(e) => setForm({ ...form, goal_id: e.target.value })} aria-label="Linked goal">
               <option value="">No linked goal</option>
               {goals.map((g) => (
                 <option key={g.id} value={g.id}>{g.name} ({g.metric_name})</option>
@@ -369,7 +371,7 @@ export function ExperimentsConsole({
             <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm md:col-span-2" placeholder="Hypothesis" value={form.hypothesis} onChange={(e) => setForm({ ...form, hypothesis: e.target.value })} />
             <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" placeholder="Success metric name" value={form.metric_name} onChange={(e) => setForm({ ...form, metric_name: e.target.value })} />
             <div className="flex gap-2">
-              <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.comparator} onChange={(e) => setForm({ ...form, comparator: e.target.value })}>
+              <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.comparator} onChange={(e) => setForm({ ...form, comparator: e.target.value })} aria-label="Comparator">
                 <option value="gt">&gt;</option>
                 <option value="gte">&gt;=</option>
                 <option value="lt">&lt;</option>
@@ -384,7 +386,7 @@ export function ExperimentsConsole({
             </label>
           </div>
           <div className="flex gap-2">
-            <button className="rounded-md bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-500 disabled:opacity-50" disabled={!form.name.trim()} onClick={handleCreate}>Create</button>
+            <button className="rounded-md bg-sky-700 px-3 py-1.5 text-sm text-white hover:bg-sky-800 disabled:opacity-50" disabled={!form.name.trim()} onClick={handleCreate}>Create</button>
             <button className="rounded-md border border-neutral-700 px-3 py-1.5 text-sm" onClick={() => setShowCreate(false)}>Cancel</button>
           </div>
         </div>
@@ -452,7 +454,7 @@ export function ExperimentsConsole({
                         ))}
                         {(exp.status === "running" || exp.status === "completed") && (
                           <button
-                            className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1 text-xs text-white hover:bg-sky-600"
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1 text-xs text-white hover:bg-sky-800"
                             onClick={() => handleEvaluate(exp)}
                           >
                             <Beaker size={12} /> Run evaluation
@@ -469,7 +471,7 @@ export function ExperimentsConsole({
                           onChange={(e) => setTransitionReason(e.target.value)}
                         />
                         <button
-                          className="rounded-md bg-sky-600 px-2 py-1 text-xs text-white"
+                          className="rounded-md bg-sky-700 px-2 py-1 text-xs text-white"
                           onClick={() => {
                             const act = actions.find((a) => a.target === pendingTransition);
                             void handleTransition(exp, pendingTransition, act?.needsReason);
@@ -514,14 +516,14 @@ export function ExperimentsConsole({
                               <input className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs" placeholder="Sample size" type="number" value={outcomeForm.sample_size} onChange={(e) => setOutcomeForm({ ...outcomeForm, sample_size: e.target.value })} />
                               <input className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs" type="datetime-local" value={outcomeForm.observed_at} onChange={(e) => setOutcomeForm({ ...outcomeForm, observed_at: e.target.value })} />
                               <input className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs md:col-span-2" placeholder="Notes" value={outcomeForm.notes} onChange={(e) => setOutcomeForm({ ...outcomeForm, notes: e.target.value })} />
-                              <select className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs" value={outcomeForm.supersedes_id} onChange={(e) => setOutcomeForm({ ...outcomeForm, supersedes_id: e.target.value })}>
+                              <select className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs" value={outcomeForm.supersedes_id} onChange={(e) => setOutcomeForm({ ...outcomeForm, supersedes_id: e.target.value })} aria-label="Supersedes observation">
                                 <option value="">New observation</option>
                                 {detail.outcomes.filter((o) => !supersededIds.has(o.id)).map((o) => (
                                   <option key={o.id} value={o.id}>Corrects: {o.metric_name}={o.value}</option>
                                 ))}
                               </select>
                               <button
-                                className="rounded bg-sky-700 px-2 py-1 text-xs text-white hover:bg-sky-600 disabled:opacity-50"
+                                className="rounded bg-sky-700 px-2 py-1 text-xs text-white hover:bg-sky-800 disabled:opacity-50"
                                 disabled={!outcomeForm.metric_name.trim() || !outcomeForm.value}
                                 onClick={() => handleOutcome(exp)}
                               >

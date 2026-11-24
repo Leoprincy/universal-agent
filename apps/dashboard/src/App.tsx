@@ -149,20 +149,20 @@ function App() {
         <div className="nav-section-label">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Main navigation">
           {navigation.map(({ label, icon: Icon }) => (
-            <button
-              className={`nav-link ${page === label ? "active" : ""}`}
-              key={label}
-              onClick={() => setPage(label)}
-              aria-label={label}
-              aria-current={page === label ? "page" : undefined}
-            >
-              <Icon size={17} strokeWidth={1.8} />
-              <span>{label}</span>
+            <div className="nav-item" key={label}>
+              <button
+                className={`nav-link ${page === label ? "active" : ""}`}
+                onClick={() => setPage(label)}
+                aria-label={label}
+                aria-current={page === label ? "page" : undefined}
+              >
+                <Icon size={17} strokeWidth={1.8} />
+                <span>{label}</span>
+              </button>
               {label === "Projects" && projects.length > 0 && (
-                <span className="nav-count">{projects.length}</span>
+                <span className="nav-count" aria-hidden="true">{projects.length}</span>
               )}
-              {label === "Agent Activity" && <span className="nav-count">0</span>}
-            </button>
+            </div>
           ))}
         </nav>
 
@@ -394,6 +394,8 @@ function ProjectsPage({
                   className={`filter-pill ${statusFilter === st ? "active" : ""}`}
                   onClick={() => setStatusFilter(st)}
                   type="button"
+                  role="tab"
+                  aria-selected={statusFilter === st}
                 >
                   {st.charAt(0).toUpperCase() + st.slice(1)}
                 </button>
@@ -500,20 +502,18 @@ function ProjectCard({
     <article
       className="project-card panel"
       onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
     >
       <div className="project-card-header">
-        <div>
+        <button
+          className="project-card-open"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+        >
           <div className="project-card-name">{project.name}</div>
           <div className="project-card-slug">/{project.slug}</div>
-        </div>
+        </button>
         <div className="project-card-actions">
           <button
             className="icon-button"

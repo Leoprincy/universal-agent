@@ -215,21 +215,21 @@ export function LearningsConsole({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-xs text-neutral-400">Project</label>
-        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={activeProject.id} onChange={(e) => onSelectProject(e.target.value)}>
+        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={activeProject.id} onChange={(e) => onSelectProject(e.target.value)} aria-label="Project">
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label="Status filter">
           <option value="">All statuses</option>
           <option value="candidate">Candidate</option>
           <option value="validated">Validated</option>
           <option value="rejected">Rejected</option>
         </select>
-        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={filterStrategy} onChange={(e) => setFilterStrategy(e.target.value)}>
+        <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" value={filterStrategy} onChange={(e) => setFilterStrategy(e.target.value)} aria-label="Strategy filter">
           <option value="">All strategies</option>
           {strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" placeholder="Category" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} />
-        <button className="ml-auto inline-flex items-center gap-1 rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-500" onClick={() => setShowCreate((v) => !v)}>
+        <button className="ml-auto inline-flex items-center gap-1 rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800" onClick={() => setShowCreate((v) => !v)}>
           <Plus size={14} /> New learning
         </button>
       </div>
@@ -263,7 +263,7 @@ export function LearningsConsole({
           <div className="grid gap-3 md:grid-cols-2">
             <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" placeholder="Title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             <input className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-            <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.strategy_id} onChange={(e) => setForm({ ...form, strategy_id: e.target.value })}>
+            <select className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm" value={form.strategy_id} onChange={(e) => setForm({ ...form, strategy_id: e.target.value })} aria-label="Linked strategy">
               <option value="">No strategy link</option>
               {strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -271,7 +271,7 @@ export function LearningsConsole({
             <textarea className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm md:col-span-2" rows={3} placeholder="Insight *" value={form.insight} onChange={(e) => setForm({ ...form, insight: e.target.value })} />
           </div>
           <div className="flex gap-2">
-            <button className="rounded-md bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-500 disabled:opacity-50" disabled={!form.title.trim() || !form.insight.trim()} onClick={handleCreate}>Create candidate</button>
+            <button className="rounded-md bg-sky-700 px-3 py-1.5 text-sm text-white hover:bg-sky-800 disabled:opacity-50" disabled={!form.title.trim() || !form.insight.trim()} onClick={handleCreate}>Create candidate</button>
             <button className="rounded-md border border-neutral-700 px-3 py-1.5 text-sm" onClick={() => setShowCreate(false)}>Cancel</button>
           </div>
         </div>
@@ -350,7 +350,7 @@ export function LearningsConsole({
                             <textarea className="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" rows={3} value={editForm.insight} onChange={(e) => setEditForm({ ...editForm, insight: e.target.value })} />
                             <input className="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm" placeholder="Category" value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })} />
                             <div className="flex gap-2">
-                              <button className="rounded bg-sky-600 px-2 py-1 text-xs text-white" onClick={() => handleUpdate(rec)}>Save</button>
+                              <button className="rounded bg-sky-700 px-2 py-1 text-xs text-white" onClick={() => handleUpdate(rec)}>Save</button>
                               <button className="rounded border border-neutral-700 px-2 py-1 text-xs" onClick={() => setEditing(null)}>Cancel</button>
                             </div>
                           </div>

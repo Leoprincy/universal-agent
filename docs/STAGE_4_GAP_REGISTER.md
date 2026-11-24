@@ -19,3 +19,16 @@
 - **D3 (medium):** DB pool exhaustion caused HTTP 500s under burst —
   pool now configurable (10+10, 5s timeout) and errors eliminated at
   tested load.
+
+## Post-remediation status (see STAGE_3_4_REMEDIATION_REGISTER.md)
+
+| # | Final status |
+|---|---|
+| 1 | Confirmed ceiling (~87–126 RPS local); Stage 5 deployment decision |
+| 2 | Resolved for declared single-operator model; public-exposure restriction documented in README |
+| 3 | Deferred — no measured failure; Stage 5/6 if worker concurrency grows |
+| 4 | Deferred — cooperative cancellation is Stage 5/6 scope |
+| 5 | Closed as far as hardware allows — added 60s sustained run (0 errors, p99 500ms) |
+| 6 | Improved — combined PG+Redis outage + restore test added; container-level injection env-limited |
+| 7 | N/A — no production job handlers exist yet (Stage 6) |
+| 8 | Closed — all Stage 3 gaps remediated/classified above |

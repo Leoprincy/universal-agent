@@ -64,12 +64,23 @@ const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost
 const apiBaseUrl = configuredBaseUrl.replace(/\/$/, "");
 const apiKey = import.meta.env.VITE_API_KEY as string | undefined;
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
+// All API calls carry an abort timeout so a hung backend cannot leave the
+// UI waiting forever. Callers may still pass their own signal via init.
+function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  return fetch(input, {
+    ...init,
+    signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+}
+
 function authHeaders(): Record<string, string> {
   return apiKey ? { "X-API-Key": apiKey } : {};
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await apiFetch(`${apiBaseUrl}${path}`, {
     headers: { Accept: "application/json", ...authHeaders() },
   });
   if (!response.ok) {
@@ -106,7 +117,7 @@ export function listProjects(options?: ListProjectsOptions): Promise<ProjectList
 }
 
 export async function createProject(data: ProjectCreateInput): Promise<Project> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -127,7 +138,7 @@ export function getProject(idOrSlug: string): Promise<Project> {
 }
 
 export async function updateProject(idOrSlug: string, data: ProjectUpdateInput): Promise<Project> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${idOrSlug}`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${idOrSlug}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -144,7 +155,7 @@ export async function updateProject(idOrSlug: string, data: ProjectUpdateInput):
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${id}`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${id}`, {
     method: "DELETE",
       headers: authHeaders(),
   });
@@ -179,7 +190,7 @@ export async function createResearchRecord(
   projectId: string,
   data: ResearchRecordCreateInput
 ): Promise<ResearchRecord> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -200,7 +211,7 @@ export async function updateResearchRecord(
   recordId: string,
   data: ResearchRecordUpdateInput
 ): Promise<ResearchRecord> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research/${recordId}`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research/${recordId}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -217,7 +228,7 @@ export async function updateResearchRecord(
 }
 
 export async function deleteResearchRecord(projectId: string, recordId: string): Promise<void> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research/${recordId}`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${projectId}/research/${recordId}`, {
     method: "DELETE",
       headers: authHeaders(),
   });
@@ -256,7 +267,7 @@ export async function createOpportunity(
   projectId: string,
   data: OpportunityCreateInput
 ): Promise<Opportunity> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/opportunities`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${projectId}/opportunities`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -277,7 +288,7 @@ export async function updateOpportunity(
   idOrSlug: string,
   data: OpportunityUpdateInput
 ): Promise<Opportunity> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}`,
     {
       method: "PATCH",
@@ -297,7 +308,7 @@ export async function updateOpportunity(
 }
 
 export async function deleteOpportunity(projectId: string, idOrSlug: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}`,
     {
       method: "DELETE",
@@ -316,7 +327,7 @@ export async function transitionOpportunity(
   idOrSlug: string,
   data: OpportunityTransitionInput
 ): Promise<Opportunity> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}/transition`,
     {
       method: "POST",
@@ -349,7 +360,7 @@ export async function associateResearch(
   idOrSlug: string,
   items: { research_id: string; notes?: string }[]
 ): Promise<AssociateResearchResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}/research`,
     {
       method: "POST",
@@ -382,7 +393,7 @@ export async function unlinkResearch(
   idOrSlug: string,
   researchId: string
 ): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/opportunities/${idOrSlug}/research/${researchId}`,
     {
       method: "DELETE",
@@ -417,7 +428,7 @@ export async function createStrategy(
   projectId: string,
   data: GrowthStrategyCreateInput
 ): Promise<GrowthStrategy> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/projects/${projectId}/strategies`, {
+  const response = await apiFetch(`${apiBaseUrl}/api/v1/projects/${projectId}/strategies`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
     body: JSON.stringify(data),
@@ -435,7 +446,7 @@ export async function updateStrategy(
   idOrSlug: string,
   data: GrowthStrategyUpdateInput
 ): Promise<GrowthStrategy> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}`,
     {
       method: "PATCH",
@@ -452,7 +463,7 @@ export async function updateStrategy(
 }
 
 export async function deleteStrategy(projectId: string, idOrSlug: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}`,
     {
       method: "DELETE",
@@ -471,7 +482,7 @@ export async function transitionStrategy(
   idOrSlug: string,
   data: GrowthStrategyTransitionInput
 ): Promise<GrowthStrategy> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${idOrSlug}/transition`,
     {
       method: "POST",
@@ -524,7 +535,7 @@ export async function createGoal(
   strategyIdOrSlug: string,
   data: StrategyGoalCreateInput
 ): Promise<StrategyGoal> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals`,
     {
       method: "POST",
@@ -546,7 +557,7 @@ export async function updateGoal(
   goalId: string,
   data: StrategyGoalUpdateInput
 ): Promise<StrategyGoal> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}`,
     {
       method: "PATCH",
@@ -567,7 +578,7 @@ export async function deleteGoal(
   strategyIdOrSlug: string,
   goalId: string
 ): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}`,
     {
       method: "DELETE",
@@ -587,7 +598,7 @@ export async function recordGoalProgress(
   goalId: string,
   data: GoalMetricUpdateInput
 ): Promise<GoalMetricUpdate> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/goals/${goalId}/progress`,
     {
       method: "POST",
@@ -639,7 +650,7 @@ export async function associateOpportunities(
   strategyIdOrSlug: string,
   items: StrategyOpportunityAssociateItem[]
 ): Promise<StrategyOpportunityAssociationResponse[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/opportunities`,
     {
       method: "POST",
@@ -660,7 +671,7 @@ export async function unlinkOpportunity(
   strategyIdOrSlug: string,
   opportunityId: string
 ): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiBaseUrl}/api/v1/projects/${projectId}/strategies/${strategyIdOrSlug}/opportunities/${opportunityId}`,
     {
       method: "DELETE",
@@ -685,7 +696,7 @@ async function mutateJson<T>(
   method: string,
   body?: unknown
 ): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await apiFetch(`${apiBaseUrl}${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 from dotenv import dotenv_values
 from redis.asyncio import Redis
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import sessionmaker
 
 from app.database.models import Job, JobEvent, JobOutboxEvent, JobSchedule, Project
@@ -210,7 +210,7 @@ def test_f5_db_outage_does_not_crash_loop(env):
 
 async def _f5_db_down(sf):
     """A dead DB makes _execute raise inside the loop; loop must survive."""
-    dead_engine = create_engine("postgresql+psycopg://uga:bad@127.0.0.1:1/x",
+    dead_engine = create_engine("postgresql+psycopg2://uga:bad@127.0.0.1:1/x",
                                 connect_args={"connect_timeout": 1})
     dead_sf = sessionmaker(bind=dead_engine, autoflush=False, autocommit=False)
     client = Redis.from_url(REDIS1, decode_responses=True)
@@ -230,6 +230,69 @@ async def _f5_db_down(sf):
     await client.delete("uga:job-queue")
     await client.aclose()
     dead_engine.dispose()
+
+
+def test_f5_combined_outage_then_restore_completes(env):
+    """PG + Redis down together: worker survives; after restore the pending
+    job executes exactly once with no false success and no duplicates."""
+    asyncio.run(_f5_combined(env))
+
+
+async def _f5_combined(sf):
+    register_handler("f5.noop", _noop)
+    pid, jid = _mk(sf, "F5-BOTH", "f5.noop")
+    try:
+        s = sf()
+        await JobService(s, _NullQueue()).enqueue_job(jid, pid, "f5")
+        s.close()
+
+        dead_engine = create_engine("postgresql+psycopg2://uga:bad@127.0.0.1:1/x",
+                                    connect_args={"connect_timeout": 1})
+        dead_sf = sessionmaker(bind=dead_engine, autoflush=False, autocommit=False)
+
+        # Phase A — BOTH dependencies down: loop must stay alive
+        eng = WorkerEngine(dead_sf, _DownQueue(), worker_id="f5-both",
+                           concurrency=1, poll_interval=0.1, recovery_interval=0.2)
+        task = asyncio.create_task(eng.run())
+        await asyncio.sleep(0.8)
+        assert not task.done()
+        eng.stop(); task.cancel()
+        try:
+            await task
+        except BaseException:
+            pass
+        dead_engine.dispose()
+
+        # job must NOT be falsely marked anything — still pending/queued
+        j = _row(sf, jid)
+        assert j.status in ("pending", "queued")
+
+        # Phase B — dependencies restored: publish + real worker completes it
+        client = Redis.from_url(REDIS1, decode_responses=True)
+        queue = RedisJobQueue(client)
+        await publish_pending(sf, queue)
+        eng2 = WorkerEngine(sf, queue, worker_id="f5-both2",
+                            concurrency=1, poll_interval=0.1, recovery_interval=60)
+        task2 = asyncio.create_task(eng2.run())
+        for _ in range(50):
+            if _row(sf, jid).status == "completed":
+                break
+            await asyncio.sleep(0.2)
+        eng2.stop(); task2.cancel()
+        try:
+            await task2
+        except BaseException:
+            pass
+        await client.aclose()
+
+        j = _row(sf, jid)
+        assert j.status == "completed" and j.attempt_count == 1
+        s = sf()
+        assert s.scalar(select(func.count()).select_from(JobEvent).where(
+            JobEvent.job_id == jid, JobEvent.event_type == "completed")) == 1
+        s.close()
+    finally:
+        _cleanup(sf, pid)
 
 
 def test_f5_recovery_after_interruption_completes(env):
