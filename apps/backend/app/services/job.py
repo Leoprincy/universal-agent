@@ -359,10 +359,25 @@ class JobService:
     def cancel_job(self, job_id: str, project_id: str, actor: str) -> Job:
         job = self._lock_job(job_id, project_id)
         if job.status == "running":
-            raise ConflictError(
-                "Cannot cancel a running job; wait for it to finish or fail",
-                code="job_running",
+            # Cooperative cancellation: flag the job; the worker observes the
+            # flag and cancels the handler. The status stays 'running' until
+            # the worker acknowledges — a dead worker's flag simply persists.
+            if job.cancel_requested_at is not None:
+                raise ConflictError(
+                    "Cancellation has already been requested for this job",
+                    code="cancel_already_requested",
+                )
+            now = _utcnow()
+            job.cancel_requested_at = now
+            job.cancel_requested_by = actor
+            job.updated_at = now
+            self._record_event(
+                job, "cancel_requested", "running", "running", actor,
+                "cancellation requested; awaiting worker acknowledgement",
             )
+            self._session.commit()
+            self._session.refresh(job)
+            return job
         self._apply_transition(job, "cancelled", actor, "cancelled")
         self._session.commit()
         self._session.refresh(job)

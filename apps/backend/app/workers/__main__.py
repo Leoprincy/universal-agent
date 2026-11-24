@@ -56,7 +56,21 @@ async def _amain() -> int:
         return await publish_pending(session_factory, queue)
 
     async def scheduler() -> dict:
-        return await scheduler_tick(session_factory)
+        result = await scheduler_tick(session_factory)
+        # Record scheduler liveness only when this process actually ran the
+        # tick — a locked-out contender must not masquerade as the scheduler.
+        if client is not None and not result.get("locked_out"):
+            import json
+            from datetime import datetime, timezone
+            payload = json.dumps({
+                "worker_id": engine.worker_id,
+                "last_tick_at": datetime.now(timezone.utc).isoformat(),
+                "promoted": result.get("promoted", 0),
+                "materialized": result.get("materialized", 0),
+                "redispatched": result.get("redispatched", 0),
+            })
+            await client.hset("uga:scheduler", "tick", payload)
+        return result
 
     async def heartbeat() -> None:
         if client is None:

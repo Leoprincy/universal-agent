@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -32,6 +32,10 @@ logger = logging.getLogger(__name__)
 # to have lost its Redis queue entry (worker crash between pop and claim,
 # or Redis data loss) and is re-dispatched through the outbox.
 STALE_QUEUED_GRACE_SECONDS = 300.0
+
+# Stable key for the PostgreSQL advisory lock that makes scheduler_tick
+# single-owner across worker processes. Arbitrary but fixed.
+SCHEDULER_ADVISORY_LOCK_KEY = 0x55474101  # "UGA\x01"
 
 
 def _utcnow() -> datetime:
@@ -52,10 +56,30 @@ def next_slot_after(schedule: JobSchedule, now: datetime) -> datetime:
 
 
 async def scheduler_tick(session_factory: sessionmaker) -> dict[str, int]:
+    """Run one scheduler tick.
+
+    On PostgreSQL a session-level advisory lock guarantees only one worker
+    process ticks at a time; contenders return immediately with
+    ``locked_out=True`` and zeroed counters. Non-PostgreSQL backends
+    (tests on SQLite) skip the lock.
+    """
     session = session_factory()
     promoted = 0
     materialized = 0
+    redispatched = 0
+    locked = False
     try:
+        if session.get_bind().dialect.name == "postgresql":
+            # Transaction-scoped lock: released automatically on commit or
+            # rollback. A session-level lock would leak across pool checkins
+            # (rollback does not release advisory locks).
+            locked = bool(session.scalar(
+                text("SELECT pg_try_advisory_xact_lock(:key)"),
+                {"key": SCHEDULER_ADVISORY_LOCK_KEY},
+            ))
+            if not locked:
+                return {"locked_out": 1, "promoted": 0,
+                        "materialized": 0, "redispatched": 0}
         service = JobService(session, UnavailableJobQueue())
         promoted = service.promote_due_pending()
         redispatched = service.redispatch_stale_queued(STALE_QUEUED_GRACE_SECONDS)
@@ -100,8 +124,8 @@ async def scheduler_tick(session_factory: sessionmaker) -> dict[str, int]:
             schedule.next_run_at = next_slot_after(schedule, now)
             schedule.updated_at = now
         session.commit()
-        return {"promoted": promoted, "materialized": materialized,
-                "redispatched": redispatched}
+        return {"locked_out": 0, "promoted": promoted,
+                "materialized": materialized, "redispatched": redispatched}
     except Exception:
         session.rollback()
         raise

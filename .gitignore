@@ -37,3 +37,6 @@ desktop.ini
 # Local database artifacts
 *.sqlite3
 *.db
+
+# Local backup artifacts
+backups/

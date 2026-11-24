@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.middleware import RequestIDMiddleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import ApplicationError
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if is_development else None,
     )
     app.state.settings = app_settings
+    app.add_middleware(RequestIDMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=app_settings.cors_origins,

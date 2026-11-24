@@ -127,7 +127,7 @@ Remove-Item Env:UGA_DATABASE_URL
 
 The dashboard sends `X-API-Key` when `VITE_API_KEY` is set (root `.env` or environment). Backend authentication is mandatory outside `development`/`test`-less environments — see `.env.example`.
 
-> **Deployment restriction:** `VITE_API_KEY` is embedded in the browser bundle, so it is **not a secret boundary**. The dashboard is designed for a **single-operator, self-hosted** deployment where the operator already holds the key. Do **not** expose the dashboard publicly or to untrusted users under this model — any visitor can extract the key from the bundle. A public or multi-user deployment requires a server-side session/proxy auth architecture (Stage 5 decision).
+> **Deployment restriction:** `VITE_API_KEY` is embedded in the browser bundle, so it is **not a secret boundary**. The dashboard is designed for a **single-operator, self-hosted** deployment where the operator already holds the key. Do **not** expose the dashboard publicly or to untrusted users under this model — any visitor can extract the key from the bundle. A public or multi-user deployment requires a server-side session/proxy auth architecture (documented as future work in `docs/STAGE_5_DEPLOYMENT_GUIDE.md`).
 
 ### Health verification
 
@@ -135,10 +135,25 @@ With Docker and the backend running, verify the live dependency state:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/live
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/system/info
 ```
 
+- `/health/live` — liveness probe; always 200 while the process serves.
+- `/health` — readiness/dependency health; `healthy` only when PostgreSQL
+  and Redis respond (each check bounded at 2.5s).
+- `/ops/overview` (admin scope) — worker heartbeats, scheduler status,
+  queue depth, job/outbox counts, stale-job indicators.
+
 The healthy response reports both PostgreSQL and Redis as `connected`. The system information response reports only the application name, version, and environment.
+
+### Operations
+
+The worker process (`python -m app.workers` from `apps/backend`) runs job
+execution, outbox publishing, scheduling, and heartbeats. Start order,
+supervision, backup/restore, migrations, and recovery procedures are
+documented in `docs/STAGE_5_*.md` — start with
+`STAGE_5_DEPLOYMENT_GUIDE.md` and `STAGE_5_BACKUP_AND_RESTORE.md`.
 
 From `apps/dashboard`:
 

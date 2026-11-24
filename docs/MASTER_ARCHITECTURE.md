@@ -57,3 +57,7 @@ PostgreSQL is the durable relational store and SQLAlchemy is the backend access 
 ## Operational behavior
 
 `GET /api/v1/health` returns HTTP 200 with `healthy` only when both configured infrastructure dependencies respond. Missing or unreachable dependencies produce `degraded`, with a per-component state of `not_configured` or `unavailable`. `GET /api/v1/system/info` returns only application name, version, and environment. Error responses use a common envelope, and unexpected server errors are logged without exposing exception contents to clients.
+
+## Stage 5 — operational layer
+
+The job worker (`python -m app.workers`) is a single asyncio process multiplexing N claim loops plus a maintenance loop (outbox publish → scheduler tick → heartbeat). PostgreSQL is the sole authoritative store; Redis carries rebuildable queue IDs and heartbeat hashes. The scheduler is single-owner across worker processes via `pg_try_advisory_xact_lock`. Health is split into liveness (`/health/live`, dependency-free) and readiness (`/health`, bounded 2.5s per dependency). `/ops/overview` exposes worker/scheduler heartbeats, queue depth, job/outbox counts, expired leases, and stale-queued indicators. Running jobs support cooperative cancellation through a persisted `cancel_requested` flag the worker polls and honours before marking completion. Request correlation uses `X-Request-ID` propagated into structured log records. Backup/restore, migrations, deployment, and recovery are documented in `docs/STAGE_5_*.md`.

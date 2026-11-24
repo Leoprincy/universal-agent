@@ -218,12 +218,16 @@ class TestCancellation:
         job = service.cancel_job(job.id, project.id, "user")
         assert job.status == "cancelled"
 
-    def test_cannot_cancel_running(self, service, project):
+    def test_cancel_running_requests_cooperative_cancel(self, service, project):
         job = _mk(service, project)
         _run(service.enqueue_job(job.id, project.id, "w"))
         service.transition_job(job.id, project.id, "running", "w")
-        with pytest.raises(ConflictError):
-            service.cancel_job(job.id, project.id, "user")
+        cancelled = service.cancel_job(job.id, project.id, "user")
+        # Stage 5: cancelling a running job sets a cooperative flag; the
+        # worker transitions it to 'cancelled' after acknowledging.
+        assert cancelled.status == "running"
+        assert cancelled.cancel_requested_at is not None
+        assert cancelled.cancel_requested_by == "user"
 
 
 class TestAuditHistory:

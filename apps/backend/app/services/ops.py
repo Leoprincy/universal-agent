@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import func, select
@@ -18,6 +18,9 @@ from app.jobs.queue import JobQueue, QueueUnavailableError
 
 WORKER_STALE_SECONDS = 180
 WORKERS_KEY = "uga:workers"
+SCHEDULER_KEY = "uga:scheduler"
+SCHEDULER_STALE_SECONDS = 300
+STALE_QUEUED_GRACE_SECONDS = 300.0
 
 
 def _utcnow() -> datetime:
@@ -67,6 +70,50 @@ class OpsService:
             })
         workers.sort(key=lambda w: w["age_seconds"])
         return workers, True
+
+    async def scheduler_status(self) -> tuple[dict[str, Any] | None, bool]:
+        """Last scheduler tick recorded by a worker process.
+
+        Returns (info, store_available). ``alive`` is False when the last
+        tick is older than SCHEDULER_STALE_SECONDS or absent.
+        """
+        if self._redis is None:
+            return None, False
+        try:
+            raw = await self._redis.hget(SCHEDULER_KEY, "tick")
+        except Exception:
+            return None, False
+        if not raw:
+            return None, True
+        try:
+            info = json.loads(raw)
+            seen = _aware(datetime.fromisoformat(info.get("last_tick_at", "")))
+        except (TypeError, ValueError):
+            return None, True
+        age = (_utcnow() - seen).total_seconds()
+        return {
+            "worker_id": info.get("worker_id"),
+            "last_tick_at": info.get("last_tick_at"),
+            "age_seconds": round(age, 1),
+            "alive": age <= SCHEDULER_STALE_SECONDS,
+            "promoted": info.get("promoted"),
+            "materialized": info.get("materialized"),
+            "redispatched": info.get("redispatched"),
+        }, True
+
+    def stale_queued_jobs(self) -> int:
+        """Queued jobs older than the redispatch grace window.
+
+        These are candidates for stuck-queue reconciliation; the scheduler
+        re-dispatches them, so a nonzero count that persists indicates a
+        deeper problem.
+        """
+        cutoff = _utcnow() - timedelta(seconds=STALE_QUEUED_GRACE_SECONDS)
+        return self._session.scalar(
+            select(func.count()).select_from(Job).where(
+                (Job.status == "queued") & (Job.updated_at < cutoff)
+            )
+        ) or 0
 
     # ── queue / outbox / jobs ─────────────────────────────────────────────
 
@@ -132,14 +179,18 @@ class OpsService:
 
     async def overview(self) -> dict[str, Any]:
         workers, store_ok = await self.list_workers()
+        scheduler, sched_store_ok = await self.scheduler_status()
         return {
             "workers": workers,
             "worker_heartbeat_store": "available" if store_ok else "unavailable",
             "active_workers": sum(1 for w in workers if w["alive"]),
+            "scheduler": scheduler,
+            "scheduler_store": "available" if sched_store_ok else "unavailable",
             "queue_depth": await self.queue_depth(),
             "jobs": self.job_counts(),
             "outbox": self.outbox_counts(),
             "expired_leases": self.expired_leases(),
+            "stale_queued_jobs": self.stale_queued_jobs(),
             "retries": self.retry_activity(),
             "schedules": self.schedule_summary(),
         }

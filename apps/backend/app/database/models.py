@@ -1035,6 +1035,12 @@ class Job(Base):
     locked_until: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True
+    )
     created_by: Mapped[str] = mapped_column(String(100), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -1106,7 +1112,7 @@ class JobEvent(Base):
             ondelete="RESTRICT",
         ),
         CheckConstraint(
-            "event_type IN ('created', 'queued', 'started', 'completed', 'failed', 'cancelled', 'requeued')",
+            "event_type IN ('created', 'queued', 'started', 'completed', 'failed', 'cancelled', 'requeued', 'cancel_requested')",
             name="ck_job_events_type",
         ),
         Index("ix_job_events_job_seq", "job_id", "seq"),

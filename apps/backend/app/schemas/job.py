@@ -39,6 +39,8 @@ class JobResponse(BaseModel):
     correlation_id: str | None = None
     locked_by: str | None = None
     locked_until: datetime | None = None
+    cancel_requested_at: datetime | None = None
+    cancel_requested_by: str | None = None
     created_by: str
     created_at: datetime
     updated_at: datetime

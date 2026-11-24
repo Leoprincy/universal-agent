@@ -200,7 +200,62 @@ class WorkerEngine:
         finally:
             session.close()
 
+    # ── cooperative cancellation ──────────────────────────────────────────
+
+    async def _cancel_requested(self, job_id: str) -> bool:
+        session = self._sf()
+        try:
+            ts = session.scalar(
+                select(Job.cancel_requested_at).where(Job.id == job_id)
+            )
+            return ts is not None
+        finally:
+            session.close()
+
+    async def _watch_cancel(self, job_id: str, handler_task: asyncio.Task) -> None:
+        """Poll the cancel flag; cancel the handler task when requested."""
+        while not handler_task.done():
+            await asyncio.sleep(1.0)
+            if handler_task.done():
+                return
+            try:
+                if await self._cancel_requested(job_id):
+                    handler_task.cancel()
+                    return
+            except Exception:
+                logger.debug("cancel poll failed for job %s", job_id,
+                             exc_info=True)
+
+    async def _finish_cancelled(self, job_id: str) -> None:
+        """running -> cancelled; only when the cancel flag is actually set."""
+        session = self._sf()
+        try:
+            job = session.scalar(
+                select(Job).where(Job.id == job_id).with_for_update()
+            )
+            if (job is None or job.status != "running"
+                    or job.locked_by != self.worker_id
+                    or job.cancel_requested_at is None):
+                return
+            now = _utcnow()
+            job.status = "cancelled"
+            job.completed_at = now
+            job.locked_by = None
+            job.locked_until = None
+            job.updated_at = now
+            self._event(session, job, "cancelled", "running", "cancelled",
+                        self.worker_id, "cooperative cancellation")
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
     async def _retry_or_fail(self, claimed: dict, job_id: str, error: str) -> None:
+        if await self._cancel_requested(job_id):
+            await self._finish_cancelled(job_id)
+            return
         attempt = claimed["attempt"]
         max_attempts = claimed["max_attempts"]
         if attempt >= max_attempts:
@@ -217,6 +272,11 @@ class WorkerEngine:
         if claimed_pair is None:
             return  # stale/duplicate/already claimed
         job, claimed = claimed_pair
+        if await self._cancel_requested(job.id):
+            # Cancel was requested while the job waited (e.g. after a
+            # worker restart re-claimed it) — honour it without running.
+            await self._finish_cancelled(job.id)
+            return
         hb_stop = asyncio.Event()
         hb = asyncio.create_task(self._heartbeat(job.id, hb_stop))
         try:
@@ -240,9 +300,33 @@ class WorkerEngine:
                 except PermanentJobError:
                     session.close()
                     raise
-                await asyncio.wait_for(
-                    handler(payload, ctx), timeout=self.job_timeout
+                handler_task = asyncio.create_task(handler(payload, ctx))
+                monitor = asyncio.create_task(
+                    self._watch_cancel(job.id, handler_task)
                 )
+                try:
+                    await asyncio.wait_for(
+                        handler_task, timeout=self.job_timeout
+                    )
+                except asyncio.CancelledError:
+                    if await self._cancel_requested(job.id):
+                        session.rollback()
+                        await self._finish_cancelled(job.id)
+                        self.jobs_failed += 1
+                        return
+                    raise
+                finally:
+                    monitor.cancel()
+                    try:
+                        await monitor
+                    except BaseException:
+                        pass
+                if await self._cancel_requested(job.id):
+                    # Flag arrived after the handler returned but before
+                    # commit — cancellation wins over success.
+                    session.rollback()
+                    await self._finish_cancelled(job.id)
+                    return
                 session.commit()
             except PermanentJobError as exc:
                 session.rollback()
