@@ -1350,6 +1350,9 @@ class KnowledgeItem(Base):
     provenance: Mapped[str] = mapped_column(String(30), nullable=False)
     source_ref: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     confidence: Mapped[Optional[float]] = mapped_column(Numeric(3, 2), nullable=True)
+    last_verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -1387,4 +1390,59 @@ class KnowledgeItem(Base):
         ),
         Index("ix_knowledge_items_project_kind", "project_id", "kind"),
         Index("ix_knowledge_items_project_provenance", "project_id", "provenance"),
+    )
+
+
+class IntelligenceUsageRecord(Base):
+    """Per-model-call resource accounting (Stage 6 gap closure).
+
+    Tokens are recorded ONLY when the provider reports them — never
+    invented. Cost is NULL unless a provider/config explicitly supplies a
+    price; `cost_source` distinguishes provider_reported / configured /
+    unknown so local providers show honest zero-cost rather than fake math.
+    """
+
+    __tablename__ = "intelligence_usage_records"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    task: Mapped[str] = mapped_column(String(50), nullable=False)
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)
+    model: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    prompt_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    total_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    estimated_cost: Mapped[Optional[float]] = mapped_column(Numeric(12, 6), nullable=True)
+    currency: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
+    cost_source: Mapped[str] = mapped_column(
+        String(20), default="unknown", server_default="unknown", nullable=False
+    )
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    error: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('success','failed','invalid_output')",
+            name="ck_intel_usage_status",
+        ),
+        CheckConstraint(
+            "cost_source IN ('provider_reported','configured','unknown')",
+            name="ck_intel_usage_cost_source",
+        ),
+        Index("ix_intel_usage_project_created", "project_id", "created_at"),
     )

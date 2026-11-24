@@ -16,6 +16,7 @@ from app.database.models import (
     GrowthStrategy,
     IntelligenceRun,
     IntelligenceRunStep,
+    IntelligenceUsageRecord,
     KnowledgeItem,
     Job,
 )
@@ -47,6 +48,18 @@ class IntelligenceService:
             autonomy.validate_level(autonomy_level, self._settings.max_autonomy_level)
         except autonomy.AutonomyError as exc:
             raise UnprocessableEntityError(str(exc)) from exc
+        # Duplicate submission safety: an identical in-flight run for the
+        # same project+objective is returned instead of spawning a second
+        # job. Terminal runs never block a fresh submission.
+        existing = self._session.scalar(
+            select(IntelligenceRun).where(
+                (IntelligenceRun.project_id == project_id)
+                & (IntelligenceRun.objective == objective.strip())
+                & (IntelligenceRun.status.in_(["queued", "running"]))
+            ).order_by(IntelligenceRun.created_at.desc())
+        )
+        if existing is not None:
+            return existing
         try:
             provider = get_provider(self._settings)
         except ModelProviderError as exc:
@@ -135,12 +148,66 @@ class IntelligenceService:
             ).all()
             if (s.metadata_json or {}).get("intelligence_run_id") == run.id
         ]
+        usage = self._session.scalars(
+            select(IntelligenceUsageRecord)
+            .where(IntelligenceUsageRecord.run_id == run.id)
+            .order_by(IntelligenceUsageRecord.created_at)
+        ).all()
         return {
             "run": run,
             "steps": list(steps),
             "knowledge": list(knowledge),
             "opportunities": list(opps),
             "strategies": list(strats),
+            "usage": list(usage),
+        }
+
+    # ── usage accounting ────────────────────────────────────────────────
+
+    def usage_summary(self, project_id: str) -> dict[str, Any]:
+        """Project-level aggregation. Token/cost fields are None where the
+        provider did not report them — never invented."""
+        rows = self._session.scalars(
+            select(IntelligenceUsageRecord).where(
+                IntelligenceUsageRecord.project_id == project_id
+            )
+        ).all()
+        def _sum(field: str) -> int | None:
+            vals = [getattr(r, field) for r in rows
+                    if getattr(r, field) is not None]
+            return sum(vals) if vals else None
+        by_provider: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            bucket = by_provider.setdefault(r.provider, {
+                "calls": 0, "failed": 0, "simulated_calls": 0,
+                "prompt_tokens": 0, "completion_tokens": 0,
+                "tokens_reported": False,
+            })
+            bucket["calls"] += 1
+            if r.status != "success":
+                bucket["failed"] += 1
+            if r.simulated:
+                bucket["simulated_calls"] += 1
+            if r.prompt_tokens is not None:
+                bucket["prompt_tokens"] += r.prompt_tokens
+                bucket["tokens_reported"] = True
+            if r.completion_tokens is not None:
+                bucket["completion_tokens"] += r.completion_tokens
+                bucket["tokens_reported"] = True
+        return {
+            "project_id": project_id,
+            "total_calls": len(rows),
+            "successful_calls": sum(1 for r in rows if r.status == "success"),
+            "failed_calls": sum(1 for r in rows if r.status == "failed"),
+            "invalid_output_calls": sum(
+                1 for r in rows if r.status == "invalid_output"),
+            "simulated_calls": sum(1 for r in rows if r.simulated),
+            "prompt_tokens": _sum("prompt_tokens"),
+            "completion_tokens": _sum("completion_tokens"),
+            "total_tokens": _sum("total_tokens"),
+            "estimated_cost": None,   # no pricing configured — honest null
+            "cost_source": "unknown",
+            "by_provider": by_provider,
         }
 
     def cancel_run(self, project_id: str, run_id: str, actor: str) -> IntelligenceRun:

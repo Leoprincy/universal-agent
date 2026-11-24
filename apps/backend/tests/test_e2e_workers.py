@@ -63,7 +63,7 @@ def isolated_env():
         dbname = c.execute(text("select current_database()")).scalar()
         assert dbname == "universal_growth_test", f"wrong DB: {dbname}"
         rev = c.execute(text("select version_num from alembic_version")).scalar()
-        assert rev == "e8f1a2b3c4d5", f"test DB not at head: {rev}"
+        assert rev == "a1b2c3d4e5f6", f"test DB not at head: {rev}"
     sf = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     yield sf, redis1
     engine.dispose()

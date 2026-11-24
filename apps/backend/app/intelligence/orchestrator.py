@@ -20,12 +20,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
+import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-import httpx
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
@@ -35,6 +34,7 @@ from app.database.models import (
     GrowthOpportunity,
     IntelligenceRun,
     IntelligenceRunStep,
+    IntelligenceUsageRecord,
     KnowledgeItem,
     Project,
 )
@@ -54,8 +54,6 @@ from app.services.strategy import StrategyService
 logger = logging.getLogger(__name__)
 
 MAX_SOURCE_URLS = 3
-SOURCE_FETCH_TIMEOUT = 10.0
-SOURCE_MAX_BYTES = 200_000
 SOURCE_MAX_CHARS = 8_000
 JSON_REPAIR_RETRIES = 1
 FINDINGS_LIMIT = 20
@@ -101,10 +99,22 @@ class _Orchestrator:
     def _session(self):
         return self._sf()
 
+    # Provenances whose claims age: external observations and generated
+    # output expire after the configured TTL; user-provided facts and
+    # verified facts do not auto-expire.
+    _TTL_PROVENANCES = {
+        "external_observation", "model_hypothesis", "mock_simulated",
+        "unverified_assumption",
+    }
+    _VERIFIED_AT_PROVENANCES = {
+        "user_provided", "external_observation", "verified",
+    }
+
     def _knowledge(self, session, *, kind: str, title: str, content: str,
                    provenance: str, source_ref: str | None = None,
                    confidence: float | None = None,
                    metadata: dict | None = None) -> KnowledgeItem:
+        # Per-run dedupe first (retry safety).
         existing = session.scalar(
             select(KnowledgeItem).where(
                 (KnowledgeItem.project_id == self._project_id)
@@ -114,14 +124,87 @@ class _Orchestrator:
         )
         if existing is not None:
             return existing
+        # Cross-run duplicate/conflict detection on (project, kind, title).
+        prior = session.scalar(
+            select(KnowledgeItem).where(
+                (KnowledgeItem.project_id == self._project_id)
+                & (KnowledgeItem.kind == kind)
+                & (KnowledgeItem.title == title[:300])
+            ).order_by(KnowledgeItem.created_at.desc())
+        )
+        meta = dict(metadata or {})
+        if prior is not None:
+            if prior.content == content and prior.provenance == provenance:
+                return prior  # exact duplicate across runs — skip insert
+            meta["previous_version"] = prior.id
+            meta["relationship"] = (
+                "supersedes" if prior.content != content else "duplicate"
+            )
+        now = _utcnow()
+        ttl_days = getattr(self._settings, "knowledge_ttl_days", 30)
         item = KnowledgeItem(
             id=str(uuid.uuid4()), project_id=self._project_id,
             run_id=self.run_id, kind=kind, title=title[:300],
             content=content, provenance=provenance, source_ref=source_ref,
-            confidence=confidence, metadata_json=metadata,
+            confidence=confidence, metadata_json=meta or None,
+            last_verified_at=(
+                now if provenance in self._VERIFIED_AT_PROVENANCES else None
+            ),
+            expires_at=(
+                now + timedelta(days=ttl_days)
+                if provenance in self._TTL_PROVENANCES else None
+            ),
         )
         session.add(item)
         return item
+
+    def _write_usage(self, task: str, status: str, resp: Any,
+                     exc: Exception | None, duration_ms: int,
+                     attempt: int) -> None:
+        s = self._session()
+        try:
+            self._record_usage(s, task=task, status=status, resp=resp,
+                               exc=exc, duration_ms=duration_ms,
+                               attempt=attempt)
+            s.commit()
+        except Exception:
+            s.rollback()
+            logger.warning("usage record write failed", exc_info=True)
+        finally:
+            s.close()
+
+    def _record_usage(self, session, *, task: str, status: str,
+                      resp: Any = None, exc: Exception | None = None,
+                      duration_ms: int | None = None,
+                      attempt: int = 1) -> None:
+        """Traceable per-call accounting. Tokens/cost only when reported —
+        never invented. Secrets never appear here."""
+        prompt_tokens = getattr(resp, "prompt_tokens", None) if resp else None
+        completion_tokens = (
+            getattr(resp, "completion_tokens", None) if resp else None)
+        total = (
+            (prompt_tokens or 0) + (completion_tokens or 0)
+            if prompt_tokens is not None or completion_tokens is not None
+            else None
+        )
+        session.add(IntelligenceUsageRecord(
+            id=str(uuid.uuid4()), project_id=self._project_id,
+            run_id=self.run_id, task=task,
+            provider=(getattr(resp, "provider", None)
+                      or (self._provider.name if self._provider else "unknown")),
+            model=(getattr(resp, "model", None) if resp else None),
+            simulated=bool(getattr(resp, "simulated", False)),
+            status=status,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total,
+            estimated_cost=None,      # never invented
+            currency=None,
+            cost_source="unknown",    # honest: no pricing configured
+            duration_ms=duration_ms,
+            attempt=attempt,
+            error=(str(exc)[:500] if exc else None),
+        ))
 
     async def _model_call(self, task: str, system: str, user: str) -> Any:
         """Budgeted, validated model call with one JSON-repair retry."""
@@ -141,10 +224,18 @@ class _Orchestrator:
         model = TASK_SCHEMAS[task]
         last_exc: Exception | None = None
         prompt = user
-        for _attempt in range(JSON_REPAIR_RETRIES + 1):
-            resp = await self._provider.complete(
-                task=task, system=system, user=prompt, max_tokens=2048
-            )
+        for attempt in range(JSON_REPAIR_RETRIES + 1):
+            started = time.monotonic()
+            try:
+                resp = await self._provider.complete(
+                    task=task, system=system, user=prompt, max_tokens=2048
+                )
+            except Exception as exc:
+                duration_ms = int((time.monotonic() - started) * 1000)
+                self._write_usage(task, "failed", None, exc,
+                                  duration_ms, attempt + 1)
+                raise
+            duration_ms = int((time.monotonic() - started) * 1000)
             self._simulated = self._simulated or resp.simulated
             s = self._session()
             try:
@@ -156,14 +247,20 @@ class _Orchestrator:
             finally:
                 s.close()
             try:
-                return model.model_validate(json.loads(resp.text))
+                parsed = model.model_validate(json.loads(resp.text))
             except (json.JSONDecodeError, ValidationError) as exc:
                 last_exc = exc
+                self._write_usage(task, "invalid_output", resp, None,
+                                  duration_ms, attempt + 1)
                 prompt = (
                     user
                     + "\n\nYour previous response was not valid JSON matching "
                     "the required schema. Return ONLY the JSON object."
                 )
+                continue
+            self._write_usage(task, "success", resp, None,
+                              duration_ms, attempt + 1)
+            return parsed
         raise RunFailed(
             f"model output failed schema validation after retry: {last_exc}"
         )
@@ -193,24 +290,14 @@ class _Orchestrator:
         session.commit()
 
     async def _fetch_source(self, url: str) -> dict[str, Any]:
-        try:
-            async with httpx.AsyncClient(
-                timeout=SOURCE_FETCH_TIMEOUT, follow_redirects=True,
-                headers={"User-Agent": "UGA-ResearchBot/0.1 (+self-hosted)"},
-            ) as client:
-                resp = await client.get(url)
-                resp.raise_for_status()
-                body = resp.content[:SOURCE_MAX_BYTES]
-            text = body.decode("utf-8", errors="replace")
-            text = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>",
-                          " ", text, flags=re.I)
-            text = re.sub(r"<[^>]+>", " ", text)
-            text = re.sub(r"\s+", " ", text).strip()[:SOURCE_MAX_CHARS]
-            return {"url": url, "status": resp.status_code,
-                    "text": text}
-        except Exception as exc:
-            return {"url": url, "status": None, "text": "",
-                    "error": type(exc).__name__}
+        # SSRF-hardened fetcher: scheme/port/userinfo checks, hostname
+        # denylist, DNS resolution with all-addresses-global validation,
+        # IP-pinned connections (no DNS-rebinding window), manual redirect
+        # revalidation, size/time caps.
+        from app.intelligence.fetcher import fetch_public_url
+        result = await fetch_public_url(url)
+        result["type"] = "web_page"
+        return result
 
     async def _step_research(self, session) -> None:
         p = session.get(Project, self._project_id)
@@ -232,6 +319,42 @@ class _Orchestrator:
                     title=f"Source snapshot: {url}",
                     content=fetched["text"][:2000],
                     provenance="external_observation", source_ref=url,
+                )
+        # Optional configured research connector (opt-in via settings).
+        connector = None
+        try:
+            from app.intelligence.connectors import configured_connector
+            connector = configured_connector(self._settings)
+        except Exception:
+            logger.warning("connector init failed", exc_info=True)
+        if connector is not None:
+            try:
+                max_results = getattr(
+                    self._settings, "research_max_results", 3)
+                found = await connector.search(
+                    self._objective, max_results=max_results)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("research connector failed: %s",
+                               type(exc).__name__)
+                found = []
+            prov = ("mock_simulated" if connector.simulated
+                    else "external_observation")
+            for res in found[:max_results]:
+                self._sources.append({
+                    "type": res.type, "ref": res.ref, "url": res.url,
+                    "content": res.content[:SOURCE_MAX_CHARS],
+                    "connector": res.connector,
+                    "simulated": res.simulated,
+                })
+                self._knowledge(
+                    session, kind="other",
+                    title=f"[{res.connector}] {res.title}"[:300],
+                    content=res.content[:2000],
+                    provenance=prov, source_ref=res.url or res.ref,
+                    metadata={"connector": res.connector,
+                              "connector_metadata": res.metadata},
                 )
         session.commit()
 
@@ -316,6 +439,20 @@ class _Orchestrator:
                         "intelligence_run_id": self.run_id,
                         "validation_method": d.validation_method,
                         "evidence_refs": list(d.evidence_refs),
+                        "dependencies": list(d.dependencies),
+                        "risks": list(d.risks),
+                        "suggested_next_action": d.suggested_next_action,
+                        "unsupported_assumptions": list(d.unsupported_assumptions),
+                        "ranking": {
+                            "impact": d.estimated_impact,
+                            "effort": d.estimated_effort,
+                            "confidence_score": d.confidence_score,
+                            "rationale": (
+                                f"impact={d.estimated_impact} "
+                                f"effort={d.estimated_effort} "
+                                f"confidence={d.confidence_score}"
+                            ),
+                        },
                         "generated_by": (
                             self._provider.name if self._provider else "unknown"
                         ),
@@ -391,6 +528,12 @@ class _Orchestrator:
                         a.model_dump() for a in draft.proposed_actions
                     ],
                     "budget_assumptions": draft.budget_assumptions,
+                    "value_proposition": draft.value_proposition,
+                    "channels": list(draft.channels),
+                    "baseline": draft.baseline,
+                    "resource_assumptions": draft.resource_assumptions,
+                    "objective": self._objective,
+                    "informed_by_opportunity_ids": [o.id for o in opps],
                     "generated_by": (
                         self._provider.name if self._provider else "unknown"
                     ),
@@ -411,6 +554,22 @@ class _Orchestrator:
         session.commit()
         return strategy.id
 
+    def _assert_running(self) -> None:
+        """Abort the workflow if the run was cancelled or otherwise left
+        'running' between steps."""
+        s = self._session()
+        try:
+            status = s.scalar(
+                select(IntelligenceRun.status).where(
+                    IntelligenceRun.id == self.run_id)
+            )
+        finally:
+            s.close()
+        if status == "cancelled":
+            raise asyncio.CancelledError("run cancelled between steps")
+        if status != "running":
+            raise RunFailed(f"run status is '{status}', expected 'running'")
+
     # ── main ─────────────────────────────────────────────────────────────
 
     async def execute(self) -> dict[str, Any]:
@@ -427,6 +586,17 @@ class _Orchestrator:
             self._objective = run.objective
             self._autonomy_level = run.autonomy_level
             self._created_by = run.created_by
+            # Re-validate at execution time: a tampered row must not bypass
+            # the autonomy cap that was enforced at creation.
+            try:
+                autonomy.validate_level(
+                    run.autonomy_level, self._settings.max_autonomy_level)
+            except autonomy.AutonomyError as exc:
+                run.status = "failed"
+                run.finished_at = _utcnow()
+                run.error = f"autonomy re-validation failed: {exc}"
+                s.commit()
+                raise RunFailed(run.error) from exc
             run.status = "running"
             run.started_at = run.started_at or _utcnow()
             run.error = None
@@ -449,6 +619,7 @@ class _Orchestrator:
         }
         try:
             for seq, name in enumerate(planned, start=1):
+                self._assert_running()
                 step_id = str(uuid.uuid4())
                 s = self._session()
                 try:
@@ -500,9 +671,12 @@ class _Orchestrator:
             s = self._session()
             try:
                 run = s.get(IntelligenceRun, self.run_id)
-                run.status = "succeeded"
-                run.finished_at = _utcnow()
-                run.result_summary = json.dumps(summary)
+                # A cancelled run must never be flipped to succeeded, even
+                # if cancellation landed after the last step completed.
+                if run.status == "running":
+                    run.status = "succeeded"
+                    run.finished_at = _utcnow()
+                    run.result_summary = json.dumps(summary)
                 s.commit()
             finally:
                 s.close()

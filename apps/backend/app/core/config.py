@@ -48,6 +48,16 @@ class Settings(BaseSettings):
     max_autonomy_level: int = Field(default=2, ge=0, le=2)
     intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
     intelligence_max_run_seconds: int = Field(default=300, ge=10)
+    model_call_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
+    # Research connectors: none | mock_search | duckduckgo_lite.
+    # Live connectors are opt-in; default is fully offline.
+    research_search_provider: Literal[
+        "none", "mock_search", "duckduckgo_lite"
+    ] = "none"
+    research_max_results: int = Field(default=3, ge=1, le=10)
+    # Knowledge freshness: external observations and model output expire
+    # after this many days; user-provided facts do not auto-expire.
+    knowledge_ttl_days: int = Field(default=30, ge=1, le=3650)
 
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):

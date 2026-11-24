@@ -41,6 +41,10 @@ class OpportunityDraft(BaseModel):
     confidence_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     validation_method: Optional[str] = Field(default=None, max_length=2000)
     evidence_refs: list[str] = Field(default_factory=list, max_length=20)
+    dependencies: list[str] = Field(default_factory=list, max_length=10)
+    risks: list[str] = Field(default_factory=list, max_length=10)
+    suggested_next_action: Optional[str] = Field(default=None, max_length=2000)
+    unsupported_assumptions: list[str] = Field(default_factory=list, max_length=10)
 
 
 class OpportunitiesBatch(BaseModel):
@@ -69,6 +73,10 @@ class StrategyDraft(BaseModel):
         default_factory=list, max_length=10
     )
     budget_assumptions: Optional[str] = Field(default=None, max_length=2000)
+    value_proposition: Optional[str] = Field(default=None, max_length=2000)
+    channels: list[str] = Field(default_factory=list, max_length=10)
+    baseline: Optional[str] = Field(default=None, max_length=2000)
+    resource_assumptions: Optional[str] = Field(default=None, max_length=2000)
 
 
 # task name -> (pydantic model, JSON schema hint embedded in prompts)

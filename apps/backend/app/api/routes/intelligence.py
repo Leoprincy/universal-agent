@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -23,6 +24,8 @@ from app.schemas.intelligence import (
     IntelligenceRunStepResponse,
     KnowledgeItemResponse,
     KnowledgeListResponse,
+    UsageRecordResponse,
+    UsageSummaryResponse,
 )
 from app.services.project import ProjectService
 
@@ -48,6 +51,16 @@ def _strat_brief(s) -> dict[str, Any]:
         "id": s.id, "slug": s.slug, "name": s.name,
         "status": s.status, "metadata_json": s.metadata_json,
     }
+
+
+def _knowledge_response(k) -> KnowledgeItemResponse:
+    resp = KnowledgeItemResponse.model_validate(k)
+    now = datetime.now(timezone.utc)
+    exp = k.expires_at
+    if exp is not None and exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    resp.stale = exp is not None and exp < now
+    return resp
 
 
 @router.get("", response_model=IntelligenceRunListResponse,
@@ -109,9 +122,22 @@ def list_knowledge(
     )
     total = service.count_knowledge(project.id, kind=kind, provenance=provenance)
     return KnowledgeListResponse(
-        items=[KnowledgeItemResponse.model_validate(k) for k in items],
+        items=[_knowledge_response(k) for k in items],
         total=total, limit=limit, offset=offset,
     )
+
+
+@router.get("/usage", response_model=UsageSummaryResponse,
+            summary="Project-level model usage accounting")
+def usage_summary(
+    project_id_or_slug: str,
+    identity: AuthIdentity = Depends(get_current_identity),
+    project_service: ProjectService = Depends(get_project_service),
+    service: IntelligenceService = Depends(get_intelligence_service),
+) -> UsageSummaryResponse:
+    project = project_service.get_project(project_id_or_slug, owner=identity.owner)
+    return UsageSummaryResponse.model_validate(
+        service.usage_summary(project.id))
 
 
 @router.get("/{run_id}", response_model=IntelligenceRunDetailResponse,
@@ -131,11 +157,10 @@ def get_run(
             IntelligenceRunStepResponse.model_validate(s)
             for s in detail["steps"]
         ],
-        knowledge=[
-            KnowledgeItemResponse.model_validate(k) for k in detail["knowledge"]
-        ],
+        knowledge=[_knowledge_response(k) for k in detail["knowledge"]],
         opportunities=[_opp_brief(o) for o in detail["opportunities"]],
         strategies=[_strat_brief(s) for s in detail["strategies"]],
+        usage=[UsageRecordResponse.model_validate(u) for u in detail["usage"]],
     )
 
 

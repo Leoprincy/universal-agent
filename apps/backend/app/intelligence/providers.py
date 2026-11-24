@@ -27,7 +27,7 @@ from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
-CALL_TIMEOUT_SECONDS = 30.0
+DEFAULT_CALL_TIMEOUT = 30.0
 MAX_RESPONSE_CHARS = 32_000
 
 
@@ -107,6 +107,10 @@ _MOCK_PAYLOADS: dict[str, dict[str, Any]] = {
                 "confidence_score": 0.55,
                 "validation_method": "Run a 2-week pilot measuring alert→application rate.",
                 "evidence_refs": ["mock-provider"],
+                "dependencies": ["push notification infrastructure", "user opt-in"],
+                "risks": ["alert fatigue", "low opt-in rate"],
+                "suggested_next_action": "Draft pilot plan and success thresholds.",
+                "unsupported_assumptions": ["assumes users want real-time alerts"],
             },
             {
                 "title": "Mock: employer self-serve shift posting wizard",
@@ -120,6 +124,10 @@ _MOCK_PAYLOADS: dict[str, dict[str, Any]] = {
                 "confidence_score": 0.6,
                 "validation_method": "Track wizard completion and first-post rate.",
                 "evidence_refs": ["mock-provider"],
+                "dependencies": ["employer onboarding flow", "job template data"],
+                "risks": ["employer drop-off mid-wizard"],
+                "suggested_next_action": "Prototype the 3-step wizard.",
+                "unsupported_assumptions": ["assumes employers prefer self-serve"],
             },
         ]
     },
@@ -134,6 +142,10 @@ _MOCK_PAYLOADS: dict[str, dict[str, Any]] = {
                        "Week 12: measure retention vs baseline"],
         "success_criteria": "20% lift in weekly applications from pilot segment",
         "failure_conditions": "Alert opt-in <5% after 2 weeks",
+        "value_proposition": "The fastest way for students to find same-day part-time work.",
+        "channels": ["campus ambassadors", "app-store optimization", "referral loop"],
+        "baseline": "No measured baseline — planning assumptions only.",
+        "resource_assumptions": "No budget authorized; pilot uses existing channels.",
         "proposed_actions": [
             {"action": "Draft campus ambassador outreach plan",
              "requires_approval": True,
@@ -176,11 +188,15 @@ class _OpenAIStyleProvider:
     """Shared logic for Ollama (/api/chat) and OpenAI-compatible (/chat/completions)."""
 
     def __init__(self, name: str, base_url: str, model: str,
-                 api_key: str | None = None) -> None:
+                 api_key: str | None = None,
+                 timeout: float = DEFAULT_CALL_TIMEOUT,
+                 json_mode: bool = False) -> None:
         self.name = name
         self._base = base_url.rstrip("/")
         self._model = model
         self._api_key = api_key
+        self._timeout = timeout
+        self._json_mode = json_mode
 
     async def complete(
         self,
@@ -203,8 +219,10 @@ class _OpenAIStyleProvider:
             "temperature": 0.2,
             "stream": False,
         }
+        if self._json_mode:
+            body["response_format"] = {"type": "json_object"}
         try:
-            async with httpx.AsyncClient(timeout=CALL_TIMEOUT_SECONDS) as client:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
                 resp = await client.post(
                     f"{self._base}/chat/completions", json=body, headers=headers
                 )
@@ -237,14 +255,19 @@ class _OpenAIStyleProvider:
 class OllamaProvider(_OpenAIStyleProvider):
     """Local Ollama via its OpenAI-compatible endpoint."""
 
-    def __init__(self, base_url: str, model: str) -> None:
+    def __init__(self, base_url: str, model: str,
+                 timeout: float = DEFAULT_CALL_TIMEOUT) -> None:
         # Ollama exposes /v1/chat/completions for OpenAI compatibility.
-        super().__init__("ollama", f"{base_url.rstrip('/')}/v1", model)
+        # json_mode constrains output to JSON where the server supports it.
+        super().__init__("ollama", f"{base_url.rstrip('/')}/v1", model,
+                         timeout=timeout, json_mode=True)
 
 
 class OpenAICompatibleProvider(_OpenAIStyleProvider):
-    def __init__(self, base_url: str, model: str, api_key: str | None) -> None:
-        super().__init__("openai_compatible", base_url, model, api_key)
+    def __init__(self, base_url: str, model: str, api_key: str | None,
+                 timeout: float = DEFAULT_CALL_TIMEOUT) -> None:
+        super().__init__("openai_compatible", base_url, model, api_key,
+                         timeout=timeout)
 
 
 def get_provider(settings: Settings, task: str | None = None) -> ModelProvider:
@@ -253,12 +276,15 @@ def get_provider(settings: Settings, task: str | None = None) -> ModelProvider:
     name = settings.model_provider
     if name == "mock":
         return MockProvider()
+    timeout = getattr(settings, "model_call_timeout_seconds",
+                      DEFAULT_CALL_TIMEOUT)
     if name == "ollama":
         if not settings.ollama_url or not settings.ollama_model:
             raise ModelProviderError(
                 "ollama provider requires UGA_OLLAMA_URL and UGA_OLLAMA_MODEL"
             )
-        return OllamaProvider(settings.ollama_url, settings.ollama_model)
+        return OllamaProvider(settings.ollama_url, settings.ollama_model,
+                              timeout=timeout)
     if name == "openai_compatible":
         if not settings.openai_compatible_base_url or not settings.openai_compatible_model:
             raise ModelProviderError(
@@ -273,5 +299,6 @@ def get_provider(settings: Settings, task: str | None = None) -> ModelProvider:
             settings.openai_compatible_base_url,
             settings.openai_compatible_model,
             key,
+            timeout=timeout,
         )
     raise ModelProviderError(f"Unknown UGA_MODEL_PROVIDER '{name}'")
