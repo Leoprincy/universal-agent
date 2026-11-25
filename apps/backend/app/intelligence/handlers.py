@@ -9,7 +9,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import get_settings
-from app.intelligence.orchestrator import run_intelligence
+from app.intelligence.orchestrator import (
+    RunDeadlineExceeded,
+    run_intelligence,
+)
 from app.workers.handlers import JobContext, PermanentJobError, register_handler
 
 logger = logging.getLogger(__name__)
@@ -26,9 +29,14 @@ async def intelligence_run_handler(payload: dict[str, Any], ctx: JobContext) -> 
     # the same database engine the worker's claim session uses.
     bind = ctx.session.get_bind()
     sf = sessionmaker(bind=bind)
-    result = await run_intelligence(
-        sf, get_settings(), data.run_id, data.source_urls
-    )
+    try:
+        result = await run_intelligence(
+            sf, get_settings(), data.run_id, data.source_urls
+        )
+    except RunDeadlineExceeded as exc:
+        # Deadline expiry is terminal for this run — fail the job without
+        # retry so a later attempt cannot revive or overwrite it.
+        raise PermanentJobError(str(exc)) from exc
     return {"run_id": data.run_id, "result": result}
 
 

@@ -136,7 +136,8 @@ def test_get_provider_unknown_rejected():
 class _BadProvider:
     name = "bad"
 
-    async def complete(self, *, task, system, user, max_tokens=2048):
+    async def complete(self, *, task, system, user, max_tokens=2048,
+                           timeout=None):
         return ModelResponse(text="not json at all", provider="bad",
                              model="bad-1", simulated=False)
 
@@ -144,7 +145,8 @@ class _BadProvider:
 class _FailingProvider:
     name = "failing"
 
-    async def complete(self, *, task, system, user, max_tokens=2048):
+    async def complete(self, *, task, system, user, max_tokens=2048,
+                           timeout=None):
         raise ModelProviderError("provider down")
 
 
@@ -371,8 +373,10 @@ def test_cancel_queued_run(sf):
         assert cancelled.status == "cancelled"
         job = s.get(Job, cancelled.job_id)
         assert job.status == "cancelled"
-        with pytest.raises(ConflictError):
-            svc.cancel_run(pid, run.id, actor="tester")
+        # Duplicate cancellation is idempotent (returns the run unchanged);
+        # only terminal succeeded/failed/timed_out states conflict.
+        again = svc.cancel_run(pid, run.id, actor="tester")
+        assert again.status == "cancelled"
     finally:
         s.close()
 

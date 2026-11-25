@@ -46,7 +46,8 @@ class ResearchConnector(Protocol):
     simulated: bool
 
     async def search(self, query: str, *,
-                     max_results: int = MAX_CONNECTOR_RESULTS
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
                      ) -> list[SourceResult]: ...
 
 
@@ -88,7 +89,8 @@ class MockSearchConnector:
         self._settings = settings
 
     async def search(self, query: str, *,
-                     max_results: int = MAX_CONNECTOR_RESULTS
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
                      ) -> list[SourceResult]:
         return [
             SourceResult(
@@ -136,7 +138,8 @@ class DuckDuckGoLiteConnector:
         self._settings = settings
 
     async def search(self, query: str, *,
-                     max_results: int = MAX_CONNECTOR_RESULTS
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
                      ) -> list[SourceResult]:
         import html as _html
         import urllib.parse
@@ -144,7 +147,7 @@ class DuckDuckGoLiteConnector:
 
         q = urllib.parse.quote(query[:300])
         res = await fetch_public_url(
-            self._SEARCH_URL.format(q=q), include_raw=True)
+            self._SEARCH_URL.format(q=q), include_raw=True, timeout=timeout)
         raw = res.get("raw_html") or ""
         if res.get("error") or not raw:
             logger.warning("duckduckgo_lite fetch failed: %s",

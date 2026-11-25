@@ -1258,6 +1258,12 @@ class IntelligenceRun(Base):
     started_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Hard intelligence-run deadline (wall clock). Persisted at first
+    # execution so a worker restart cannot extend the budget; the
+    # orchestrator enforces it with a monotonic clock in-process.
+    deadline_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     finished_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -1271,7 +1277,8 @@ class IntelligenceRun(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')",
+            "status IN ('queued', 'running', 'succeeded', 'failed', "
+            "'cancelled', 'timed_out')",
             name="ck_intelligence_runs_status",
         ),
         CheckConstraint(

@@ -478,23 +478,25 @@ def test_prompt_injection_in_source_cannot_escape_untrusted_block(sf, monkeypatc
     class _SpyProvider:
         name = "spy"
 
-        async def complete(self, *, task, system, user, max_tokens=2048):
+        async def complete(self, *, task, system, user, max_tokens=2048,
+                           timeout=None):
             captured.append({"task": task, "system": system, "user": user})
             from app.intelligence.providers import MockProvider
             return await MockProvider().complete(
-                task=task, system=system, user=user, max_tokens=max_tokens)
+                task=task, system=system, user=user, max_tokens=max_tokens,
+                timeout=timeout)
 
     import app.intelligence.orchestrator as orch
     import app.intelligence.fetcher as fetch_mod
     monkeypatch.setattr(orch, "get_provider", lambda s: _SpyProvider())
     monkeypatch.setattr(
         fetch_mod, "fetch_public_url",
-        lambda url, include_raw=False: _async_result({
+        lambda url, include_raw=False, timeout=None: _async_result({
             "url": url, "status": 200, "text": evil, "type": "web_page"}))
     # orchestrator imports fetcher inside method → patch module attr
     monkeypatch.setattr(
         "app.intelligence.fetcher.fetch_public_url",
-        lambda url, include_raw=False: _async_result({
+        lambda url, include_raw=False, timeout=None: _async_result({
             "url": url, "status": 200, "text": evil, "type": "web_page"}))
 
     asyncio.run(run_intelligence(

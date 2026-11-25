@@ -190,19 +190,24 @@ async def _fetch_once(
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
 
-async def fetch_public_url(url: str, include_raw: bool = False) -> dict[str, Any]:
+async def fetch_public_url(url: str, include_raw: bool = False,
+                           timeout: float | None = None) -> dict[str, Any]:
     """Fetch a public URL with full SSRF validation. Never raises for
     expected rejection/fetch failures — returns a result dict.
 
     ``include_raw`` additionally returns ``raw_html`` (still size-capped)
     for connectors that must parse markup; the default path returns only
-    stripped text.
+    stripped text. ``timeout`` (seconds) tightens — never loosens — the
+    configured total-time bound, e.g. a run's remaining deadline.
     """
     current = url.strip()
+    total_timeout = TOTAL_TIMEOUT
+    if timeout is not None:
+        total_timeout = min(TOTAL_TIMEOUT, max(0.001, timeout))
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(
-                TOTAL_TIMEOUT, connect=CONNECT_TIMEOUT, read=READ_TIMEOUT
+                total_timeout, connect=CONNECT_TIMEOUT, read=READ_TIMEOUT
             ),
             follow_redirects=False,
             trust_env=False,

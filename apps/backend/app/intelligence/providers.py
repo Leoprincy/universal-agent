@@ -56,6 +56,7 @@ class ModelProvider(Protocol):
         system: str,
         user: str,
         max_tokens: int = 2048,
+        timeout: float | None = None,
     ) -> ModelResponse: ...
 
 
@@ -169,6 +170,7 @@ class MockProvider:
         system: str,
         user: str,
         max_tokens: int = 2048,
+        timeout: float | None = None,
     ) -> ModelResponse:
         payload = _MOCK_PAYLOADS.get(task, {"findings": []})
         return ModelResponse(
@@ -205,6 +207,7 @@ class _OpenAIStyleProvider:
         system: str,
         user: str,
         max_tokens: int = 2048,
+        timeout: float | None = None,
     ) -> ModelResponse:
         headers = {"Content-Type": "application/json"}
         if self._api_key:
@@ -221,8 +224,13 @@ class _OpenAIStyleProvider:
         }
         if self._json_mode:
             body["response_format"] = {"type": "json_object"}
+        # A caller-supplied timeout (e.g. the run's remaining deadline)
+        # tightens — never loosens — the configured per-call bound.
+        eff_timeout = self._timeout
+        if timeout is not None:
+            eff_timeout = min(self._timeout, max(0.001, timeout))
         try:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
+            async with httpx.AsyncClient(timeout=eff_timeout) as client:
                 resp = await client.post(
                     f"{self._base}/chat/completions", json=body, headers=headers
                 )

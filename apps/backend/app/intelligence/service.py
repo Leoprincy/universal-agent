@@ -211,8 +211,23 @@ class IntelligenceService:
         }
 
     def cancel_run(self, project_id: str, run_id: str, actor: str) -> IntelligenceRun:
-        run = self.get_run(project_id, run_id)
-        if run.status in ("succeeded", "failed", "cancelled"):
+        # Row lock serializes cancel vs. worker finalization: a cancel that
+        # commits first is honoured by the orchestrator's guarded transitions;
+        # a cancel after a terminal state is an idempotent no-op for
+        # 'cancelled' and a conflict for succeeded/failed.
+        run = self._session.scalar(
+            select(IntelligenceRun)
+            .where(
+                (IntelligenceRun.id == run_id)
+                & (IntelligenceRun.project_id == project_id)
+            )
+            .with_for_update()
+        )
+        if run is None:
+            raise NotFoundError(f"Intelligence run '{run_id}' not found")
+        if run.status == "cancelled":
+            return run  # duplicate cancel is idempotent
+        if run.status in ("succeeded", "failed", "timed_out"):
             raise ConflictError(
                 f"Run is already '{run.status}'", code="invalid_run_transition"
             )
