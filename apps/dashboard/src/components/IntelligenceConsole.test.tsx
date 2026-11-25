@@ -31,6 +31,7 @@ const run: IntelligenceRun = {
   result_summary: JSON.stringify({ findings: 3, opportunities: 2, strategy_id: "s1" }),
   created_by: "default", created_at: "2026-01-01T00:00:00Z",
   started_at: "2026-01-01T00:00:05Z", finished_at: "2026-01-01T00:01:00Z",
+  deadline_at: "2026-01-01T00:10:05Z",
 };
 
 const usage = {

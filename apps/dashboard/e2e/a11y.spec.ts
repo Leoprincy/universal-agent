@@ -13,7 +13,7 @@ const PAGES = [
   "Learnings",
   "Jobs",
   "Integrations",
-  "Agent Activity",
+  "Intelligence",
 ];
 
 for (const nav of PAGES) {
