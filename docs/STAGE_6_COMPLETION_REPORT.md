@@ -152,3 +152,27 @@ Hard run deadline (`deadline_at` + `timed_out` status, migration
 `b2c3d4e5f6a`), connection-boundary DNS pinning verified, prompt-injection
 delimiter-escape sanitization + downstream re-wrapping, idempotent/race-safe
 cancellation. Backend 513 passed; see `STAGE_6_SECURITY_HARDENING.md`.
+
+### Addendum — Live Integration & Final Verification
+
+Final remediation phase resolved the last environment-bound items:
+
+- **Live connector**: `hn_algolia` connector (official HN Algolia API, no key)
+  live-verified — real HTTP 200 retrieval and real results inside a full
+  intelligence run (synthesis findings referenced live connector content).
+  `duckduckgo_lite` remains implemented but bot-challenge blocked
+  (documented, not bypassed). Gap 1 → CLOSED.
+- **`openai_compatible` provider**: live-verified against Ollama's `/v1`
+  OpenAI-compatible endpoint — real response (~15s), provider-reported token
+  usage (52/14), JSON-mode structured output. Gap 8 → CLOSED.
+- **Firefox Playwright**: full e2e suite **24/24 passed** on Firefox
+  (`firefox-1572`); Chromium 24/24 and WebKit 24/24 (48/48 combined).
+  Two real defects found & fixed: stale e2e DB schema (alembic upgrade) and
+  a renamed nav target in `a11y.spec.ts`. Gap 18 → CLOSED.
+- **Gap register final**: 10 CLOSED, 0 PARTIALLY CLOSED, 5 DEFERRED (reserved
+  capabilities outside Stage 6 scope), 3 NOT APPLICABLE, 0 OPEN.
+- **Live pipeline note**: end-to-end run with `hn_algolia` + `gemma3:4b`
+  progressed research → synthesis → knowledge (5 items, live-sourced) then
+  failed honestly at opportunities on small-model schema non-compliance
+  (`invalid_output` usage records, bounded retry, clean `failed` status) —
+  failure handling verified, not a pipeline defect.

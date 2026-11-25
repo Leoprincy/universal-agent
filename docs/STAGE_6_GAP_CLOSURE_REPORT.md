@@ -74,3 +74,24 @@ Post-gap-closure remediation (this phase) addressed the residual items:
   frontend 34 vitest + tsc + eslint clean.
 - **Gap register**: 0 OPEN; 7 CLOSED, 2 PARTIALLY CLOSED (environment-bound),
   5 DEFERRED, 4 NOT APPLICABLE.
+
+---
+
+## Addendum — Live Integration & Final Verification
+
+Final phase closed the two PARTIALLY CLOSED environment-bound items and the
+Firefox N/A:
+
+- **Gap 1 → CLOSED**: `hn_algolia` connector implemented
+  (`app/intelligence/connectors.py`) and **live-verified** against
+  `hn.algolia.com` (HTTP 200, real stories with points/comments/author
+  metadata). Results flow through the secured fetcher, carry provenance +
+  `retrieved_at`, and are untrusted-wrapped downstream. DDG Lite stays
+  implemented; its bot challenge is documented, not bypassed.
+- **Gap 8 → CLOSED**: `openai_compatible` live-verified against Ollama's
+  `/v1` endpoint — real chat completion, provider-reported usage, JSON-mode
+  output. See `STAGE_6_MODEL_PROVIDER_VERIFICATION.md`.
+- **Gap 18 → CLOSED**: Firefox e2e 24/24 (plus Chromium/WebKit 48/48). The
+  earlier `spawn UNKNOWN` was transient; verification surfaced and fixed two
+  real defects (stale e2e schema, renamed nav target).
+- **Register final**: 10 CLOSED / 5 DEFERRED / 3 N/A / 0 OPEN / 0 PARTIAL.

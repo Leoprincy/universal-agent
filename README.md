@@ -172,7 +172,12 @@ plan); nothing executes external actions — strategies are approval-gated plans
 - Research fetching is SSRF-hardened (`app/intelligence/fetcher.py`): scheme/port
   allowlists, DNS+IP validation, per-redirect revalidation, size/time bounds.
 - Research connectors (`UGA_RESEARCH_SEARCH_PROVIDER`) feed provenance-tagged
-  external observations; see `docs/STAGE_6_RESEARCH_CONNECTORS.md`.
+  external observations; `hn_algolia` is live-verified against the official HN
+  Algolia API, `duckduckgo_lite` is implemented (bot-challenge blocked,
+  documented). See `docs/STAGE_6_RESEARCH_CONNECTORS.md`.
+- Runs enforce a hard deadline (`deadline_at`, `UGA_INTELLIGENCE_MAX_RUN_SECONDS`)
+  with per-step monotonic checks and `timed_out` terminal status; cancellation
+  is idempotent and race-safe.
 - Every model call is accounted in `intelligence_usage_records` (provider, model,
   tokens, duration, status) with a project-level `/usage` summary — costs are
   never invented for local providers.

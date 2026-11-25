@@ -1,15 +1,18 @@
 # Stage 6 — Gap Register
 
-Status after gap-closure phase (see `STAGE_6_GAP_CLOSURE_REPORT.md` for evidence).
-Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / NOT APPLICABLE / OPEN.
+Status after live-integration remediation (see `STAGE_6_GAP_CLOSURE_REPORT.md`
+and `STAGE_6_COMPLETION_REPORT.md` for evidence).
+Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / ENVIRONMENT BLOCKED /
+NOT APPLICABLE / OPEN.
 
 ## Functional gaps
 
-1. **No real research connectors** — **PARTIALLY CLOSED**. Connector architecture
-   (`app/intelligence/connectors.py`) + DuckDuckGo Lite connector implemented,
-   deterministic-tested, provenance-stamped. Live DDG call returns bot-challenge
-   (documented); live result retrieval needs an authorised keyed connector.
-   See `STAGE_6_RESEARCH_CONNECTORS.md`.
+1. **No real research connectors** — **CLOSED**. Connector architecture +
+   three connectors (`mock_search`, `duckduckgo_lite`, `hn_algolia`).
+   `hn_algolia` (official HN Algolia API, no key) is **live-verified**: real
+   HTTP 200 retrieval and real results inside a full intelligence run.
+   `duckduckgo_lite` remains implemented but live-blocked by DDG's bot
+   challenge (documented, not bypassed). See `STAGE_6_RESEARCH_CONNECTORS.md`.
 2. **Levels 3–4 unimplemented** — **DEFERRED** (by design). No executor exists;
    `ALWAYS_APPROVAL_ACTIONS` declared; regression tests confirm gating. Reserved
    capability, not a defect.
@@ -30,9 +33,10 @@ Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / NOT APPLICABLE / OPEN.
 
 ## Provider gaps
 
-8. **Live providers untested** — **PARTIALLY CLOSED**. Ollama live-verified
-   end-to-end (`gemma3:4b`, succeeded run + real token usage + failure paths);
-   `openai_compatible` remains contract-tested only (no endpoint/credentials).
+8. **Live providers untested** — **CLOSED**. Ollama live-verified end-to-end
+   (`gemma3:4b`, succeeded run + real token usage + failure paths);
+   `openai_compatible` live-verified against Ollama's `/v1` endpoint (real
+   response, provider-reported token usage, JSON-mode structured output).
    See `STAGE_6_MODEL_PROVIDER_VERIFICATION.md`.
 9. **No token/cost accounting** — **CLOSED**. `intelligence_usage_records` per
    call (provider/model/tokens/duration/status/attempt), project summary
@@ -74,19 +78,29 @@ Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / NOT APPLICABLE / OPEN.
     logic is fully tested via `run_intelligence`.
 17. **Frontend has no dedicated component test** — **CLOSED**.
     `IntelligenceConsole.test.tsx` added (3 tests: render, empty, error).
-18. **Firefox Playwright limitation unchanged** — **NOT APPLICABLE**.
-    OS-blocked since Stage 3; Chromium coverage stands.
+18. **Firefox Playwright limitation unchanged** — **CLOSED**. The earlier
+    `spawn UNKNOWN` was transient/environmental; Playwright Firefox
+    (`firefox-1572`, Mozilla Firefox 159.0) now runs the full e2e suite:
+    **24/24 passed**. Chromium 24/24 and WebKit 24/24 also pass (48/48 combined
+    run). Two real defects were found and fixed during verification: stale
+    `universal_growth_e2e` schema (missing `jobs.cancel_requested_at`, fixed
+    via `alembic upgrade head`) and a renamed nav target in `a11y.spec.ts`
+    ("Agent Activity" → "Intelligence").
 
 ## Scorecard
 
 | Status | Count | Gaps |
 |--------|-------|------|
-| CLOSED | 7 | 5, 6, 9, 12, 13, 15, 17 |
-| PARTIALLY CLOSED | 2 | 1, 8 |
+| CLOSED | 10 | 1, 5, 6, 8, 9, 12, 13, 15, 17, 18 |
+| PARTIALLY CLOSED | 0 | — |
 | DEFERRED | 5 | 2, 3, 4, 10, 11 |
-| NOT APPLICABLE | 4 | 7, 14, 16, 18 |
+| ENVIRONMENT BLOCKED | 0 | — |
+| NOT APPLICABLE | 3 | 7, 14, 16 |
 | OPEN | 0 | — |
 
-Total: 18. No OPEN items remain; the only PARTIALLY CLOSED entries are
-environment-bound (DDG bot-challenge, no openai_compatible endpoint) and are
-documented rather than hidden.
+Total: 18. No OPEN or PARTIALLY CLOSED items remain. The five DEFERRED items
+are reserved capabilities outside the agreed Stage 6 scope (autonomy levels
+3–4 executors, automatic strategy→goal conversion, provenance promotion
+workflow, per-task routing, streaming) with safety boundaries intact. The
+three NOT APPLICABLE items are justified in-line (product-agnostic repo,
+no autonomous execution at levels 0–2, handler logic fully tested).

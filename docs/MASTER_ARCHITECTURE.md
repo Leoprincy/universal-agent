@@ -67,10 +67,15 @@ created through the existing domain services, so lifecycle, history, and approva
 boundaries are unchanged. Autonomy is capped at level 2 (plan); levels 3–4 and all
 always-approval actions (spend, publish, contact, delete, security) have no execution
 path. API: `/projects/{id}/intelligence*`; dashboard: Intelligence console.
-Gap closure added: SSRF-hardened research fetcher, connector architecture
-(DDG Lite), per-call usage accounting (`intelligence_usage_records` + `/usage`),
-knowledge freshness (TTL/`stale`/supersession), prompt-injection delimiters with
-adversarial tests, and a live-verified Ollama path. Details: `docs/STAGE_6_*.md`.
+Gap closure added: SSRF-hardened research fetcher (single-resolution pinned-IP
+connect, redirect revalidation), connector architecture (`hn_algolia` live-verified
+against the official HN Algolia API; `duckduckgo_lite` implemented, bot-challenge
+blocked and documented), per-call usage accounting (`intelligence_usage_records`
++ `/usage`), knowledge freshness (TTL/`stale`/supersession), hard run deadlines
+(`deadline_at` + monotonic enforcement → `timed_out`), prompt-injection
+delimiters with adversarial tests, and live-verified `ollama` +
+`openai_compatible` (Ollama `/v1`) provider paths. Playwright e2e passes on
+Chromium, WebKit, and Firefox. Details: `docs/STAGE_6_*.md`.
 
 ## Operational behavior
 
