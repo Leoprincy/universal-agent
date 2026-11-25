@@ -59,11 +59,20 @@ opportunity is traceable back to the exact run and model that produced it.
 
 ## What is honestly NOT protected yet
 
-- `UGA_INTELLIGENCE_MAX_RUN_SECONDS` is declared but not yet enforced as a hard wall —
-  the job timeout is the effective bound.
 - No anomaly detection / automatic suspension (level-4 concern).
 - Mock provider is the default; production deployments must consciously select a real
   provider — `mock` output is always labelled, never passed off as research.
+
+## Remediation update (security & reliability)
+
+- `UGA_INTELLIGENCE_MAX_RUN_SECONDS` is now a **hard deadline**: persisted
+  `deadline_at`, monotonic in-process checks before every step/model call/
+  fetch/connector call, remaining budget passed as per-op timeouts, terminal
+  `timed_out` status, no retry revival after worker restart.
+- Prompt-injection containment hardened: delimiter-escape sanitization +
+  re-wrapping of knowledge/opportunity/strategy content in later prompts.
+- Cancellation hardened: idempotent duplicate cancel; `cancelled`/`timed_out`
+  cannot be overwritten by late failures; terminal conflicts enforced.
 
 ## Gap-closure update
 

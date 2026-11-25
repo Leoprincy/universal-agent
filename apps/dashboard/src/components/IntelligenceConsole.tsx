@@ -32,6 +32,7 @@ const STATUS_STYLES: Record<string, string> = {
   succeeded: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
   failed: "bg-red-500/15 text-red-300 border-red-500/30",
   cancelled: "bg-neutral-500/15 text-neutral-300 border-neutral-500/30",
+  timed_out: "bg-orange-500/15 text-orange-300 border-orange-500/30",
 };
 
 const PROVENANCE_STYLES: Record<string, string> = {

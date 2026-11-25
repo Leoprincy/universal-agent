@@ -747,7 +747,7 @@ export interface IntelligenceRun {
   autonomy_level: number;
   provider: string;
   model: string | null;
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "timed_out";
   job_id: string | null;
   max_model_calls: number;
   model_calls_used: number;
@@ -756,6 +756,7 @@ export interface IntelligenceRun {
   created_by: string;
   created_at: string;
   started_at: string | null;
+  deadline_at: string | null;
   finished_at: string | null;
 }
 

@@ -145,3 +145,10 @@ adversarial tests, idempotent run creation, and a **live-verified Ollama run**
 (`gemma3:4b`, succeeded, real token usage). See `STAGE_6_GAP_CLOSURE_REPORT.md`
 and the five sibling `STAGE_6_*` hardening/verification docs. Backend suite:
 495 passed; frontend: 34 vitest + tsc + eslint clean.
+
+### Remediation addendum (security & reliability)
+
+Hard run deadline (`deadline_at` + `timed_out` status, migration
+`b2c3d4e5f6a`), connection-boundary DNS pinning verified, prompt-injection
+delimiter-escape sanitization + downstream re-wrapping, idempotent/race-safe
+cancellation. Backend 513 passed; see `STAGE_6_SECURITY_HARDENING.md`.

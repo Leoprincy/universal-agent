@@ -48,3 +48,29 @@ this file records outcomes per gap.
 - Per-task model routing hook exists, unused.
 - No streaming/partial output.
 - DDG live search blocked by anti-bot; alternate connector needs credentials.
+
+---
+
+## Addendum — Security & Reliability Remediation
+
+Post-gap-closure remediation (this phase) addressed the residual items:
+
+- **SSRF/DNS-rebinding**: verified the actual connection boundary — the
+  fetcher resolves once per hop, validates all answers, and connects to the
+  pinned IP literal; httpcore's `sni_hostname` preserves TLS SNI + cert
+  hostname verification. Statefully-rebinding resolver test proves a second
+  DNS answer is never consulted. See `STAGE_6_SECURITY_HARDENING.md`.
+- **Prompt injection**: delimiter-escape sanitization added; knowledge →
+  opportunities → strategy propagation now re-wraps all derived content;
+  tamper tests confirm model output cannot set autonomy/approvals.
+- **Hard deadline**: `deadline_at` persisted (migration `b2c3d4e5f6a`),
+  monotonic in-process enforcement before every step/call/fetch, remaining
+  budget passed as per-op timeouts, `timed_out` terminal status, no retry
+  revival. Gap 12 → CLOSED.
+- **Cancellation**: idempotent duplicate cancel; `cancelled`/`timed_out` can
+  no longer be overwritten by late failures; terminal-state conflicts tested.
+- **Tests**: `test_stage6_remediation.py` (18 tests) + updated fetcher/
+  gap-closure/intelligence suites. Backend **513 passed / 2 skipped**;
+  frontend 34 vitest + tsc + eslint clean.
+- **Gap register**: 0 OPEN; 7 CLOSED, 2 PARTIALLY CLOSED (environment-bound),
+  5 DEFERRED, 4 NOT APPLICABLE.

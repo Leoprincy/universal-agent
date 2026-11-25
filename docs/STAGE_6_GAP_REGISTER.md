@@ -45,10 +45,14 @@ Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / NOT APPLICABLE / OPEN.
 
 ## Safety gaps
 
-12. **`UGA_INTELLIGENCE_MAX_RUN_SECONDS` unenforced** — **OPEN (bounded)**.
-    Declared config; effective bound is the job timeout (300s default) plus
-    per-call timeouts and model-call budget. A hard per-run wall remains future
-    work — documented, not silently claimed.
+12. **`UGA_INTELLIGENCE_MAX_RUN_SECONDS` unenforced** — **CLOSED** (remediation).
+    `intelligence_runs.deadline_at` is persisted at first execution (never
+    extended across retries/restarts); the orchestrator enforces it with a
+    monotonic clock before every step, model call, fetch, and connector call,
+    passes remaining budget as per-operation timeouts, and marks the run
+    `timed_out` (new terminal status; job fails permanently via
+    `PermanentJobError`, no retry revival). See
+    `STAGE_6_SECURITY_HARDENING.md`.
 13. **Prompt-injection mitigated, not proven** — **CLOSED (to tested extent)**.
     All external content wrapped in `<untrusted_research>`; adversarial tests
     verify delimiter containment and that injected autonomy/approval directives
@@ -77,12 +81,12 @@ Statuses: CLOSED / PARTIALLY CLOSED / DEFERRED / NOT APPLICABLE / OPEN.
 
 | Status | Count | Gaps |
 |--------|-------|------|
-| CLOSED | 6 | 5, 6, 9, 13, 15, 17 |
+| CLOSED | 7 | 5, 6, 9, 12, 13, 15, 17 |
 | PARTIALLY CLOSED | 2 | 1, 8 |
 | DEFERRED | 5 | 2, 3, 4, 10, 11 |
 | NOT APPLICABLE | 4 | 7, 14, 16, 18 |
-| OPEN | 1 | 12 (bounded by job timeout) |
+| OPEN | 0 | — |
 
-Total: 18. The only OPEN item is gap 12, which is bounded by the job-level
-timeout and per-call budgets; no security, correctness, or verification gap
-remains unaddressed.
+Total: 18. No OPEN items remain; the only PARTIALLY CLOSED entries are
+environment-bound (DDG bot-challenge, no openai_compatible endpoint) and are
+documented rather than hidden.
