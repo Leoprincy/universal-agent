@@ -578,3 +578,60 @@ def test_usage_api_endpoint(sf):
     assert len(detail["usage"]) == 1
     assert detail["usage"][0]["task"] == "research_synthesis"
     assert detail["usage"][0]["simulated"] is True
+
+
+# ── hn_algolia connector (live-verified API, deterministic parse test) ────
+
+
+def test_hn_algolia_connector_parses_real_payload_shape():
+    """Canned payload matching the real Algolia response shape."""
+    import json as _json
+    from app.intelligence.connectors import HackerNewsConnector
+
+    payload = _json.dumps({"hits": [
+        {"objectID": "123", "title": "Show HN: part-time job app",
+         "url": "https://example.com/app", "points": 42,
+         "num_comments": 7, "created_at_i": 1700000000,
+         "author": "founder", "story_text": "We built an app for students."},
+        {"objectID": "124", "title": "Ask HN: hiring students",
+         "url": None, "points": 3, "num_comments": 0,
+         "created_at_i": 1700000100, "author": "asker"},
+    ]})
+
+    class _Resp:
+        status_code = 200
+        headers = {}
+        def __init__(self, body): self._b = body
+        async def aiter_bytes(self, n):
+            yield self._b
+        async def aclose(self): pass
+
+    class _Client:
+        def __init__(self, *a, **kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        def build_request(self, *a, **kw): return {}
+        async def send(self, *a, **kw): return _Resp(payload.encode())
+
+    import app.intelligence.fetcher as fm
+    async def fake(url, include_raw=False, timeout=None):
+        assert "hn.algolia.com" in url
+        return {"url": url, "status": 200, "raw_html": payload,
+                "text": ""}
+    import unittest.mock as _m
+    conn = HackerNewsConnector(_settings())
+    with _m.patch.object(fm, "fetch_public_url", fake):
+        # connector imports fetch_public_url lazily from the module — patch attr
+        import app.intelligence.connectors as cm
+        # ensure registry lookup works
+        assert get_connector("hn_algolia") is HackerNewsConnector
+        # patch the symbol the connector resolves at call time
+        with _m.patch("app.intelligence.fetcher.fetch_public_url", fake):
+            res = asyncio.run(conn.search("part-time jobs", max_results=2))
+    assert len(res) == 2
+    assert res[0].title == "Show HN: part-time job app"
+    assert res[0].url == "https://example.com/app"
+    assert res[0].metadata["points"] == 42
+    assert res[0].simulated is False
+    # url=None falls back to the HN item URL
+    assert res[1].url == "https://news.ycombinator.com/item?id=124"

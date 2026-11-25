@@ -49,10 +49,10 @@ class Settings(BaseSettings):
     intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
     intelligence_max_run_seconds: int = Field(default=300, ge=10)
     model_call_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
-    # Research connectors: none | mock_search | duckduckgo_lite.
+    # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia.
     # Live connectors are opt-in; default is fully offline.
     research_search_provider: Literal[
-        "none", "mock_search", "duckduckgo_lite"
+        "none", "mock_search", "duckduckgo_lite", "hn_algolia"
     ] = "none"
     research_max_results: int = Field(default=3, ge=1, le=10)
     # Knowledge freshness: external observations and model output expire

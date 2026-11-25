@@ -110,6 +110,91 @@ class MockSearchConnector:
         ]
 
 
+# ── Hacker News via Algolia public search API (no auth) ──────────────────
+
+@register_connector("hn_algolia")
+class HackerNewsConnector:
+    """Hacker News search via the public Algolia API — no API key required.
+
+    Officially documented endpoint (hn.algolia.com) with generous rate
+    limits for reasonable use. Returns real stories: title, URL, points,
+    comment count, and an optional text excerpt — all treated as untrusted
+    external data downstream. Fails closed (empty list + warning) on any
+    error; never fabricates results.
+    """
+
+    name = "hn_algolia"
+    simulated = False
+
+    _SEARCH_URL = (
+        "https://hn.algolia.com/api/v1/search"
+        "?query={q}&hitsPerPage={n}&tags=story"
+    )
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    async def search(self, query: str, *,
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
+                     ) -> list[SourceResult]:
+        import json as _json
+        import urllib.parse
+        from app.intelligence.fetcher import fetch_public_url
+
+        q = urllib.parse.quote(query[:300])
+        res = await fetch_public_url(
+            self._SEARCH_URL.format(q=q, n=max_results),
+            include_raw=True, timeout=timeout)
+        raw = res.get("raw_html") or ""
+        if res.get("error") or not raw:
+            logger.warning("hn_algolia fetch failed: %s",
+                           res.get("error", "empty"))
+            return []
+        try:
+            data = _json.loads(raw)
+            hits = data.get("hits") or []
+        except (ValueError, AttributeError):
+            logger.warning("hn_algolia returned non-JSON payload")
+            return []
+        results: list[SourceResult] = []
+        for hit in hits[:max_results]:
+            object_id = hit.get("objectID") or ""
+            url = hit.get("url") or (
+                f"https://news.ycombinator.com/item?id={object_id}"
+                if object_id else None)
+            title = (hit.get("title") or "(untitled)")[:300]
+            points = hit.get("points")
+            comments = hit.get("num_comments")
+            snippet = (hit.get("story_text") or "")[:1500]
+            meta_bits = []
+            if isinstance(points, int):
+                meta_bits.append(f"{points} points")
+            if isinstance(comments, int):
+                meta_bits.append(f"{comments} comments")
+            content = snippet or (
+                f"HN story '{title}' — "
+                + (", ".join(meta_bits) if meta_bits else "no text excerpt")
+            )
+            results.append(SourceResult(
+                type="search_result",
+                ref=url or f"hn:{object_id}",
+                title=title,
+                url=url,
+                content=content[:2000],
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "points": points,
+                    "num_comments": comments,
+                    "created_at_i": hit.get("created_at_i"),
+                    "author": hit.get("author"),
+                    "hn_object_id": object_id,
+                },
+            ))
+        return results
+
+
 # ── DuckDuckGo Lite (public HTML endpoint, no auth) ───────────────────────
 
 @register_connector("duckduckgo_lite")
