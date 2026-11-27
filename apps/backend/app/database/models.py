@@ -1237,6 +1237,14 @@ class IntelligenceRun(Base):
         nullable=False, index=True,
     )
     objective: Mapped[str] = mapped_column(Text, nullable=False)
+    # Optional structured research parameters (audience, geography, market
+    # category, competitors, constraints) submitted with the run. Stored
+    # as JSON so the orchestrator and UI can inspect exactly what the
+    # research was scoped to. NULL for runs created before this column.
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "parameters_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True,
+    )
     autonomy_level: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     provider: Mapped[str] = mapped_column(String(50), default="mock", nullable=False)
     model: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
@@ -1453,3 +1461,938 @@ class IntelligenceUsageRecord(Base):
         ),
         Index("ix_intel_usage_project_created", "project_id", "created_at"),
     )
+
+
+class TargetProfile(Base):
+    """Stage 8: configurable prospect target profile (project-scoped)."""
+
+    __tablename__ = "target_profiles"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    target_type: Mapped[str] = mapped_column(
+        String(40), default="organization", server_default="organization",
+        nullable=False,
+    )
+    industries: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    target_audience: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    org_sizes: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    geography: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    locations: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    products_services: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    business_needs: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    desired_characteristics: Mapped[Optional[list]] = mapped_column(
+        JSON, nullable=True)
+    excluded_industries: Mapped[Optional[list]] = mapped_column(
+        JSON, nullable=True)
+    excluded_types: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    qualification_criteria: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    keywords: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    search_constraints: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    min_qualification_score: Mapped[float] = mapped_column(
+        Numeric(5, 2), default=0, server_default="0", nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_target_profiles_project_active", "project_id", "is_active"),
+    )
+
+
+class Prospect(Base):
+    """Stage 8: normalized prospect entity discovered for a project."""
+
+    __tablename__ = "prospects"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    target_profile_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("target_profiles.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    normalized_name: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    prospect_type: Mapped[str] = mapped_column(
+        String(40), default="organization",
+        server_default="organization", nullable=False)
+    website: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+    normalized_domain: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    industry: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    geography: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    location: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    qualification_score: Mapped[Optional[float]] = mapped_column(
+        Numeric(5, 2), nullable=True)
+    qualification_status: Mapped[str] = mapped_column(
+        String(30), default="discovered",
+        server_default="discovered", nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(30), default="unverified",
+        server_default="unverified", nullable=False)
+    discovery_source: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    first_discovered_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    last_discovered_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    last_verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    review_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    lifecycle_status: Mapped[str] = mapped_column(
+        String(20), default="new", server_default="new", nullable=False)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "qualification_status IN ('discovered','under_review','qualified','disqualified','archived')",
+            name="ck_prospects_qual_status"),
+        CheckConstraint(
+            "verification_status IN ('unverified','partially_verified','verified','verification_failed')",
+            name="ck_prospects_verif_status"),
+        Index("ix_prospects_project_domain", "project_id", "normalized_domain"),
+        Index("ix_prospects_project_name", "project_id", "normalized_name"),
+        Index("ix_prospects_project_qual", "project_id", "qualification_status"),
+        Index("ix_prospects_project_score", "project_id", "qualification_score"),
+        Index("ix_prospects_profile", "target_profile_id"),
+    )
+
+
+class ProspectEvidence(Base):
+    """Stage 8: evidence record supporting a prospect."""
+
+    __tablename__ = "prospect_evidence"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    prospect_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(2048), nullable=True)
+    source_title: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    source_provider: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    evidence_type: Mapped[str] = mapped_column(
+        String(40), default="web_page",
+        server_default="web_page", nullable=False)
+    evidence_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_timestamp: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    fetched_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(30), default="unverified",
+        server_default="unverified", nullable=False)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_prospect_evidence_prospect", "prospect_id"),
+        Index("ix_prospect_evidence_project", "project_id"),
+        Index("ix_prospect_evidence_url", "source_url"),
+    )
+
+
+class ProspectDiscoveryRun(Base):
+    """Stage 8: discovery execution record."""
+
+    __tablename__ = "prospect_discovery_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    target_profile_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("target_profiles.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_prospect_runs_status"),
+        Index("ix_prospect_runs_project_created",
+              "project_id", "created_at"),
+        Index("ix_prospect_runs_profile", "target_profile_id"),
+    )
+
+
+class OpportunityDiscoveryRun(Base):
+    """Stage 13.1: market & opportunity discovery execution record."""
+
+    __tablename__ = "opportunity_discovery_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_opp_discovery_runs_status"),
+        Index("ix_opp_discovery_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+# ── Stage 9: Universal CRM ────────────────────────────────────────────────
+
+class CrmOrganization(Base):
+    """CRM organization — may link to a Stage 8 prospect."""
+
+    __tablename__ = "crm_organizations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    normalized_name: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    normalized_domain: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    website: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+    industry: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    org_type: Mapped[str] = mapped_column(
+        String(40), default="organization",
+        server_default="organization", nullable=False)
+    geography: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    identity_confidence: Mapped[Optional[float]] = mapped_column(
+        Numeric(4, 3), nullable=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(30), default="unverified",
+        server_default="unverified", nullable=False)
+    provenance: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_crm_orgs_project_domain", "project_id",
+              "normalized_domain"),
+        Index("ix_crm_orgs_project_name", "project_id", "normalized_name"),
+    )
+
+
+class CrmContact(Base):
+    """CRM contact — may link to an organization and/or prospect."""
+
+    __tablename__ = "crm_contacts"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_organizations.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    normalized_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    role: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    email: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    profile_url: Mapped[Optional[str]] = mapped_column(
+        String(2048), nullable=True)
+    location: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    source: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(30), default="unverified",
+        server_default="unverified", nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_crm_contacts_project", "project_id"),
+    )
+
+
+class CrmLifecycleHistory(Base):
+    """Append-only lifecycle transition log per prospect."""
+
+    __tablename__ = "crm_lifecycle_history"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    from_status: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    actor: Mapped[str] = mapped_column(
+        String(100), default="system", server_default="system",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_crm_lifecycle_prospect", "prospect_id"),
+    )
+
+
+class CrmInteraction(Base):
+    """Manually recorded relationship interaction (never auto-faked)."""
+
+    __tablename__ = "crm_interactions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_organizations.id", ondelete="SET NULL"),
+        nullable=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_contacts.id", ondelete="SET NULL"),
+        nullable=True)
+    interaction_type: Mapped[str] = mapped_column(
+        String(40), nullable=False)
+    direction: Mapped[str] = mapped_column(
+        String(20), default="internal", server_default="internal",
+        nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False)
+    summary: Mapped[str] = mapped_column(String(500), nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    outcome: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    next_action: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    source: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_crm_interactions_project", "project_id"),
+        Index("ix_crm_interactions_prospect", "prospect_id"),
+    )
+
+
+class CrmFollowup(Base):
+    """Follow-up recommendation (generated or manual)."""
+
+    __tablename__ = "crm_followups"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="CASCADE"),
+        nullable=True, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_organizations.id", ondelete="SET NULL"),
+        nullable=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_contacts.id", ondelete="SET NULL"),
+        nullable=True)
+    action: Mapped[str] = mapped_column(String(300), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    priority: Mapped[str] = mapped_column(
+        String(20), default="normal", server_default="normal",
+        nullable=False)
+    due_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending",
+        nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(30), default="manual", server_default="manual",
+        nullable=False)
+    dedup_key: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("project_id", "dedup_key",
+                         name="uq_crm_followups_dedup"),
+        Index("ix_crm_followups_status", "project_id", "status"),
+    )
+
+
+class CrmOutreachDraft(Base):
+    """Outreach draft — never sent automatically."""
+
+    __tablename__ = "crm_outreach_drafts"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="CASCADE"),
+        nullable=True, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_organizations.id", ondelete="SET NULL"),
+        nullable=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_contacts.id", ondelete="SET NULL"),
+        nullable=True)
+    draft_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    subject: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    generation_source: Mapped[str] = mapped_column(
+        String(30), default="template",
+        server_default="template", nullable=False)
+    context_refs: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="draft", server_default="draft",
+        nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_crm_drafts_project", "project_id"),
+    )
+
+
+class CrmConversion(Base):
+    """Conversion or loss record — explicit data only."""
+
+    __tablename__ = "crm_conversions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_organizations.id", ondelete="SET NULL"),
+        nullable=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_contacts.id", ondelete="SET NULL"),
+        nullable=True)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    conversion_type: Mapped[Optional[str]] = mapped_column(
+        String(60), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False)
+    value: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
+    currency: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
+    loss_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "outcome IN ('converted','lost')", name="ck_crm_conv_outcome"),
+        Index("ix_crm_conversions_project", "project_id"),
+    )
+
+
+# Add lifecycle_status to prospects (Stage 9 pipeline).
+
+
+
+
+# ── Stage 10: Campaigns & Growth Execution ────────────────────────────────
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    objective: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    campaign_type: Mapped[str] = mapped_column(String(40), default="custom",
+        server_default="custom", nullable=False)
+    channel: Mapped[str] = mapped_column(String(30), default="email",
+        server_default="email", nullable=False)
+    audience_filter: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    content: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft",
+        server_default="draft", nullable=False)
+    scheduled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+    max_recipients: Mapped[int] = mapped_column(Integer, default=100,
+        server_default="100", nullable=False)
+    max_per_day: Mapped[int] = mapped_column(Integer, default=50,
+        server_default="50", nullable=False)
+    approval_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft','review','approved','scheduled','running',"
+            "'paused','completed','cancelled','failed')",
+            name="ck_campaign_status"),
+        Index("ix_campaigns_project_status", "project_id", "status"),
+    )
+
+
+class CampaignApproval(Base):
+    __tablename__ = "campaign_approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    campaign_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(String(60), nullable=False)
+    channel: Mapped[str] = mapped_column(String(30), nullable=False)
+    max_recipients: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_per_day: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending",
+        server_default="pending", nullable=False)
+    approver: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    scope: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','approved','rejected','expired','revoked')",
+            name="ck_approval_status"),
+        Index("ix_approvals_campaign", "campaign_id"),
+    )
+
+
+class CampaignRecipient(Base):
+    __tablename__ = "campaign_recipients"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    campaign_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("prospects.id", ondelete="SET NULL"), nullable=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("crm_contacts.id", ondelete="SET NULL"), nullable=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("crm_organizations.id", ondelete="SET NULL"), nullable=True)
+    channel_address: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    state: Mapped[str] = mapped_column(String(20), default="pending",
+        server_default="pending", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0,
+        server_default="0", nullable=False)
+    last_error: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    provider_message_id: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    eligibility_reason: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    experiment_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    variant: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "idempotency_key",
+                         name="uq_campaign_recipient_idem"),
+        UniqueConstraint("campaign_id", "contact_id",
+                         name="uq_campaign_recipient_contact"),
+        Index("ix_campaign_recipients_state", "campaign_id", "state"),
+        CheckConstraint(
+            "state IN ('pending','approved','queued','sending','sent',"
+            "'delivered','bounced','failed','cancelled','suppressed',"
+            "'rejected')", name="ck_recipient_state"),
+    )
+
+
+class CampaignEvent(Base):
+    __tablename__ = "campaign_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    campaign_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=True)
+    recipient_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("campaign_recipients.id", ondelete="SET NULL"), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    provider_event_id: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    payload: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("provider_event_id", "event_type",
+                         name="uq_campaign_event_provider"),
+        Index("ix_campaign_events_campaign", "campaign_id"),
+    )
+
+
+class CampaignSuppression(Base):
+    __tablename__ = "campaign_suppressions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    address: Mapped[str] = mapped_column(String(300), nullable=False)
+    reason: Mapped[str] = mapped_column(String(200), nullable=False)
+    source: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("project_id", "channel", "address",
+                         name="uq_suppression_addr"),
+    )
+
+
+class GrowthExperiment(Base):
+    __tablename__ = "growth_experiments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True,
+        default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    campaign_id: Mapped[Optional[str]] = mapped_column(String(36),
+        ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    hypothesis: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    variants: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft",
+        server_default="draft", nullable=False)
+    result: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+
+class BudgetReservation(Base):
+    """Budget hold against a project/campaign spend ceiling."""
+    __tablename__ = "budget_reservations"
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_budget_res_idem"),
+        Index("ix_budget_res_project", "project_id", "status"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    campaign_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    amount: Mapped[float] = mapped_column(Numeric(12, 4), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), default="USD",
+                                          nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="reserved",
+                                        nullable=False)
+    cost_source: Mapped[str] = mapped_column(String(20), default="estimate",
+                                             nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(80),
+                                                 nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+    released_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+
+class GrowthLoop(Base):
+    """Stage 12 — continuous autonomous growth loop."""
+    __tablename__ = "growth_loops"
+    __table_args__ = (
+        Index("ix_growth_loops_project", "project_id", "status"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    target_outcome: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft",
+                                        nullable=False)
+    mode: Mapped[str] = mapped_column(String(30), default="observe_only",
+                                      nullable=False)
+    cycle_interval_hours: Mapped[int] = mapped_column(Integer, default=24,
+                                                      nullable=False)
+    max_cycles: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    cycles_run: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    stop_reason: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    current_hypothesis: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    last_cycle_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    next_cycle_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(),
+        onupdate=func.now())
+
+
+class GrowthCycle(Base):
+    """One bounded loop iteration: observe→diagnose→decide→act→measure."""
+    __tablename__ = "growth_cycles"
+    __table_args__ = (
+        UniqueConstraint("loop_id", "cycle_number",
+                         name="uq_growth_cycle_loop_num"),
+        Index("ix_growth_cycles_loop", "loop_id", "created_at"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    loop_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("growth_loops.id", ondelete="CASCADE"),
+        nullable=False)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    cycle_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="running",
+                                        nullable=False)
+    observation: Mapped[Optional[dict]] = mapped_column(
+        "observation_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    diagnoses: Mapped[Optional[list]] = mapped_column(
+        "diagnoses_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    decision: Mapped[Optional[dict]] = mapped_column(
+        "decision_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    actions: Mapped[Optional[list]] = mapped_column(
+        "actions_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    measurement: Mapped[Optional[dict]] = mapped_column(
+        "measurement_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    learnings: Mapped[Optional[list]] = mapped_column(
+        "learnings_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+
+
+class GrowthActionAudit(Base):
+    """Stage 12 — persistent audit for growth-loop actions."""
+    __tablename__ = "growth_action_audit"
+    __table_args__ = (
+        Index("ix_growth_audit_project", "project_id", "created_at"),
+        Index("ix_growth_audit_cycle", "cycle_id"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    loop_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    cycle_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    action_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    source: Mapped[str] = mapped_column(String(20), default="manual",
+                                        nullable=False)
+    params: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    approval_status: Mapped[str] = mapped_column(String(20),
+                                                  default="none",
+                                                  nullable=False)
+    approver: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    checks: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="planned",
+                                        nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    result: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    measurements: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())

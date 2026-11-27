@@ -1,0 +1,8 @@
+INFO:     Started server process [30736]
+INFO:     Waiting for application startup.
+2026-11-26 20:08:52,545 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54957 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54961 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops/5ff93327-f8f5-47c7-8ff8-64891f7c6e71/cycle HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54964 - "POST /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops/f77678b9-c6c7-4fc3-bd15-680af81b7b4e/cycle HTTP/1.1" 200 OK

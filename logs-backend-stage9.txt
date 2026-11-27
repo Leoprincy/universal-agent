@@ -1,0 +1,12 @@
+INFO:     Started server process [32316]
+INFO:     Waiting for application startup.
+2026-11-26 15:34:52,848 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62999 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63004 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63006 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59469 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59472 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/interactions?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59474 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/organizations HTTP/1.1" 201 Created
+INFO:     127.0.0.1:59477 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/contacts HTTP/1.1" 201 Created

@@ -51,6 +51,11 @@ def _settings(**kw) -> Settings:
     return Settings(**base)
 
 
+
+
+def _utcnow():
+    return datetime.now(timezone.utc)
+
 class FakeQueue:
     def __init__(self):
         self.pushed = []
@@ -604,3 +609,156 @@ def test_fetch_timeout_parameter_accepted(monkeypatch):
         "http://example.com/", timeout=2.0))
     assert res["status"] == 200
     assert timeouts and timeouts[0].get("connect") is not None
+
+
+# ── F3: terminal job failure must not orphan intelligence runs ────────────
+
+from app.database.models import Job, IntelligenceRunStep
+from app.workers.engine import WorkerEngine
+
+
+def _engine(sf):
+    return WorkerEngine(sf, FakeQueue(), worker_id="test-worker")
+
+
+def _claim_job(sf, job_id):
+    """Put a job into the running/locked state _finish expects."""
+    s = sf()
+    try:
+        job = s.get(Job, job_id)
+        job.status = "running"
+        job.locked_by = "test-worker"
+        job.locked_until = _utcnow() + timedelta(seconds=120)
+        s.commit()
+    finally:
+        s.close()
+
+
+def _run_job_id(sf, run_id):
+    s = sf()
+    try:
+        return s.get(IntelligenceRun, run_id).job_id
+    finally:
+        s.close()
+
+
+def test_terminal_job_failure_marks_queued_run_failed(sf):
+    """Reproduces F3: job fails before the handler/orchestrator runs."""
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    assert job_id is not None
+    _claim_job(factory, job_id)
+
+    asyncio.run(_engine(factory)._finish(job_id, "failed", "No handler registered"))
+
+    r = _get_run(factory, run.id)
+    assert r.status == "failed"
+    assert "No handler registered" in (r.error or "")
+    assert r.finished_at is not None
+
+
+def test_retry_pending_does_not_fail_run(sf):
+    """A retryable failure (job back to pending) must leave the run queued."""
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    _claim_job(factory, job_id)
+
+    asyncio.run(_engine(factory)._finish(
+        job_id, "failed", "transient", retry_at=_utcnow() + timedelta(seconds=30)))
+
+    assert _get_run(factory, run.id).status == "queued"
+
+
+def test_completed_job_does_not_overwrite_run(sf):
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    _claim_job(factory, job_id)
+
+    asyncio.run(_engine(factory)._finish(job_id, "completed"))
+
+    assert _get_run(factory, run.id).status == "queued"
+
+
+def test_terminal_failure_is_idempotent_on_terminal_run(sf):
+    """Duplicate failure events cannot resurrect or rewrite a finished run."""
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    asyncio.run(run_intelligence(factory, _settings(), run.id))  # succeeds (mock)
+    assert _get_run(factory, run.id).status == "succeeded"
+
+    _claim_job(factory, job_id)
+    asyncio.run(_engine(factory)._finish(job_id, "failed", "late duplicate"))
+
+    r = _get_run(factory, run.id)
+    assert r.status == "succeeded"
+    assert r.error is None
+
+
+def test_cancelled_job_marks_run_cancelled(sf):
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    _claim_job(factory, job_id)
+    s = factory()
+    try:
+        s.get(Job, job_id).cancel_requested_at = _utcnow()
+        s.commit()
+    finally:
+        s.close()
+
+    asyncio.run(_engine(factory)._finish(job_id, "failed", "cancelled mid-flight"))
+
+    assert _get_run(factory, run.id).status == "cancelled"
+
+
+def test_sync_ignores_non_intelligence_jobs(sf):
+    factory, pid = sf
+    s = factory()
+    try:
+        job = Job(project_id=pid, job_type="sandbox.echo",
+                  payload_json={}, status="failed", created_by="t",
+                  last_error="boom", completed_at=_utcnow())
+        s.add(job)
+        s.commit()
+        jid = job.id
+    finally:
+        s.close()
+    _claim_job(factory, jid)
+    asyncio.run(_engine(factory)._finish(jid, "failed", "boom"))
+    # no exception, no intelligence run touched — nothing to assert beyond no crash
+
+
+def test_running_steps_marked_failed_on_terminal_job_failure(sf):
+    """A run orphaned mid-execution must not leave live-looking steps."""
+    factory, pid = sf
+    run = _mk_run(factory, pid)
+    job_id = _run_job_id(factory, run.id)
+    s = factory()
+    try:
+        r = s.get(IntelligenceRun, run.id)
+        r.status = "running"
+        r.started_at = _utcnow()
+        s.add(IntelligenceRunStep(
+            run_id=r.id, project_id=pid, seq=1, step="research",
+            status="running", started_at=_utcnow()))
+        s.commit()
+    finally:
+        s.close()
+    _claim_job(factory, job_id)
+
+    asyncio.run(_engine(factory)._finish(job_id, "failed", "worker died"))
+
+    s = factory()
+    try:
+        step = s.scalar(select(IntelligenceRunStep).where(
+            IntelligenceRunStep.run_id == run.id))
+        assert step.status == "failed"
+        assert step.finished_at is not None
+        assert "worker died" in (step.detail_json or {}).get("error", "")
+    finally:
+        s.close()
+    assert _get_run(factory, run.id).status == "failed"

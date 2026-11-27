@@ -1,0 +1,17 @@
+INFO:     Started server process [2608]
+INFO:     Waiting for application startup.
+2026-11-26 18:25:02,987 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:53415 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53418 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/segments/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53422 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/autonomy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53428 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/budget HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53430 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53433 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns/d0635d54-6e28-4ab1-8e39-3b3e6363b732/content HTTP/1.1" 201 Created
+INFO:     127.0.0.1:53435 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns/d0635d54-6e28-4ab1-8e39-3b3e6363b732/export.csv HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53439 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60233 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/webhooks/events/abc HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:60235 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60238 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60240 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/approvals/94958300-960e-4ef0-a51e-eb921b9a1ab8/revoke HTTP/1.1" 200 OK

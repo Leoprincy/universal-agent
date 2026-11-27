@@ -6,7 +6,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.dependencies import (
     AuthIdentity,
@@ -93,12 +93,16 @@ def create_run(
 ) -> IntelligenceRunResponse:
     project = project_service.get_project(project_id_or_slug, owner=identity.owner)
     run = service.create_run(
-        project.id,
+        project_id=project.id,
         objective=data.objective,
         autonomy_level=data.autonomy_level,
         actor=identity.owner,
         source_urls=data.source_urls,
         max_model_calls=data.max_model_calls,
+        parameters=(
+            data.parameters.model_dump(exclude_none=True)
+            if data.parameters else None
+        ),
     )
     return IntelligenceRunResponse.model_validate(run)
 
@@ -138,6 +142,50 @@ def usage_summary(
     project = project_service.get_project(project_id_or_slug, owner=identity.owner)
     return UsageSummaryResponse.model_validate(
         service.usage_summary(project.id))
+
+
+@router.get("/capabilities", summary="Research/intelligence provider capabilities")
+def research_capabilities(
+    project_id_or_slug: str,
+    request: Request,
+    identity: AuthIdentity = Depends(get_current_identity),
+    project_service: ProjectService = Depends(get_project_service),
+) -> dict[str, Any]:
+    """Report which providers are configured — booleans only, never secrets.
+
+    Lets the dashboard honestly show whether a run will perform real web
+    search, real model inference, or simulated/mock output.
+    """
+    project = project_service.get_project(project_id_or_slug, owner=identity.owner)
+    settings = request.app.state.settings
+    search_provider = settings.research_search_provider
+    search_configured = search_provider not in (None, "", "none")
+    search_needs_key = False
+    if search_provider == "brave":
+        key = settings.brave_search_api_key
+        search_configured = bool(
+            key and key.get_secret_value()
+        )
+        search_needs_key = not search_configured
+    model_provider = settings.model_provider
+    model_configured = model_provider != "mock"
+    if model_provider == "ollama":
+        model_configured = bool(settings.ollama_url and settings.ollama_model)
+    elif model_provider == "openai_compatible":
+        model_configured = bool(
+            settings.openai_compatible_base_url
+            and settings.openai_compatible_model
+        )
+    return {
+        "project_id": project.id,
+        "search_provider": search_provider,
+        "search_configured": search_configured,
+        "search_requires_api_key": search_needs_key,
+        "model_provider": model_provider,
+        "model_configured": model_configured,
+        "model_simulated": model_provider == "mock",
+        "max_autonomy_level": settings.max_autonomy_level,
+    }
 
 
 @router.get("/{run_id}", response_model=IntelligenceRunDetailResponse,

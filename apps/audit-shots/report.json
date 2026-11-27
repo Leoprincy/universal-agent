@@ -1,0 +1,79 @@
+{
+  "Admin": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Admin API unavailable UG Failed to fetch CONTROL PANEL Admin. Search, edit, and delete the records this workspace a"
+  },
+  "Projects": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Projects API unavailable UG Failed to fetch WORKSPACE Projects. Organize the products you want to grow. New projec"
+  },
+  "Research Vault": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Research Vault API unavailable UG Failed to fetch Please create a project first before viewing the Research Vault."
+  },
+  "Opportunities": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Opportunities API unavailable UG Failed to fetch Please create a project first before managing opportunities."
+  },
+  "Strategy & Goals": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Strategy & Goals API unavailable UG Failed to fetch PHASE 5 Strategy & Goals. Define growth strategies, set measura"
+  },
+  "Experiments": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Experiments API unavailable UG Failed to fetch No projects yet."
+  },
+  "Learnings": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Learnings API unavailable UG Failed to fetch No projects yet."
+  },
+  "Jobs": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Jobs API unavailable UG Failed to fetch Jobs & Background Tasks Persistent jobs, workers, retries and schedules Al"
+  },
+  "Integrations": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Integrations API unavailable UG Failed to fetch Create a project first."
+  },
+  "Intelligence": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Intelligence API unavailable UG Failed to fetch Intelligence Bounded research → findings → opportunities → strategy"
+  },
+  "Settings": {
+    "ok": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "snippet": "growth. AUTONOMOUS WORKSPACE U Universal Growth Personal workspace WORKSPACE Admin Projects Research Vault Opportunities Strategy & Goals Experiments Learnings Jobs Integrations Intelligence Settings API reference Open interactive docs UG Universal Growth Local workspace Workspace / Settings API unavailable UG Failed to fetch PREFERENCES Settings. Review this dashboard's connection and runtime co"
+  }
+}

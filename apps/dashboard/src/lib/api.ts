@@ -50,6 +50,8 @@ import type {
   ProjectCreateInput,
   ProjectListResponse,
   ProjectUpdateInput,
+  ResearchCapabilities,
+  ResearchParameters,
   ResearchRecord,
   ResearchRecordCreateInput,
   ResearchRecordListResponse,
@@ -1134,10 +1136,19 @@ export function createIntelligenceRun(
     autonomy_level?: number;
     source_urls?: string[];
     max_model_calls?: number;
+    parameters?: ResearchParameters;
   },
 ): Promise<IntelligenceRun> {
   return mutateJson<IntelligenceRun>(
     `/api/v1/projects/${projectId}/intelligence`, "POST", data
+  );
+}
+
+export function getIntelligenceCapabilities(
+  projectId: string,
+): Promise<ResearchCapabilities> {
+  return getJson<ResearchCapabilities>(
+    `/api/v1/projects/${projectId}/intelligence/capabilities`
   );
 }
 
@@ -1179,3 +1190,182 @@ export function getIntelligenceUsage(
     `/api/v1/projects/${projectId}/intelligence/usage`
   );
 }
+
+import type {
+  TargetProfile, TargetProfileInput, TargetProfileListResponse,
+  Prospect, ProspectListResponse,
+  DiscoveryRun, DiscoveryRunListResponse,
+} from "../types";
+
+const pj = (projectId: string) => `/api/v1/projects/${projectId}/prospecting`;
+
+async function prospectJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiFetch(`${apiBaseUrl}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...authHeaders(),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    const msg = errorBody?.error?.message ?? `Backend returned HTTP ${response.status}`;
+    throw new Error(msg);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export function listTargetProfiles(projectId: string): Promise<TargetProfileListResponse> {
+  return getJson(`${pj(projectId)}/profiles`);
+}
+export function createTargetProfile(projectId: string, data: TargetProfileInput): Promise<TargetProfile> {
+  return prospectJson(`${pj(projectId)}/profiles`, { method: "POST", body: JSON.stringify(data) });
+}
+export function updateTargetProfile(projectId: string, id: string, data: Partial<TargetProfileInput>): Promise<TargetProfile> {
+  return prospectJson(`${pj(projectId)}/profiles/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+export function deleteTargetProfile(projectId: string, id: string): Promise<void> {
+  return prospectJson(`${pj(projectId)}/profiles/${id}`, { method: "DELETE" });
+}
+export function setProfileActive(projectId: string, id: string, active: boolean): Promise<TargetProfile> {
+  return prospectJson(`${pj(projectId)}/profiles/${id}/${active ? "activate" : "deactivate"}`, { method: "POST" });
+}
+export function createDiscoveryRun(projectId: string, data: Record<string, unknown>): Promise<DiscoveryRun> {
+  return prospectJson(`${pj(projectId)}/discovery-runs`, { method: "POST", body: JSON.stringify(data) });
+}
+export function listDiscoveryRuns(projectId: string): Promise<DiscoveryRunListResponse> {
+  return getJson(`${pj(projectId)}/discovery-runs?limit=20`);
+}
+export function getDiscoveryRun(projectId: string, id: string): Promise<DiscoveryRun> {
+  return getJson(`${pj(projectId)}/discovery-runs/${id}`);
+}
+export function cancelDiscoveryRun(projectId: string, id: string): Promise<DiscoveryRun> {
+  return prospectJson(`${pj(projectId)}/discovery-runs/${id}/cancel`, { method: "POST" });
+}
+export function listProspects(projectId: string, params: Record<string, string> = {}): Promise<ProspectListResponse> {
+  const qs = new URLSearchParams(params).toString();
+  return getJson(`${pj(projectId)}/prospects${qs ? `?${qs}` : ""}`);
+}
+export function getProspect(projectId: string, id: string): Promise<Prospect> {
+  return getJson(`${pj(projectId)}/prospects/${id}`);
+}
+export function reviewProspect(projectId: string, id: string, data: Record<string, unknown>): Promise<Prospect> {
+  return prospectJson(`${pj(projectId)}/prospects/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+export function prospectsCsvUrl(projectId: string): string {
+  return `${apiBaseUrl}${pj(projectId)}/prospects/export.csv`;
+}
+// ── Stage 9 CRM ──────────────────────────────────────────────────────────
+export interface CrmOrg { id:string; project_id:string; prospect_id?:string|null; name:string; website?:string|null; industry?:string|null; org_type:string; geography?:string|null; description?:string|null; identity_confidence?:number|null; verification_status:string; provenance?:string|null; contact_count:number; created_at:string; updated_at:string }
+export interface CrmContact { id:string; project_id:string; organization_id?:string|null; prospect_id?:string|null; name:string; role?:string|null; email?:string|null; phone?:string|null; profile_url?:string|null; location?:string|null; source?:string|null; verification_status:string; notes?:string|null; organization_name?:string|null; created_at:string; updated_at:string }
+export interface CrmInteraction { id:string; prospect_id?:string|null; organization_id?:string|null; contact_id?:string|null; interaction_type:string; direction:string; occurred_at:string; summary:string; notes?:string|null; outcome?:string|null; next_action?:string|null; source?:string|null; created_by:string; created_at:string }
+export interface CrmFollowup { id:string; prospect_id?:string|null; organization_id?:string|null; contact_id?:string|null; action:string; reason?:string|null; priority:string; due_at?:string|null; status:string; source:string; dedup_key?:string|null; created_at:string; updated_at:string }
+export interface CrmDraft { id:string; prospect_id?:string|null; organization_id?:string|null; contact_id?:string|null; draft_type:string; subject?:string|null; body:string; generation_source:string; context_refs?:Record<string,unknown>|null; status:string; created_by:string; created_at:string; updated_at:string }
+export interface CrmStats { total_prospects:number; by_lifecycle:Record<string,number>; organizations:number; contacts:number; interactions:number; pending_followups:number; overdue_followups:number; drafts:number; conversions:number; losses:number }
+export interface RelationshipSummary { prospect_id:string; prospect_name:string; lifecycle_status:string; identity_confidence?:number|null; identity_classification?:string|null; verification_status?:string|null; qualification_score?:number|null; engagement_level:string; last_interaction_at?:string|null; open_followups:number; pending_drafts:number; known_interests:string[]; missing_info:string[]; recommended_action?:string|null; risks:string[]; organization?:string|null; contacts_count:number }
+
+export const crmApi = {
+  stats: (p:string)=>api.get<CrmStats>(`${base(p)}/crm/stats`),
+  orgs: (p:string,q?:string)=>api.get<{items:CrmOrg[];total:number}>(`${base(p)}/crm/organizations${q?`?q=${encodeURIComponent(q)}`:''}`),
+  createOrg: (p:string,d:Record<string,unknown>)=>api.post<CrmOrg>(`${base(p)}/crm/organizations`,d),
+  updateOrg: (p:string,id:string,d:Record<string,unknown>)=>api.patch<CrmOrg>(`${base(p)}/crm/organizations/${id}`,d),
+  deleteOrg: (p:string,id:string)=>api.delete(`${base(p)}/crm/organizations/${id}`),
+  contacts: (p:string,f?:{org_id?:string;prospect_id?:string;q?:string})=>{const ps=new URLSearchParams();if(f?.org_id)ps.set('org_id',f.org_id);if(f?.prospect_id)ps.set('prospect_id',f.prospect_id);if(f?.q)ps.set('q',f.q);const s=ps.toString();return api.get<{items:CrmContact[];total:number}>(`${base(p)}/crm/contacts${s?`?${s}`:''}`)},
+  createContact: (p:string,d:Record<string,unknown>)=>api.post<CrmContact>(`${base(p)}/crm/contacts`,d),
+  updateContact: (p:string,id:string,d:Record<string,unknown>)=>api.patch<CrmContact>(`${base(p)}/crm/contacts/${id}`,d),
+  deleteContact: (p:string,id:string)=>api.delete(`${base(p)}/crm/contacts/${id}`),
+  lifecycle: (p:string,pid:string,to:string,reason?:string)=>api.post<{prospect_id:string;lifecycle_status:string}>(`${base(p)}/crm/prospects/${pid}/lifecycle`,{to_status:to,reason,actor:'user'}),
+  lifecycleHistory: (p:string,pid:string)=>api.get<unknown[]>(`${base(p)}/crm/prospects/${pid}/lifecycle/history`),
+  interactions: (p:string,f?:{prospect_id?:string;org_id?:string})=>{const ps=new URLSearchParams();if(f?.prospect_id)ps.set('prospect_id',f.prospect_id);if(f?.org_id)ps.set('org_id',f.org_id);const s=ps.toString();return api.get<{items:CrmInteraction[];total:number}>(`${base(p)}/crm/interactions${s?`?${s}`:''}`)},
+  createInteraction: (p:string,d:Record<string,unknown>)=>api.post<CrmInteraction>(`${base(p)}/crm/interactions`,d),
+  deleteInteraction: (p:string,id:string)=>api.delete(`${base(p)}/crm/interactions/${id}`),
+  followups: (p:string,status?:string)=>api.get<{items:CrmFollowup[];total:number}>(`${base(p)}/crm/followups${status?`?status=${status}`:''}`),
+  createFollowup: (p:string,d:Record<string,unknown>)=>api.post<CrmFollowup>(`${base(p)}/crm/followups`,d),
+  generateFollowups: (p:string,pid?:string)=>api.post<{created:number;skipped_duplicate:number}>(`${base(p)}/crm/followups/generate`,{prospect_id:pid??null,max_per_prospect:3}),
+  updateFollowup: (p:string,id:string,d:Record<string,unknown>)=>api.patch<CrmFollowup>(`${base(p)}/crm/followups/${id}`,d),
+  drafts: (p:string,pid?:string)=>api.get<{items:CrmDraft[];total:number}>(`${base(p)}/crm/drafts${pid?`?prospect_id=${pid}`:''}`),
+  createDraft: (p:string,d:Record<string,unknown>)=>api.post<CrmDraft>(`${base(p)}/crm/drafts`,d),
+  generateDraft: (p:string,pid:string,type:string,contactId?:string)=>api.post<CrmDraft>(`${base(p)}/crm/drafts/generate/${pid}?draft_type=${type}${contactId?`&contact_id=${contactId}`:''}`,{}),
+  updateDraft: (p:string,id:string,d:Record<string,unknown>)=>api.patch<CrmDraft>(`${base(p)}/crm/drafts/${id}`,d),
+  conversions: (p:string)=>api.get<{items:unknown[];total:number}>(`${base(p)}/crm/conversions`),
+  createConversion: (p:string,d:Record<string,unknown>)=>api.post(`${base(p)}/crm/conversions`,d),
+  relationship: (p:string,pid:string)=>api.get<RelationshipSummary>(`${base(p)}/crm/prospects/${pid}/relationship`),
+};
+// ── Stage 10 Campaigns ───────────────────────────────────────────────────
+export interface Campaign { id:string; name:string; description?:string|null; objective?:string|null; campaign_type:string; channel:string; status:string; scheduled_at?:string|null; started_at?:string|null; completed_at?:string|null; max_recipients:number; max_per_day:number; approval_id?:string|null; created_at:string }
+export interface CampaignRecipient { id:string; campaign_id:string; prospect_id?:string|null; contact_id?:string|null; channel_address?:string|null; state:string; attempts:number; last_error?:string|null; eligibility_reason?:string|null; sent_at?:string|null }
+export interface CampaignApproval { id:string; campaign_id:string; action:string; channel:string; max_recipients:number; max_per_day:number; expires_at?:string|null; status:string; approver?:string|null; decided_at?:string|null }
+export interface CampaignStats { by_state:Record<string,number>; events:Record<string,number> }
+export interface ExecStatus { execution_disabled:boolean; channels:{channel:string;configured:boolean;mode:string;note?:string|null}[] }
+
+export const campaignsApi = {
+  list: (p:string,status?:string)=>api.get<{items:Campaign[];total:number}>(`${base(p)}/campaigns${status?`?status=${status}`:''}`),
+  get: (p:string,id:string)=>api.get<Campaign&{stats:CampaignStats}>(`${base(p)}/campaigns/${id}`),
+  create: (p:string,d:Record<string,unknown>)=>api.post<Campaign>(`${base(p)}/campaigns`,d),
+  update: (p:string,id:string,d:Record<string,unknown>)=>api.patch<Campaign>(`${base(p)}/campaigns/${id}`,d),
+  transition: (p:string,id:string,to:string)=>api.post<Campaign>(`${base(p)}/campaigns/${id}/transition`,{to_status:to,actor:'user'}),
+  duplicate: (p:string,id:string)=>api.post<Campaign>(`${base(p)}/campaigns/${id}/duplicate`,{}),
+  schedule: (p:string,id:string,at?:string)=>api.post<{job_id:string;status:string}>(`${base(p)}/campaigns/${id}/schedule`,{scheduled_at:at??null}),
+  execute: (p:string,id:string)=>api.post<Record<string,number>>(`${base(p)}/campaigns/${id}/execute`,{}),
+  recipients: (p:string,id:string,state?:string)=>api.get<{items:CampaignRecipient[];total:number}>(`${base(p)}/campaigns/${id}/recipients${state?`?state=${state}`:''}`),
+  buildRecipients: (p:string,id:string)=>api.post<{created:number;excluded:number}>(`${base(p)}/campaigns/${id}/build-recipients`,{}),
+  requestApproval: (p:string,id:string,d:Record<string,unknown>)=>api.post<CampaignApproval>(`${base(p)}/campaigns/${id}/approvals`,d),
+  decideApproval: (p:string,aid:string,approve:boolean)=>api.post<CampaignApproval>(`${base(p)}/approvals/${aid}/decide?approve=${approve}&approver=user`,{}),
+  revokeApproval: (p:string,aid:string)=>api.post<CampaignApproval>(`${base(p)}/approvals/${aid}/revoke`,{}),
+  stats: (p:string,id:string)=>api.get<CampaignStats>(`${base(p)}/campaigns/${id}/stats`),
+  projectStats: (p:string)=>api.get<{campaigns:Record<string,number>;recipients:Record<string,number>}>(`${base(p)}/stats`),
+  channels: (p:string)=>api.get<{items:ExecStatus['channels']}>(`${base(p)}/channels`),
+  execStatus: (p:string)=>api.get<ExecStatus>(`${base(p)}/execution/status`),
+  killSwitch: (p:string,disabled:boolean)=>api.post<{execution_disabled:boolean}>(`${base(p)}/execution/kill-switch`,{disabled,actor:'user'}),
+  suppressions: (p:string)=>api.get<{items:{id:string;channel?:string|null;address:string;reason:string}[]}>(`${base(p)}/suppressions`),
+  addSuppression: (p:string,d:{channel?:string;address:string;reason?:string})=>api.post(`${base(p)}/suppressions`,d),
+  experiments: (p:string)=>api.get<{items:unknown[];total:number}>(`${base(p)}/experiments`),
+
+  approvals: (p:string)=>api.get<{items:CampaignApproval[];total:number}>(`${base(p)}/approvals`),
+  autonomy: (p:string)=>api.get<{level:number;levels:Record<string,number>}>(`${base(p)}/autonomy`),
+  setAutonomy: (p:string,level:string)=>api.post<{autonomy_level:string}>(`${base(p)}/autonomy`,{level}),
+  budget: (p:string)=>api.get<{budget:Record<string,unknown>;paid_execution_enabled:boolean;frequency_caps:Record<string,unknown>}>(`${base(p)}/budget`),
+  setBudget: (p:string,d:Record<string,unknown>)=>api.post(`${base(p)}/budget`,d),
+  setFreqCaps: (p:string,d:Record<string,unknown>)=>api.post(`${base(p)}/frequency-caps`,d),
+  segmentPreview: (p:string,d:Record<string,unknown>)=>api.post<{eligible:number;excluded:number}>(`${base(p)}/segments/preview`,d),
+  plan: (p:string)=>api.get<{recommendations:{type:string;objective:string;audience_size:number;evidence:string;missing:string[];previously_run:boolean}[];learnings:{title:string;insight:string}[];funnel:Record<string,number>}>(`${base(p)}/plan`),
+  exportCsvUrl: (p:string,id:string)=>`${base(p)}/campaigns/${id}/export.csv`,
+  genContent: (p:string,id:string,d:{draft_type:string;use_llm?:boolean})=>api.post<{subject:string;body:string;source:string}>(`${base(p)}/campaigns/${id}/content`,d),
+};
+
+
+const gb = (p:string)=>`/api/v1/projects/${p}`;
+
+export const growthApi = {
+  metrics: (p:string,days=30)=>getJson<Record<string, unknown>>(`${gb(p)}/growth/metrics?days=${days}`),
+  attribution: (p:string)=>getJson<Record<string, unknown>>(`${gb(p)}/growth/attribution`),
+  optimize: (p:string)=>mutateJson<Record<string, unknown>>(`${gb(p)}/growth/optimize`,'POST',{}),
+  opportunities: (p:string)=>getJson<{items:Record<string,unknown>[];total:number}>(`${gb(p)}/growth/opportunities`),
+  recommendations: (p:string)=>getJson<{items:Record<string,unknown>[]}>(`${gb(p)}/growth/recommendations`),
+  evaluateExperiment: (p:string,eid:string)=>getJson<Record<string, unknown>>(`${gb(p)}/growth/experiments/${eid}/evaluate`),
+  schedule: (p:string)=>mutateJson<Record<string, unknown>>(`${gb(p)}/growth/schedule`,'POST',{}),
+  getSchedule: (p:string)=>getJson<{items:Record<string,unknown>[]}>(`${gb(p)}/growth/schedule`),
+};
+
+export const loopsApi = {
+  list: (p:string)=>getJson<{items:Record<string,unknown>[]}>(`${gb(p)}/loops`),
+  create: (p:string,d:Record<string,unknown>)=>mutateJson<Record<string, unknown>>(`${gb(p)}/loops`,'POST',d),
+  transition: (p:string,id:string,to:string)=>mutateJson<Record<string, unknown>>(`${gb(p)}/loops/${id}/transition?to=${to}`,'POST',{}),
+  runCycle: (p:string,id:string)=>mutateJson<Record<string, unknown>>(`${gb(p)}/loops/${id}/cycle`,'POST',{}),
+  cycles: (p:string,id:string)=>getJson<{items:Record<string,unknown>[]}>(`${gb(p)}/loops/${id}/cycles`),
+};
+
+export const killswitchApi = {
+  get: (p:string)=>getJson<{global_env_disabled:boolean;project_disabled:boolean}>(`${gb(p)}/growth-killswitch`),
+  set: (p:string,disabled:boolean)=>mutateJson<{project_disabled:boolean}>(`${gb(p)}/growth-killswitch?disabled=${disabled}`,'POST',{}),
+};
+
+export interface OppDiscoveryRun { id:string; project_id:string; job_id?:string|null; status:string; parameters?:Record<string,unknown>|null; stats?:Record<string,unknown>|null; error?:string|null; created_by:string; created_at:string; started_at?:string|null; finished_at?:string|null }
+export const oppDiscoveryApi = {
+  create: (p:string)=>mutateJson<OppDiscoveryRun>(`${gb(p)}/opportunity-discovery-runs`,'POST',{}),
+  list: (p:string)=>getJson<{items:OppDiscoveryRun[];total:number}>(`${gb(p)}/opportunity-discovery-runs`),
+  get: (p:string,id:string)=>getJson<OppDiscoveryRun>(`${gb(p)}/opportunity-discovery-runs/${id}`),
+};

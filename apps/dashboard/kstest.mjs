@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+const errs=[], apiCalls=[];
+p.on('pageerror', e=>errs.push(String(e).slice(0,120)));
+p.on('response', r=>{if(r.url().includes('growth-killswitch'))apiCalls.push(`${r.request().method()} ${r.status()} ${r.url().split('/api/v1/')[1]}`)});
+await p.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' });
+await p.waitForTimeout(4000);
+await p.locator('text=Growth Loops').first().click();
+await p.waitForTimeout(3000);
+const main = await p.evaluate(()=>{const m=document.querySelector('main');return m?m.innerText:''});
+console.log('PAGE:', JSON.stringify(main.slice(0,500)));
+console.log('ERRS:', errs.slice(0,3));
+await b.close();

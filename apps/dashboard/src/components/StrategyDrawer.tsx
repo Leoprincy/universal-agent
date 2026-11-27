@@ -14,18 +14,7 @@ import {
   Unlink,
   X,
 } from "lucide-react";
-import {
-  associateOpportunities,
-  createGoal,
-  deleteGoal,
-  getGoalMetricHistory,
-  getStrategyHistory,
-  listAssociatedOpportunities,
-  listGoals,
-  recordGoalProgress,
-  unlinkOpportunity,
-  updateGoal,
-} from "../lib/api";
+import { associateOpportunities, createGoal, deleteGoal, getGoalMetricHistory, getStrategyHistory, listAssociatedOpportunities, listGoals, recordGoalProgress, unlinkOpportunity, updateGoal } from "../lib/api";
 import type {
   AssociatedOpportunityItem,
   GoalMetricUpdate,

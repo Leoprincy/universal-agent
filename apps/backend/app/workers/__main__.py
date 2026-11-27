@@ -24,6 +24,9 @@ from app.workers.scheduler import scheduler_tick
 
 # Register job handlers (Stage 6 intelligence.run among them).
 import app.intelligence.handlers  # noqa: F401
+import app.intelligence.growth_handlers  # noqa: F401
+import app.prospecting.handlers
+import app.campaigns.handlers  # noqa: F401
 
 logging.basicConfig(
     level=logging.INFO,

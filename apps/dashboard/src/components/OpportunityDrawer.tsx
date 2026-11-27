@@ -10,11 +10,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import {
-  getOpportunityHistory,
-  listAssociatedResearch,
-  unlinkResearch,
-} from "../lib/api";
+import { getOpportunityHistory, listAssociatedResearch, unlinkResearch } from "../lib/api";
 import type {
   AssociatedResearch,
   Opportunity,
@@ -219,6 +215,122 @@ export function OpportunityDrawer({
               </strong>
             </div>
           </div>
+
+          {/* Intelligence score breakdown (deterministic, explainable) */}
+          {(() => {
+            const meta = opportunity.metadata as Record<string, unknown> | null | undefined;
+            const ranking = meta?.ranking as Record<string, unknown> | undefined;
+            if (!ranking || typeof ranking.score !== "number") return null;
+            const breakdown = (ranking.breakdown ?? {}) as Record<
+              string,
+              { weight?: number; subscore?: number; contribution?: number }
+            >;
+            const FACTOR_LABELS: Record<string, string> = {
+              potential_impact: "Potential impact",
+              evidence_strength: "Evidence strength",
+              feasibility: "Feasibility",
+              cost_effort: "Cost / effort",
+              time_to_validate: "Time to validate",
+              risk: "Risk",
+            };
+            return (
+              <div className="p-4 rounded-xl bg-violet-500/[0.06] border border-violet-500/20 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-violet-300 uppercase tracking-wider">
+                    Intelligence score
+                  </span>
+                  <span className="text-lg font-bold text-white">
+                    {Number(ranking.score).toFixed(1)}
+                    <span className="text-[10px] text-neutral-500 font-normal">/100</span>
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  {Object.entries(FACTOR_LABELS).map(([key, label]) => {
+                    const f = breakdown[key];
+                    if (!f) return null;
+                    return (
+                      <div key={key} className="flex items-center gap-2 text-[11px]">
+                        <span className="w-32 text-neutral-400">{label}</span>
+                        <div className="flex-1 h-1.5 rounded bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full bg-violet-500/70"
+                            style={{ width: `${Math.round((f.subscore ?? 0) * 100)}%` }}
+                          />
+                        </div>
+                        <span className="w-20 text-right text-neutral-500">
+                          {(f.subscore ?? 0).toFixed(2)} × {(f.weight ?? 0).toFixed(2)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                {typeof ranking.formula === "string" && (
+                  <p className="text-[10px] text-neutral-500 font-mono">{String(ranking.formula)}</p>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* AI-mission metadata: estimates, risks, next action */}
+          {(() => {
+            const meta = opportunity.metadata as Record<string, unknown> | null | undefined;
+            if (!meta) return null;
+            const rows: [string, unknown][] = [
+              ["Estimated cost", meta.estimated_cost],
+              ["Time to validate", meta.time_to_validate],
+              ["Validation method", meta.validation_method],
+              ["Suggested next action", meta.suggested_next_action],
+            ];
+            const risks = Array.isArray(meta.risks) ? (meta.risks as string[]) : [];
+            const assumptions = Array.isArray(meta.unsupported_assumptions)
+              ? (meta.unsupported_assumptions as string[])
+              : [];
+            const evidenceRefs = Array.isArray(meta.evidence_refs)
+              ? (meta.evidence_refs as string[])
+              : [];
+            const hasContent =
+              rows.some(([, v]) => v) || risks.length > 0 ||
+              assumptions.length > 0 || evidenceRefs.length > 0 ||
+              meta.simulated === true || meta.generated_by;
+            if (!hasContent) return null;
+            return (
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col gap-2 text-xs">
+                <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+                  Intelligence analysis{meta.simulated ? " (simulated)" : ""}
+                  {meta.generated_by ? ` — ${String(meta.generated_by)}` : ""}
+                </span>
+                {rows.map(([label, v]) =>
+                  v ? (
+                    <div key={label}>
+                      <span className="text-neutral-500">{label}: </span>
+                      <span className="text-neutral-200">{String(v)}</span>
+                    </div>
+                  ) : null
+                )}
+                {risks.length > 0 && (
+                  <div>
+                    <span className="text-neutral-500">Risks: </span>
+                    <span className="text-amber-300/90">{risks.join("; ")}</span>
+                  </div>
+                )}
+                {assumptions.length > 0 && (
+                  <div>
+                    <span className="text-neutral-500">Unsupported assumptions: </span>
+                    <span className="text-neutral-400 italic">{assumptions.join("; ")}</span>
+                  </div>
+                )}
+                {evidenceRefs.length > 0 && (
+                  <div>
+                    <span className="text-neutral-500">Cited evidence ({evidenceRefs.length}): </span>
+                    <span className="text-neutral-400 font-mono text-[10px] break-all">
+                      {evidenceRefs.slice(0, 6).join(", ")}
+                      {evidenceRefs.length > 6 ? "…" : ""}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Evidence / Research Association Section */}
           <div className="flex flex-col gap-3">

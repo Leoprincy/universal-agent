@@ -10,12 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  createStrategy,
-  deleteStrategy,
-  listStrategies,
-  transitionStrategy,
-} from "../lib/api";
+import { createStrategy, deleteStrategy, listStrategies, transitionStrategy } from "../lib/api";
 import type {
   GrowthStrategy,
   GrowthStrategyCreateInput,

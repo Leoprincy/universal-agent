@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+await p.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+await p.waitForTimeout(2000);
+const body = await p.textContent('body');
+console.log('TITLE-ish:', body.slice(0, 300));
+console.log('has Growth:', body.includes('Growth'));
+console.log('nav items:', [...body.matchAll(/Growth \w+|Campaigns|CRM/g)].map(m=>m[0]).slice(0,10));
+await b.close();

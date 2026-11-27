@@ -5,11 +5,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import {
-  createOpportunity,
-  listOpportunities,
-  transitionOpportunity,
-} from "../lib/api";
+import { oppDiscoveryApi, createOpportunity, listOpportunities, transitionOpportunity } from "../lib/api";
 import type {
   Opportunity,
   OpportunityCategory,
@@ -75,10 +71,13 @@ export function OpportunitiesBoard({
   const [loading, setLoading] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [priorityFilter, setPriorityFilter] = useState<string>("");
+  const [sortBy, setSortBy] = useState<string>("newest");
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [linkerOpen, setLinkerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [runs, setRuns] = useState<{id:string;status:string;stats?:Record<string,unknown>|null;error?:string|null}[]>([]);
+  const [discovering, setDiscovering] = useState(false);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
 
@@ -99,6 +98,49 @@ export function OpportunitiesBoard({
       setLoading(false);
     }
   }, [activeProject, categoryFilter, priorityFilter]);
+
+  const refreshRuns = useCallback(async () => {
+    if (!activeProject) return;
+    try {
+      const res = await oppDiscoveryApi.list(activeProject.id);
+      setRuns(res.items.slice(0, 5));
+    } catch { /* discovery runs optional */ }
+  }, [activeProject]);
+
+  const startDiscovery = async () => {
+    if (!activeProject || discovering) return;
+    setDiscovering(true); setError(null);
+    try {
+      await oppDiscoveryApi.create(activeProject.id);
+      await refreshRuns();
+      fetchOpportunities();
+    } catch (e) { setError(e instanceof Error ? e.message : 'discovery failed'); }
+    finally { setDiscovering(false); }
+  };
+
+  useEffect(() => { refreshRuns() }, [refreshRuns]);
+  useEffect(() => {
+    if (!runs.some(r => r.status === 'pending' || r.status === 'running')) return;
+    const t = setInterval(refreshRuns, 5000);
+    return () => clearInterval(t);
+  }, [runs, refreshRuns]);
+
+  const opportunityScore = (opp: Opportunity): number | null => {
+    const ranking = (opp.metadata as Record<string, unknown> | null | undefined)?.ranking as
+      | Record<string, unknown>
+      | undefined;
+    return typeof ranking?.score === "number" ? ranking.score : null;
+  };
+
+  const sortedOpportunities = [...opportunities].sort((a, b) => {
+    if (sortBy === "score") {
+      return (opportunityScore(b) ?? -1) - (opportunityScore(a) ?? -1);
+    }
+    if (sortBy === "confidence") {
+      return (b.confidence_score ?? -1) - (a.confidence_score ?? -1);
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
 
   useEffect(() => {
     void fetchOpportunities();
@@ -172,12 +214,25 @@ export function OpportunitiesBoard({
               </select>
             </div>
           )}
+          <button className="button" onClick={startDiscovery} disabled={discovering}>
+            {discovering ? 'Starting…' : 'Discover opportunities'}
+          </button>
           <button className="button button-primary" onClick={() => setModalOpen(true)}>
             <Plus size={15} /> New Opportunity
           </button>
         </div>
       </div>
 
+      {runs.length > 0 && (
+        <div className="mb-3 text-xs text-neutral-400 space-y-1">
+          {runs.map(r => (
+            <div key={r.id}>discovery {r.id.slice(0,8)} · {r.status}
+              {r.error ? ` · ${r.error}` : ''}
+              {r.stats ? ` · ${(r.stats as Record<string,unknown>).opportunities_created ?? 0} created` : ''}
+            </div>
+          ))}
+        </div>
+      )}
       {error && (
         <div className="workspace-alert" role="alert">
           <div className="flex items-center gap-2">
@@ -216,6 +271,16 @@ export function OpportunitiesBoard({
             <option value="p2_medium">P2 • Medium</option>
             <option value="p3_low">P3 • Low</option>
           </select>
+
+          <select
+            className="bg-canvas border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+           aria-label="Sort opportunities">
+            <option value="newest">Sort: Newest</option>
+            <option value="score">Sort: Intelligence score</option>
+            <option value="confidence">Sort: Confidence</option>
+          </select>
         </div>
 
         <span className="text-xs text-neutral-400">
@@ -232,7 +297,7 @@ export function OpportunitiesBoard({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
           {STATUS_COLUMNS.map(({ status, label }) => {
-            const columnOpps = opportunities.filter((o) => o.status === status);
+            const columnOpps = sortedOpportunities.filter((o) => o.status === status);
             return (
               <div
                 key={status}
@@ -270,7 +335,12 @@ export function OpportunitiesBoard({
 
                         <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-neutral-500">
                           <span className="capitalize">{opp.estimated_impact} impact</span>
-                          <span>
+                          <span className="flex items-center gap-1.5">
+                            {opportunityScore(opp) !== null && (
+                              <span className="rounded border border-violet-500/40 px-1 py-0.5 text-[9px] font-semibold text-violet-300">
+                                {(opportunityScore(opp) ?? 0).toFixed(0)}
+                              </span>
+                            )}
                             {opp.confidence_score !== null && opp.confidence_score !== undefined
                               ? `${(opp.confidence_score * 100).toFixed(0)}% conf`
                               : "No conf"}
@@ -409,7 +479,17 @@ function NewOpportunityModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex flex-col gap-4">
-          {error && (
+          {runs.length > 0 && (
+        <div className="mb-3 text-xs text-neutral-400 space-y-1">
+          {runs.map(r => (
+            <div key={r.id}>discovery {r.id.slice(0,8)} · {r.status}
+              {r.error ? ` · ${r.error}` : ''}
+              {r.stats ? ` · ${(r.stats as Record<string,unknown>).opportunities_created ?? 0} created` : ''}
+            </div>
+          ))}
+        </div>
+      )}
+      {error && (
             <div className="flex items-center gap-2 text-rose-400 text-xs bg-rose-500/10 p-3 rounded-lg border border-rose-500/20">
               <AlertCircle size={15} />
               <span>{error}</span>

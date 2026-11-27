@@ -1,0 +1,221 @@
+INFO:     Started server process [26704]
+INFO:     Waiting for application startup.
+2026-11-26 19:40:15,888 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-11-26 19:40:25,733 ERROR app.main [74a72bfed8854b17] Database integrity error
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2134, in _exec_insertmany_context
+    dialect.do_execute(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 964, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\psycopg\cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.CheckViolation: new row for relation "growth_opportunities" violates check constraint "ck_growth_opportunities_priority"
+DETAIL:  Failing row contains (8d712339-8c2b-435a-b9ac-4b2047f40e2f, bd68ede2-f6f4-4d63-b75a-0d2204a178d8, Follow-up backlog, ce033fa7a4c0a6c1, 8 pending follow-ups, Addressing activation may improve growth, Clear pending follow-up queue, qualified prospects, activation, identified, medium, low, 0.70, medium, null, 2026-11-26 14:10:25.721277+00, 2026-11-26 14:10:25.721277+00).
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\routes\growth.py", line 45, in optimize
+    return g.optimization_cycle(session, p.id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\intelligence\growth.py", line 340, in optimization_cycle
+    opps = discover_opportunities(session, project_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\intelligence\growth.py", line 272, in discover_opportunities
+    session.commit()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2035, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1316, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1290, in _prepare_impl
+    self.session.flush()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4353, in flush
+    self._flush(objects)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4488, in _flush
+    with util.safe_reraise():
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 122, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4449, in _flush
+    flush_context.execute()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 465, in execute
+    rec.execute(self)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 641, in execute
+    util.preloaded.orm_persistence.save_obj(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 94, in save_obj
+    _emit_insert_statements(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1144, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1428, in execute
+    return meth(
+           ^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1650, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1853, in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2142, in _exec_insertmany_context
+    self._handle_dbapi_exception(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2372, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2134, in _exec_insertmany_context
+    dialect.do_execute(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 964, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\psycopg\cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+sqlalchemy.exc.IntegrityError: (psycopg.errors.CheckViolation) new row for relation "growth_opportunities" violates check constraint "ck_growth_opportunities_priority"
+DETAIL:  Failing row contains (8d712339-8c2b-435a-b9ac-4b2047f40e2f, bd68ede2-f6f4-4d63-b75a-0d2204a178d8, Follow-up backlog, ce033fa7a4c0a6c1, 8 pending follow-ups, Addressing activation may improve growth, Clear pending follow-up queue, qualified prospects, activation, identified, medium, low, 0.70, medium, null, 2026-11-26 14:10:25.721277+00, 2026-11-26 14:10:25.721277+00).
+[SQL: INSERT INTO growth_opportunities (id, project_id, title, slug, problem_statement, hypothesis, proposed_mechanism, target_audience, category, status, estimated_impact, estimated_effort, confidence_score, priority, created_at, updated_at) VALUES (%(id_ ... 864 characters truncated ... ::VARCHAR, %(created_at__1)s::TIMESTAMP WITH TIME ZONE, %(updated_at__1)s::TIMESTAMP WITH TIME ZONE)]
+[parameters: {'id__0': '8d712339-8c2b-435a-b9ac-4b2047f40e2f', 'category__0': 'activation', 'hypothesis__0': 'Addressing activation may improve growth', 'slug__0': 'ce033fa7a4c0a6c1', 'created_at__0': datetime.datetime(2026, 11, 26, 14, 10, 25, 721277, tzinfo=datetime.timezone.utc), 'project_id__0': 'bd68ede2-f6f4-4d63-b75a-0d2204a178d8', 'proposed_mechanism__0': 'Clear pending follow-up queue', 'estimated_impact__0': 'medium', 'problem_statement__0': '8 pending follow-ups', 'confidence_score__0': 0.7, 'target_audience__0': 'qualified prospects', 'estimated_effort__0': 'low', 'title__0': 'Follow-up backlog', 'updated_at__0': datetime.datetime(2026, 11, 26, 14, 10, 25, 721277, tzinfo=datetime.timezone.utc), 'status__0': 'identified', 'priority__0': 'medium', 'id__1': '8bfbbac1-e8df-4bf3-b263-409789fa9123', 'category__1': 'revenue', 'hypothesis__1': 'Addressing revenue may improve growth', 'slug__1': 'a44bbd22528fa446', 'created_at__1': datetime.datetime(2026, 11, 26, 14, 10, 25, 721277, tzinfo=datetime.timezone.utc), 'project_id__1': 'bd68ede2-f6f4-4d63-b75a-0d2204a178d8', 'proposed_mechanism__1': 'Review targeting and offer alignment', 'estimated_impact__1': 'medium', 'problem_statement__1': '1 completed campaigns, 0 conversions recorded', 'confidence_score__1': 0.5, 'target_audience__1': 'qualified prospects', 'estimated_effort__1': 'medium', 'title__1': 'Activity without conversions', 'updated_at__1': datetime.datetime(2026, 11, 26, 14, 10, 25, 721277, tzinfo=datetime.timezone.utc), 'status__1': 'identified', 'priority__1': 'medium'}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+INFO:     127.0.0.1:62511 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/optimize HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:62515 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62517 - "POST /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/optimize HTTP/1.1" 200 OK
+2026-11-26 19:40:42,513 ERROR app.main [45072f103813410e] Database integrity error
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2134, in _exec_insertmany_context
+    dialect.do_execute(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 964, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\psycopg\cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.CheckViolation: new row for relation "growth_opportunities" violates check constraint "ck_growth_opportunities_priority"
+DETAIL:  Failing row contains (ee2bccc4-2c09-4cdd-b5dc-19e4a9d63ef2, bd68ede2-f6f4-4d63-b75a-0d2204a178d8, Follow-up backlog, ce033fa7a4c0a6c1, 8 pending follow-ups, Addressing activation may improve growth, Clear pending follow-up queue, qualified prospects, activation, identified, medium, low, 0.70, medium, null, 2026-11-26 14:10:42.501871+00, 2026-11-26 14:10:42.501871+00).
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\routes\growth.py", line 45, in optimize
+    return g.optimization_cycle(session, p.id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\intelligence\growth.py", line 340, in optimization_cycle
+    opps = discover_opportunities(session, project_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\intelligence\growth.py", line 272, in discover_opportunities
+    session.commit()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2035, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1316, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1290, in _prepare_impl
+    self.session.flush()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4353, in flush
+    self._flush(objects)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4488, in _flush
+    with util.safe_reraise():
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 122, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4449, in _flush
+    flush_context.execute()
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 465, in execute
+    rec.execute(self)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 641, in execute
+    util.preloaded.orm_persistence.save_obj(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 94, in save_obj
+    _emit_insert_statements(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1144, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1428, in execute
+    return meth(
+           ^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1650, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1853, in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2142, in _exec_insertmany_context
+    self._handle_dbapi_exception(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2372, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2134, in _exec_insertmany_context
+    dialect.do_execute(
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 964, in do_execute
+    cursor.execute(statement, parameters)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\psycopg\cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+sqlalchemy.exc.IntegrityError: (psycopg.errors.CheckViolation) new row for relation "growth_opportunities" violates check constraint "ck_growth_opportunities_priority"
+DETAIL:  Failing row contains (ee2bccc4-2c09-4cdd-b5dc-19e4a9d63ef2, bd68ede2-f6f4-4d63-b75a-0d2204a178d8, Follow-up backlog, ce033fa7a4c0a6c1, 8 pending follow-ups, Addressing activation may improve growth, Clear pending follow-up queue, qualified prospects, activation, identified, medium, low, 0.70, medium, null, 2026-11-26 14:10:42.501871+00, 2026-11-26 14:10:42.501871+00).
+[SQL: INSERT INTO growth_opportunities (id, project_id, title, slug, problem_statement, hypothesis, proposed_mechanism, target_audience, category, status, estimated_impact, estimated_effort, confidence_score, priority, created_at, updated_at) VALUES (%(id_ ... 864 characters truncated ... ::VARCHAR, %(created_at__1)s::TIMESTAMP WITH TIME ZONE, %(updated_at__1)s::TIMESTAMP WITH TIME ZONE)]
+[parameters: {'id__0': 'ee2bccc4-2c09-4cdd-b5dc-19e4a9d63ef2', 'category__0': 'activation', 'hypothesis__0': 'Addressing activation may improve growth', 'slug__0': 'ce033fa7a4c0a6c1', 'created_at__0': datetime.datetime(2026, 11, 26, 14, 10, 42, 501871, tzinfo=datetime.timezone.utc), 'project_id__0': 'bd68ede2-f6f4-4d63-b75a-0d2204a178d8', 'proposed_mechanism__0': 'Clear pending follow-up queue', 'estimated_impact__0': 'medium', 'problem_statement__0': '8 pending follow-ups', 'confidence_score__0': 0.7, 'target_audience__0': 'qualified prospects', 'estimated_effort__0': 'low', 'title__0': 'Follow-up backlog', 'updated_at__0': datetime.datetime(2026, 11, 26, 14, 10, 42, 501871, tzinfo=datetime.timezone.utc), 'status__0': 'identified', 'priority__0': 'medium', 'id__1': '8673dc9e-c878-4f7a-ba9f-0b566f225d3b', 'category__1': 'revenue', 'hypothesis__1': 'Addressing revenue may improve growth', 'slug__1': 'a44bbd22528fa446', 'created_at__1': datetime.datetime(2026, 11, 26, 14, 10, 42, 501871, tzinfo=datetime.timezone.utc), 'project_id__1': 'bd68ede2-f6f4-4d63-b75a-0d2204a178d8', 'proposed_mechanism__1': 'Review targeting and offer alignment', 'estimated_impact__1': 'medium', 'problem_statement__1': '1 completed campaigns, 0 conversions recorded', 'confidence_score__1': 0.5, 'target_audience__1': 'qualified prospects', 'estimated_effort__1': 'medium', 'title__1': 'Activity without conversions', 'updated_at__1': datetime.datetime(2026, 11, 26, 14, 10, 42, 501871, tzinfo=datetime.timezone.utc), 'status__1': 'identified', 'priority__1': 'medium'}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+INFO:     127.0.0.1:53215 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/optimize HTTP/1.1" 409 Conflict

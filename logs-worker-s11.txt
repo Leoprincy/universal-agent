@@ -1,0 +1,1 @@
+2026-11-26 19:52:49,629 INFO app.workers.engine Worker worker-628c6431 starting (concurrency=2)

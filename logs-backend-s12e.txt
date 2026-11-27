@@ -1,0 +1,10 @@
+INFO:     Started server process [29212]
+INFO:     Waiting for application startup.
+2026-11-26 20:16:30,975 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:53423 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53427 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops/5ff93327-f8f5-47c7-8ff8-64891f7c6e71/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56219 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops/5ff93327-f8f5-47c7-8ff8-64891f7c6e71/transition?to=paused HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56221 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops/5ff93327-f8f5-47c7-8ff8-64891f7c6e71/transition?to=active HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59884 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth-killswitch HTTP/1.1" 404 Not Found

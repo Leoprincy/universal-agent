@@ -276,3 +276,207 @@ class DuckDuckGoLiteConnector:
                 metadata={"query": query[:300], "rank": len(results) + 1},
             ))
         return results
+
+
+# ── Brave Search API (official web search, API-key auth) ────────────────
+
+@register_connector("brave")
+class BraveSearchConnector:
+    """Brave Search API — real web search, opt-in via UGA_BRAVE_SEARCH_API_KEY.
+
+    Calls the fixed, configured Brave endpoint over HTTPS with the
+    subscription token in a header. The endpoint host is operator-configured
+    (``UGA_BRAVE_SEARCH_API_URL``, default the official API) — query text is
+    URL-encoded, never interpolated into the host. One retry on 429/5xx with
+    a short backoff; fails closed (empty list + warning) on any error and
+    NEVER fabricates results. Result pages are fetched separately through
+    the SSRF-hardened fetcher by the orchestrator.
+    """
+
+    name = "brave"
+    simulated = False
+
+    _MAX_RETRIES = 1
+    _RETRY_BACKOFF = 1.5
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _api_key(self) -> str | None:
+        key = getattr(self._settings, "brave_search_api_key", None)
+        if key is None:
+            return None
+        try:
+            value = key.get_secret_value() if hasattr(
+                key, "get_secret_value") else str(key)
+        except Exception:
+            return None
+        return value or None
+
+    async def search(self, query: str, *,
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
+                     ) -> list[SourceResult]:
+        import urllib.parse
+
+        api_key = self._api_key()
+        if not api_key:
+            logger.warning(
+                "brave connector selected but UGA_BRAVE_SEARCH_API_KEY "
+                "is not configured — returning no results")
+            return []
+        base = (getattr(self._settings, "brave_search_api_url", None)
+                or "https://api.search.brave.com/res/v1/web/search")
+        count = min(
+            max_results,
+            int(getattr(self._settings, "research_search_count", 5) or 5),
+        )
+        params = urllib.parse.urlencode({
+            "q": query[:400], "count": count,
+        })
+        url = f"{base.rstrip('/')}?{params}"
+        headers = {
+            "Accept": "application/json",
+            "X-Subscription-Token": api_key,
+        }
+        eff_timeout = min(float(timeout or CONNECTOR_TIMEOUT), 20.0)
+        import httpx
+        last_status: int | None = None
+        for attempt in range(self._MAX_RETRIES + 1):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=eff_timeout, trust_env=False,
+                ) as client:
+                    resp = await client.get(url, headers=headers)
+            except httpx.HTTPError as exc:
+                logger.warning("brave request failed: %s",
+                               type(exc).__name__)
+                return []
+            last_status = resp.status_code
+            if resp.status_code == 200:
+                break
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < self._MAX_RETRIES:
+                import asyncio
+                await asyncio.sleep(self._RETRY_BACKOFF)
+                continue
+            logger.warning("brave returned HTTP %s", resp.status_code)
+            return []
+        else:
+            logger.warning("brave retries exhausted (last status %s)",
+                           last_status)
+            return []
+        try:
+            data = resp.json()
+            hits = (data.get("web") or {}).get("results") or []
+        except (ValueError, AttributeError):
+            logger.warning("brave returned non-JSON payload")
+            return []
+        results: list[SourceResult] = []
+        for i, hit in enumerate(hits[:max_results]):
+            href = (hit.get("url") or "").strip()
+            title = (hit.get("title") or "(untitled)")[:300]
+            desc = (hit.get("description") or "")[:2000]
+            if not href:
+                continue
+            results.append(SourceResult(
+                type="search_result",
+                ref=href,
+                title=title,
+                url=href,
+                content=desc or title,
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "query": query[:300],
+                    "rank": i + 1,
+                    "age": hit.get("age"),
+                },
+            ))
+        return results
+
+
+@register_connector("nominatim")
+class NominatimConnector:
+    """OpenStreetMap Nominatim — keyless public POI/geocoding search.
+
+    Returns real named places (businesses, amenities, offices) with
+    addresses — the only keyless source that yields organization-level
+    candidates for local-business prospecting. Usage policy: max ~1 req/s,
+    descriptive User-Agent, bounded result counts.
+    """
+
+    name = "nominatim"
+    _BASE = "https://nominatim.openstreetmap.org/search"
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    async def search(self, query: str, *,
+                     max_results: int = 8,
+                     timeout: float = CONNECTOR_TIMEOUT,
+                     ) -> list[SourceResult]:
+        import httpx
+        import urllib.parse
+        q = (query or "").strip()
+        if not q:
+            return []
+        params = urllib.parse.urlencode({
+            "q": q, "format": "jsonv2", "limit": min(max_results, 10),
+            "addressdetails": 1,
+        })
+        headers = {
+            "User-Agent": "UGA-prospect-discovery/1.0 (growth research)",
+            "Accept": "application/json",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                resp = await client.get(f"{self._BASE}?{params}",
+                                        headers=headers)
+                if resp.status_code != 200:
+                    logger.warning("nominatim HTTP %s", resp.status_code)
+                    return []
+                data = resp.json()
+        except Exception as exc:
+            logger.warning("nominatim failed: %s", type(exc).__name__)
+            return []
+        if not isinstance(data, list):
+            return []
+        out: list[SourceResult] = []
+        for item in data[:max_results]:
+            if not isinstance(item, dict):
+                continue
+            name = (item.get("name") or "").strip()
+            if not name:
+                continue  # unnamed POIs are not prospects
+            ptype = item.get("type") or item.get("class") or "place"
+            addr = item.get("address") or {}
+            city = addr.get("city") or addr.get("town") or \
+                addr.get("village") or addr.get("county") or ""
+            extratags = item.get("extratags") or {}
+            website = extratags.get("website") or extratags.get("url")
+            osm_type = (item.get("osm_type") or "").lower()
+            osm_id = item.get("osm_id")
+            osm_url = (f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
+                       if osm_type and osm_id else None)
+            parts = [str(ptype).replace("_", " ")]
+            if city:
+                parts.append(str(city))
+            content = "; ".join(parts)[:400]
+            out.append(SourceResult(
+                type="search_result",
+                ref=website or osm_url or item.get("place_id", "")
+                and f"osm:{item.get('place_id')}",
+                title=name[:200],
+                url=website or osm_url,
+                content=content,
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "osm_type": item.get("type"),
+                    "osm_class": item.get("class"),
+                    "city": city,
+                    "lat": item.get("lat"), "lon": item.get("lon"),
+                    "has_website": bool(website),
+                },
+            ))
+        return out

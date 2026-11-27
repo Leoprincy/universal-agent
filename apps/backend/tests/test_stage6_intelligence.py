@@ -188,7 +188,7 @@ def test_run_level1_produces_findings_and_opportunities(sf):
 
     result = asyncio.run(run_intelligence(factory, _settings(), run.id))
     assert result["findings"] >= 1
-    assert result["opportunities"] >= 1
+    assert result["opportunities"]["created"] >= 1
 
     s = factory()
     try:

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableEntityError
@@ -31,6 +31,51 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def sync_run_for_terminal_job(session: Session, job: Job) -> None:
+    """Propagate a terminal job outcome to its linked intelligence run.
+
+    Called by the job engine inside the same transaction that marks the
+    job ``failed``/``cancelled`` — covering failures that happen before the
+    intelligence handler or orchestrator ever runs (unregistered handler,
+    payload validation, lease exhaustion). Idempotent and non-destructive:
+    only non-terminal runs are touched, so terminal run states
+    (``succeeded``/``failed``/``cancelled``/``timed_out``) and the
+    orchestrator's own failure accounting are never overwritten, and
+    duplicate terminal events cannot resurrect a run.
+    """
+    if job.job_type != "intelligence.run":
+        return
+    target = "cancelled" if job.status == "cancelled" else "failed"
+    run = session.scalar(
+        select(IntelligenceRun)
+        .where(IntelligenceRun.job_id == job.id)
+        .where(IntelligenceRun.status.in_(["queued", "running"]))
+        .with_for_update()
+    )
+    if run is None:
+        return
+    now = _utcnow()
+    run.status = target
+    run.error = (
+        job.last_error or f"job reached terminal status '{job.status}'"
+    )[:4000]
+    if run.finished_at is None:
+        run.finished_at = job.completed_at or now
+    # Steps left 'running' by a dead worker must not look alive forever.
+    session.execute(
+        update(IntelligenceRunStep)
+        .where(
+            IntelligenceRunStep.run_id == run.id,
+            IntelligenceRunStep.status == "running",
+        )
+        .values(
+            status="failed",
+            detail_json={"error": run.error},
+            finished_at=now,
+        )
+    )
+
+
 class IntelligenceService:
     def __init__(self, session: Session, queue: JobQueue,
                  settings: Settings) -> None:
@@ -43,7 +88,9 @@ class IntelligenceService:
     def create_run(self, project_id: str, objective: str,
                    autonomy_level: int, actor: str,
                    source_urls: list[str] | None = None,
-                   max_model_calls: int | None = None) -> IntelligenceRun:
+                   max_model_calls: int | None = None,
+                   parameters: dict[str, Any] | None = None
+                   ) -> IntelligenceRun:
         try:
             autonomy.validate_level(autonomy_level, self._settings.max_autonomy_level)
         except autonomy.AutonomyError as exc:
@@ -68,7 +115,11 @@ class IntelligenceService:
         budget = max_model_calls or self._settings.intelligence_max_model_calls
         run = IntelligenceRun(
             id=str(uuid.uuid4()), project_id=project_id,
-            objective=objective.strip(), autonomy_level=autonomy_level,
+            objective=objective.strip(),
+            parameters_json=(
+                dict(parameters) if parameters else None
+            ),
+            autonomy_level=autonomy_level,
             provider=provider.name, model=model, status="queued",
             max_model_calls=max(1, min(budget, 50)),
             created_by=actor,

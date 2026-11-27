@@ -11,18 +11,13 @@ import {
   Square,
   Target,
 } from "lucide-react";
-import {
-  cancelIntelligenceRun,
-  createIntelligenceRun,
-  getIntelligenceRun,
-  getIntelligenceUsage,
-  listIntelligenceRuns,
-} from "../lib/api";
+import { cancelIntelligenceRun, createIntelligenceRun, getIntelligenceCapabilities, getIntelligenceRun, getIntelligenceUsage, listIntelligenceRuns } from "../lib/api";
 import type {
   IntelligenceRun,
   IntelligenceRunDetail,
   KnowledgeItem,
   Project,
+  ResearchCapabilities,
   UsageSummaryResponse,
 } from "../types";
 
@@ -97,7 +92,20 @@ function KnowledgeCard({ item }: { item: KnowledgeItem }) {
         <div className="border-t border-neutral-800 px-3 py-2">
           <p className="whitespace-pre-wrap text-sm text-neutral-300">{item.content}</p>
           <div className="mt-1 flex gap-3 text-[11px] text-neutral-500">
-            {item.source_ref && <span>source: {item.source_ref}</span>}
+            {item.source_ref &&
+              (/^https?:\/\//i.test(item.source_ref) ? (
+                <a
+                  href={item.source_ref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sky-400 hover:underline truncate max-w-[420px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  source: {item.source_ref}
+                </a>
+              ) : (
+                <span>source: {item.source_ref}</span>
+              ))}
             {item.last_verified_at && <span>verified: {fmt(item.last_verified_at)}</span>}
             {item.expires_at && <span>expires: {fmt(item.expires_at)}</span>}
             <span>collected: {fmt(item.created_at)}</span>
@@ -129,6 +137,13 @@ export function IntelligenceConsole({
   const [sourceUrls, setSourceUrls] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [usage, setUsage] = useState<UsageSummaryResponse | null>(null);
+  const [capabilities, setCapabilities] = useState<ResearchCapabilities | null>(null);
+  const [showParams, setShowParams] = useState(false);
+  const [paramAudience, setParamAudience] = useState("");
+  const [paramGeography, setParamGeography] = useState("");
+  const [paramMarket, setParamMarket] = useState("");
+  const [paramCompetitors, setParamCompetitors] = useState("");
+  const [paramConstraints, setParamConstraints] = useState("");
 
   const refresh = useCallback(async () => {
     if (!projectId) return;
@@ -141,6 +156,9 @@ export function IntelligenceConsole({
       getIntelligenceUsage(projectId)
         .then(setUsage)
         .catch(() => setUsage(null));
+      getIntelligenceCapabilities(projectId)
+        .then(setCapabilities)
+        .catch(() => setCapabilities(null));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load intelligence runs");
     } finally {
@@ -187,13 +205,31 @@ export function IntelligenceConsole({
         .map((u) => u.trim())
         .filter(Boolean)
         .slice(0, 3);
+      const competitors = paramCompetitors
+        .split(/\n|,/)
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+      const parameters = {
+        ...(paramAudience.trim() ? { target_audience: paramAudience.trim() } : {}),
+        ...(paramGeography.trim() ? { geography: paramGeography.trim() } : {}),
+        ...(paramMarket.trim() ? { market_category: paramMarket.trim() } : {}),
+        ...(competitors.length ? { competitors } : {}),
+        ...(paramConstraints.trim() ? { constraints: paramConstraints.trim() } : {}),
+      };
       await createIntelligenceRun(projectId, {
         objective: objective.trim(),
         autonomy_level: autonomy,
         source_urls: urls,
+        ...(Object.keys(parameters).length ? { parameters } : {}),
       });
       setObjective("");
       setSourceUrls("");
+      setParamAudience("");
+      setParamGeography("");
+      setParamMarket("");
+      setParamCompetitors("");
+      setParamConstraints("");
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start run");
@@ -242,6 +278,31 @@ export function IntelligenceConsole({
         </div>
       </div>
 
+      {capabilities && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-2 text-[11px] text-neutral-500">
+          <span className="font-medium uppercase tracking-wide text-neutral-600">Providers</span>
+          <span>
+            Search:{" "}
+            <strong className={capabilities.search_configured ? "text-emerald-300" : "text-amber-300"}>
+              {capabilities.search_provider}
+              {capabilities.search_configured ? "" : capabilities.search_requires_api_key ? " (API key not configured)" : " (not configured)"}
+            </strong>
+          </span>
+          <span>
+            Model:{" "}
+            <strong className={capabilities.model_simulated ? "text-fuchsia-300" : "text-sky-300"}>
+              {capabilities.model_provider}
+              {capabilities.model_simulated ? " (simulated)" : capabilities.model_configured ? "" : " (not configured)"}
+            </strong>
+          </span>
+          {!capabilities.search_configured && (
+            <span className="text-amber-400/80">
+              Runs will use only provided sources — no live web search.
+            </span>
+          )}
+        </div>
+      )}
+
       <form onSubmit={submit} className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 space-y-3">
         <div className="flex items-center gap-2 text-sm font-medium text-neutral-200">
           <Brain size={16} className="text-violet-400" /> New intelligence run
@@ -282,6 +343,54 @@ export function IntelligenceConsole({
             {submitting ? <LoaderCircle size={14} className="animate-spin" /> : <Play size={14} />}
             Run
           </button>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="text-xs text-neutral-400 hover:text-neutral-200"
+            onClick={() => setShowParams(!showParams)}
+            aria-expanded={showParams}
+          >
+            {showParams ? "▾" : "▸"} Research parameters (optional — audience, geography, market, competitors, constraints)
+          </button>
+          {showParams && (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <input
+                className="rounded border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-200 placeholder-neutral-600"
+                placeholder="Target audience (e.g. small retailers)"
+                value={paramAudience}
+                onChange={(e) => setParamAudience(e.target.value)}
+                maxLength={500}
+              />
+              <input
+                className="rounded border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-200 placeholder-neutral-600"
+                placeholder="Geography (e.g. United States)"
+                value={paramGeography}
+                onChange={(e) => setParamGeography(e.target.value)}
+                maxLength={200}
+              />
+              <input
+                className="rounded border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-200 placeholder-neutral-600"
+                placeholder="Market / category (e.g. part-time staffing)"
+                value={paramMarket}
+                onChange={(e) => setParamMarket(e.target.value)}
+                maxLength={200}
+              />
+              <input
+                className="rounded border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-200 placeholder-neutral-600"
+                placeholder="Competitors (comma separated, up to 5)"
+                value={paramCompetitors}
+                onChange={(e) => setParamCompetitors(e.target.value)}
+              />
+              <input
+                className="rounded border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-200 placeholder-neutral-600 sm:col-span-2"
+                placeholder="Constraints (e.g. no paid channels, bootstrapped)"
+                value={paramConstraints}
+                onChange={(e) => setParamConstraints(e.target.value)}
+                maxLength={1000}
+              />
+            </div>
+          )}
         </div>
         <p className="flex items-center gap-1.5 text-[11px] text-neutral-500">
           <ShieldAlert size={12} />
@@ -357,6 +466,15 @@ export function IntelligenceConsole({
                       <div className="flex items-center gap-2 text-sm text-neutral-500"><LoaderCircle size={14} className="animate-spin" /> Loading detail…</div>
                     ) : (
                       <>
+                        {run.parameters_json && Object.keys(run.parameters_json).length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 text-[11px]">
+                            {Object.entries(run.parameters_json).map(([k, v]) => (
+                              <span key={k} className="rounded border border-neutral-700 bg-neutral-950 px-2 py-0.5 text-neutral-400">
+                                {k.replace(/_/g, " ")}: <span className="text-neutral-200">{Array.isArray(v) ? v.join(", ") : String(v)}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <div>
                           <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
                             <FlaskConical size={12} /> Steps
@@ -389,11 +507,21 @@ export function IntelligenceConsole({
                               <div className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-500">
                                 Opportunities ({detail.opportunities.length})
                               </div>
-                              {detail.opportunities.map((o) => (
-                                <div key={String(o.id)} className="text-sm text-neutral-300">
-                                  • {String(o.title)} <span className="text-[11px] text-neutral-500">[{String(o.category)}/{String(o.priority)}]</span>
-                                </div>
-                              ))}
+                              {detail.opportunities.map((o) => {
+                                const ranking = (o.metadata_json as Record<string, unknown> | null | undefined)?.ranking as Record<string, unknown> | undefined;
+                                const score = typeof ranking?.score === "number" ? ranking.score : null;
+                                return (
+                                  <div key={String(o.id)} className="text-sm text-neutral-300">
+                                    • {String(o.title)}{" "}
+                                    <span className="text-[11px] text-neutral-500">[{String(o.category)}/{String(o.priority)}]</span>
+                                    {score !== null && (
+                                      <span className="ml-1 rounded border border-violet-500/40 px-1 py-0.5 text-[10px] font-medium text-violet-300">
+                                        score {score.toFixed(0)}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                             <div className="rounded-md border border-neutral-800 p-3">
                               <div className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-500">

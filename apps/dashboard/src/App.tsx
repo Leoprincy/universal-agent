@@ -23,30 +23,30 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Users,
+  Megaphone,
+  TrendingUp,
+  Repeat,
   Trash2,
   User,
   WifiOff,
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  createProject,
-  deleteProject,
-  getApiBaseUrl,
-  getHealth,
-  getSystemInfo,
-  listProjects,
-  updateProject,
-} from "./lib/api";
+import { createProject, deleteProject, getApiBaseUrl, getHealth, getSystemInfo, listProjects, updateProject } from "./lib/api";
 import { AdminConsole } from "./components/AdminConsole";
 import { ExperimentsConsole } from "./components/ExperimentsConsole";
 import { IntegrationsConsole } from "./components/IntegrationsConsole";
 import { IntelligenceConsole } from "./components/IntelligenceConsole";
+import { LeadIntelligence } from "./components/LeadIntelligence";
+import { CrmConsole } from "./components/CrmConsole";
+import { CampaignsConsole } from "./components/CampaignsConsole";
 import { JobsConsole } from "./components/JobsConsole";
 import { LearningsConsole } from "./components/LearningsConsole";
 import { ResearchVault } from "./components/ResearchVault";
 import { OpportunitiesBoard } from "./components/OpportunitiesBoard";
 import { StrategyCanvas } from "./components/StrategyCanvas";
+import GrowthLoops from "./components/GrowthLoops";
 import type {
   ComponentHealth,
   HealthResponse,
@@ -58,7 +58,7 @@ import type {
   SystemInfo,
 } from "./types";
 
-type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Settings";
+type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Lead Intelligence" | "CRM" | "Campaigns" | "Growth Intel" | "Growth Loops" | "Settings";
 type Connection =
   | { state: "loading" }
   | { state: "offline"; checkedAt: Date }
@@ -75,6 +75,11 @@ const navigation: { label: Page; icon: LucideIcon }[] = [
   { label: "Jobs", icon: Activity },
   { label: "Integrations", icon: Plug },
   { label: "Intelligence", icon: Brain },
+  { label: "Lead Intelligence", icon: Target },
+  { label: "CRM", icon: Users },
+  { label: "Campaigns", icon: Megaphone },
+  { label: "Growth Intel", icon: TrendingUp },
+  { label: "Growth Loops", icon: Repeat },
 ];
 
 function App() {
@@ -298,6 +303,37 @@ function App() {
               activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
               onSelectProject={setActiveProjectId}
             />
+          )}
+          {page === "Lead Intelligence" && (
+            <LeadIntelligence
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
+          {page === "CRM" && (
+            (() => {
+              const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
+              return proj ? <CrmConsole project={proj} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
+            })()
+          )}
+          {page === "Campaigns" && (
+            (() => {
+              const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
+              return proj ? <CampaignsConsole project={proj} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
+            })()
+          )}
+          {page === "Growth Intel" && (
+            (() => {
+              const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
+              return proj ? <GrowthIntelligence pid={proj.id} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
+            })()
+          )}
+          {page === "Growth Loops" && (
+            (() => {
+              const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
+              return proj ? <GrowthLoops pid={proj.id} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
+            })()
           )}
           {page === "Settings" && <SettingsPage connection={connection} />}
         </div>

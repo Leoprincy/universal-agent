@@ -1,0 +1,6 @@
+INFO:     Started server process [6540]
+INFO:     Waiting for application startup.
+2026-11-26 20:50:31,286 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52405 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/action-approvals/0429b04e-3cfe-4613-9542-84d9429524b6/decide?approve=true HTTP/1.1" 200 OK

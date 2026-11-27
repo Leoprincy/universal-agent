@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.middleware import RequestIDMiddleware
 from app.api.router import api_router
+from app.services.crm import CrmValidationError
 from app.core.config import Settings, get_settings
 from app.core.errors import ApplicationError
 from app.core.logging import configure_logging
@@ -87,6 +88,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             error={"code": "conflict", "message": "Database integrity constraint violation"}
         )
         return JSONResponse(status_code=409, content=body.model_dump())
+
+    @app.exception_handler(CrmValidationError)
+    async def crm_validation_handler(_: Request, exc: CrmValidationError) -> JSONResponse:
+        body = ErrorResponse(
+            error={"code": "validation_error", "message": str(exc)})
+        return JSONResponse(status_code=422, content=body.model_dump())
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -12,12 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  createResearchRecord,
-  deleteResearchRecord,
-  listResearchRecords,
-  updateResearchRecord,
-} from "../lib/api";
+import { createResearchRecord, deleteResearchRecord, listResearchRecords, updateResearchRecord } from "../lib/api";
 import type {
   Project,
   ResearchRecord,

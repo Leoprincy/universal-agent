@@ -1,0 +1,101 @@
+{
+  "actOk": {
+    "id": "0ac5ff10-d86b-46af-8ddd-80f92590d843",
+    "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+    "provider_id": "18091eae-36ba-4aab-9cd0-ba9ecadae7a5",
+    "action_type": "sandbox_action",
+    "payload": {
+      "probe": "approve-me"
+    },
+    "payload_hash": "aa37a5d3e3f3457acb50447941a166f27c441c2584101f180b14a958f1648a54",
+    "status": "succeeded",
+    "idempotency_key": null,
+    "actor": "default",
+    "approver": "default",
+    "decision_reason": null,
+    "pending_approval_expires_at": "2026-11-26T10:04:13.152412Z",
+    "approval_expires_at": "2026-11-26T10:04:18.227517Z",
+    "decided_at": "2026-11-25T10:04:18.227517Z",
+    "executed_at": "2026-11-25T10:04:21.532256Z",
+    "attempt_count": 1,
+    "result": {
+      "echo": {
+        "probe": "approve-me"
+      },
+      "mode": "sandbox",
+      "adapter": "sandbox",
+      "action_type": "sandbox_action",
+      "payload_digest": "4691a0217171aafa"
+    },
+    "error": null,
+    "created_at": "2026-11-25T10:04:13.161658Z",
+    "updated_at": "2026-11-25T10:04:21.532256Z"
+  },
+  "actBad": {
+    "id": "366ccd98-141c-41d1-9c59-086ac6d457d2",
+    "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+    "provider_id": "18091eae-36ba-4aab-9cd0-ba9ecadae7a5",
+    "action_type": "sandbox_action",
+    "payload": {
+      "probe": "reject-me"
+    },
+    "payload_hash": "f19b7591a632b7e778b528fc363f77205b7209e7982465db322c1892154939ef",
+    "status": "rejected",
+    "idempotency_key": null,
+    "actor": "default",
+    "approver": "default",
+    "decision_reason": null,
+    "pending_approval_expires_at": "2026-11-26T10:04:13.212627Z",
+    "approval_expires_at": null,
+    "decided_at": "2026-11-25T10:04:19.842955Z",
+    "executed_at": null,
+    "attempt_count": 0,
+    "result": null,
+    "error": null,
+    "created_at": "2026-11-25T10:04:13.217703Z",
+    "updated_at": "2026-11-25T10:04:19.842955Z"
+  },
+  "events": [
+    {
+      "id": "cd4c3edc-08d1-43ab-b743-9ff8949b1bf6",
+      "action_id": "0ac5ff10-d86b-46af-8ddd-80f92590d843",
+      "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+      "event_type": "submitted",
+      "actor": "default",
+      "detail": null,
+      "seq": 1,
+      "created_at": "2026-11-25T10:04:13.166408Z"
+    },
+    {
+      "id": "8ceb8f7d-bdcd-4b0e-9fa5-d18e87ea802a",
+      "action_id": "0ac5ff10-d86b-46af-8ddd-80f92590d843",
+      "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+      "event_type": "approved",
+      "actor": "default",
+      "detail": null,
+      "seq": 2,
+      "created_at": "2026-11-25T10:04:18.234041Z"
+    },
+    {
+      "id": "8a5c531e-01a4-4f66-8b90-272cc049b27e",
+      "action_id": "0ac5ff10-d86b-46af-8ddd-80f92590d843",
+      "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+      "event_type": "executing",
+      "actor": "default",
+      "detail": null,
+      "seq": 3,
+      "created_at": "2026-11-25T10:04:21.527911Z"
+    },
+    {
+      "id": "bae24c29-7c44-496e-8049-bf333edac777",
+      "action_id": "0ac5ff10-d86b-46af-8ddd-80f92590d843",
+      "project_id": "d2241db9-6be6-42e7-884c-acc88c1cfbd4",
+      "event_type": "succeeded",
+      "actor": "default",
+      "detail": null,
+      "seq": 4,
+      "created_at": "2026-11-25T10:04:21.541656Z"
+    }
+  ],
+  "errors": []
+}

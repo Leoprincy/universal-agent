@@ -83,7 +83,7 @@ def env():
     engine = create_engine(test_db)
     with engine.connect() as c:
         assert c.execute(text("select current_database()")).scalar() == "universal_growth_test"
-        assert c.execute(text("select version_num from alembic_version")).scalar() == "b2c3d4e5f6a"
+        assert c.execute(text("select version_num from alembic_version")).scalar() == "430987bf8dbb"
     sf = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     REDIS1 = redis1
     yield sf

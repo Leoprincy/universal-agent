@@ -1,0 +1,18 @@
+INFO:     Started server process [26052]
+INFO:     Waiting for application startup.
+2026-11-26 18:58:16,180 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54365 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/budget HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61346 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61349 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52119 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52122 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns/d0635d54-6e28-4ab1-8e39-3b3e6363b732/export.csv HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52129 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52131 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns/d0635d54-6e28-4ab1-8e39-3b3e6363b732/export.csv HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52136 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns/d0635d54-6e28-4ab1-8e39-3b3e6363b732/recipients HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64536 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/metrics HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64538 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/optimize HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64541 - "GET /api/v1/projects/11ff0b5c-b660-4dd8-9b63-4ef8b125ed4b/growth/metrics HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64543 - "POST /api/v1/projects/11ff0b5c-b660-4dd8-9b63-4ef8b125ed4b/growth/optimize HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64548 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/metrics HTTP/1.1" 404 Not Found

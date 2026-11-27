@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+await p.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' });
+await p.waitForTimeout(4000);
+await p.locator('text=Growth Loops').first().click();
+await p.waitForTimeout(3000);
+const main = await p.locator('main').innerText().catch(async()=>await p.locator('body').innerText());
+console.log(main.slice(0,1200));
+await b.close();

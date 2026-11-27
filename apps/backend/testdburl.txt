@@ -1,0 +1,1 @@
+postgresql+psycopg://uga:change-this-local-password@127.0.0.1:15432/universal_growth_test

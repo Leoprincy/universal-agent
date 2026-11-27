@@ -10,18 +10,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
-import {
-  createIntegrationAction,
-  createIntegrationProvider,
-  decideIntegrationAction,
-  executeIntegrationAction,
-  getIntegrationActionCalls,
-  getIntegrationActionEvents,
-  listIntegrationActions,
-  listIntegrationProviders,
-  setIntegrationCredential,
-  updateIntegrationProvider,
-} from "../lib/api";
+import { createIntegrationAction, createIntegrationProvider, decideIntegrationAction, executeIntegrationAction, getIntegrationActionCalls, getIntegrationActionEvents, listIntegrationActions, listIntegrationProviders, setIntegrationCredential, updateIntegrationProvider } from "../lib/api";
 import type {
   IntegrationAction,
   IntegrationActionEvent,

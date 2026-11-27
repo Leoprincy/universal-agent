@@ -332,14 +332,15 @@ def test_run_with_mock_connector_labels_provenance(sf):
     factory, pid = sf
     run = _mk_run(factory, pid, level=0,
                   objective="Grow weekly active users unique-obj-1")
-    settings = _settings(research_search_provider="mock_search")
+    settings = _settings(research_search_provider="mock_search",
+                         research_search_count=3)
     asyncio.run(run_intelligence(factory, settings, run.id))
     s = factory()
     try:
         conn_items = s.scalars(select(KnowledgeItem).where(
             KnowledgeItem.run_id == run.id,
             KnowledgeItem.title.like("[mock_search]%"))).all()
-        assert len(conn_items) == 3  # research_max_results default 3
+        assert len(conn_items) == 3  # 3 results per query, deduped by ref
         assert all(k.provenance == "mock_simulated" for k in conn_items)
         assert all("connector" in (k.metadata_json or {}) for k in conn_items)
     finally:

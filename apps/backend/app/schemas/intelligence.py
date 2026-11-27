@@ -8,11 +8,26 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class ResearchParameters(BaseModel):
+    """Optional structured scope for a research run.
+
+    All fields optional — the same run shape works for any project. These
+    steer query generation and synthesis; they never bypass validation.
+    """
+
+    target_audience: Optional[str] = Field(default=None, max_length=500)
+    geography: Optional[str] = Field(default=None, max_length=200)
+    market_category: Optional[str] = Field(default=None, max_length=200)
+    competitors: list[str] = Field(default_factory=list, max_length=5)
+    constraints: Optional[str] = Field(default=None, max_length=1000)
+
+
 class IntelligenceRunCreate(BaseModel):
     objective: str = Field(min_length=10, max_length=2000)
     autonomy_level: int = Field(default=1, ge=0, le=4)
     source_urls: list[str] = Field(default_factory=list, max_length=3)
     max_model_calls: Optional[int] = Field(default=None, ge=1, le=50)
+    parameters: Optional[ResearchParameters] = None
 
 
 class IntelligenceRunStepResponse(BaseModel):
@@ -86,6 +101,7 @@ class IntelligenceRunResponse(BaseModel):
     id: str
     project_id: str
     objective: str
+    parameters_json: Optional[dict[str, Any]] = None
     autonomy_level: int
     provider: str
     model: Optional[str] = None

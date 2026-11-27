@@ -538,3 +538,17 @@ h1 { font: 700 28px/1.2 var(--font-display); letter-spacing: -1.2px; color: #f1f
 @media (max-width: 1050px) {
   .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Phase 5/6 sub-modals (goal editor/progress, opportunity linker) and shared
+   modal chrome used by drawer-level dialogs. .modal-overlay must stack above
+   .drawer-backdrop (z 40) and .drawer-panel/.modal-backdrop (z 50). */
+.modal-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(5,7,11,.72); backdrop-filter: blur(4px); }
+.modal-panel { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: #12151e; border: 1px solid #272c3b; border-radius: 12px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,.6); color: #e5e7eb; }
+.modal-card { width: 100%; background: #12151e; border: 1px solid #272c3b; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,.6); color: #e5e7eb; }
+.modal-form { display: flex; flex-direction: column; gap: 4px; }
+.modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 12px; }
+.modal-error { display: flex; align-items: center; gap: 8px; color: #f87171; font-size: 12px; background: rgba(244,63,94,.08); border: 1px solid rgba(244,63,94,.2); padding: 10px 12px; border-radius: 8px; }
+.modal-subtitle { color: #9ca3af; font-size: 12px; margin: 2px 0 0; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.form-hint { font-size: 11px; color: #8990a0; }
+.progress-label { font-size: 10px; font-weight: 700; color: #8990a0; letter-spacing: .6px; text-transform: uppercase; }

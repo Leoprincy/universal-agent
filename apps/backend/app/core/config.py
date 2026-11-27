@@ -49,12 +49,26 @@ class Settings(BaseSettings):
     intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
     intelligence_max_run_seconds: int = Field(default=300, ge=10)
     model_call_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
-    # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia.
-    # Live connectors are opt-in; default is fully offline.
+    # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia |
+    # brave. Live connectors are opt-in; default is fully offline.
     research_search_provider: Literal[
-        "none", "mock_search", "duckduckgo_lite", "hn_algolia"
+        "none", "mock_search", "duckduckgo_lite", "hn_algolia", "brave"
     ] = "none"
     research_max_results: int = Field(default=3, ge=1, le=10)
+    # Multi-query research mission controls.
+    research_max_queries: int = Field(default=4, ge=1, le=8)
+    research_search_count: int = Field(default=5, ge=1, le=20)
+    research_max_pages: int = Field(default=4, ge=0, le=10)
+    research_max_evidence_records: int = Field(default=8, ge=0, le=25)
+    # Brave Search API (https://brave.com/search/api/) — the only connector
+    # that requires a credential. Read from env; never logged or exposed.
+    brave_search_api_key: SecretStr | None = None
+    brave_search_api_url: str = (
+        "https://api.search.brave.com/res/v1/web/search"
+    )
+    # Prospect discovery provider chain (comma-separated connector names).
+    # Empty = profile-aware auto selection (brave->nominatim->hn_algolia).
+    prospecting_search_providers: str = ""
     # Knowledge freshness: external observations and model output expire
     # after this many days; user-provided facts do not auto-expire.
     knowledge_ttl_days: int = Field(default=30, ge=1, le=3650)

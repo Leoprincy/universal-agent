@@ -48,6 +48,18 @@ def backoff_seconds(attempt: int, base: int = BASE_BACKOFF_SECONDS,
     return min(cap, base * (2 ** max(0, attempt - 1)))
 
 
+def _sync_linked_run(session: Session, job: Job) -> None:
+    """Propagate a terminal job outcome to a linked intelligence run.
+
+    Lazy import keeps the generic engine free of intelligence imports;
+    the intelligence service no-ops for every other job type. Runs inside
+    the caller's transaction so job + run states commit atomically.
+    """
+    from app.intelligence.service import sync_run_for_terminal_job
+
+    sync_run_for_terminal_job(session, job)
+
+
 class WorkerEngine:
     def __init__(
         self,
@@ -180,6 +192,7 @@ class WorkerEngine:
                 self._event(session, job, "cancelled", "running", "cancelled",
                             self.worker_id, "cooperative cancellation")
                 job.updated_at = now
+                _sync_linked_run(session, job)
                 session.commit()
                 return
             if retry_at is not None:
@@ -207,6 +220,7 @@ class WorkerEngine:
                 job.locked_until = None
                 self._event(session, job, "failed", "running", "failed",
                             self.worker_id, error)
+                _sync_linked_run(session, job)
             job.updated_at = now
             session.commit()
         except Exception:
@@ -260,6 +274,7 @@ class WorkerEngine:
             job.updated_at = now
             self._event(session, job, "cancelled", "running", "cancelled",
                         self.worker_id, "cooperative cancellation")
+            _sync_linked_run(session, job)
             session.commit()
         except Exception:
             session.rollback()
@@ -392,6 +407,7 @@ class WorkerEngine:
                     job.last_error = ((job.last_error or "") + " | lease expired")[:4000]
                     self._event(session, job, "failed", "running", "failed",
                                 "recovery", "worker lease expired; attempts exhausted")
+                    _sync_linked_run(session, job)
                 else:
                     job.status = "pending"
                     job.scheduled_at = now

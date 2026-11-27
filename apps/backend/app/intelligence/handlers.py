@@ -25,6 +25,15 @@ class IntelligenceRunPayload(BaseModel):
 
 async def intelligence_run_handler(payload: dict[str, Any], ctx: JobContext) -> dict:
     data = IntelligenceRunPayload.model_validate(payload)
+    from app.intelligence.loop import growth_disabled
+    dis = growth_disabled(ctx.session, ctx.project_id)
+    if dis:
+        from app.workers.handlers import PermanentJobError
+        raise PermanentJobError(f"growth_disabled:{dis}")
+    aid = payload.get("audit_id")
+    if aid:
+        from app.intelligence.loop import arm_measurement
+        arm_measurement(ctx.session, aid)
     # The orchestrator manages many short-lived sessions; bind a factory to
     # the same database engine the worker's claim session uses.
     bind = ctx.session.get_bind()
@@ -44,4 +53,36 @@ register_handler(
     "intelligence.run",
     intelligence_run_handler,
     payload_model=IntelligenceRunPayload,
+)
+
+
+class OpportunityDiscoveryPayload(BaseModel):
+    run_id: str = Field(min_length=1, max_length=36)
+
+
+async def opportunity_discovery_handler(
+    payload: dict[str, Any], ctx: JobContext
+) -> dict:
+    """Stage 13.1: market & opportunity discovery run."""
+    data = OpportunityDiscoveryPayload.model_validate(payload)
+    from app.intelligence.loop import growth_disabled
+    dis = growth_disabled(ctx.session, ctx.project_id)
+    if dis:
+        raise PermanentJobError(f"growth_disabled:{dis}")
+    from app.intelligence.opp_discovery import (
+        DiscoveryRunNotFound, run_opportunity_discovery)
+    bind = ctx.session.get_bind()
+    sf = sessionmaker(bind=bind)
+    try:
+        result = await run_opportunity_discovery(
+            sf, get_settings(), data.run_id)
+    except DiscoveryRunNotFound as exc:
+        raise PermanentJobError(str(exc)) from exc
+    return {"run_id": data.run_id, "result": result}
+
+
+register_handler(
+    "opportunity_discovery.run",
+    opportunity_discovery_handler,
+    payload_model=OpportunityDiscoveryPayload,
 )

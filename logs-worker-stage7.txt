@@ -1,0 +1,12 @@
+2026-11-26 12:52:52,103 INFO app.workers.engine Worker worker-f3fb13a5 starting (concurrency=2)
+2026-11-26 12:53:53,773 INFO httpx HTTP Request: GET https://34.160.168.181/api/v1/search?query=Find%20the%20best%20go-to-market%20opportunities%20for%20Frenvi%20to%20acquire%20employer%20customers%20in%20the%20part-time%20staffing%20market.&hitsPerPage=5&tags=story "HTTP/1.1 200 OK"
+2026-11-26 12:53:54,847 INFO httpx HTTP Request: GET https://34.160.168.181/api/v1/search?query=part%20time%20staffing&hitsPerPage=5&tags=story "HTTP/1.1 200 OK"
+2026-11-26 12:53:55,883 INFO httpx HTTP Request: GET https://34.160.168.181/api/v1/search?query=staffing%20hourly%20hiring&hitsPerPage=5&tags=story "HTTP/1.1 200 OK"
+2026-11-26 12:53:57,264 INFO httpx HTTP Request: GET https://34.160.168.181/api/v1/search?query=part%20time%20united%20states&hitsPerPage=5&tags=story "HTTP/1.1 200 OK"
+2026-11-26 12:53:58,843 INFO httpx HTTP Request: GET https://[2606:7100:1:67::26]/item?id=335096 "HTTP/1.1 200 OK"
+2026-11-26 12:54:01,563 INFO httpx HTTP Request: GET https://[2606:7100:1:67::26]/item?id=17726090 "HTTP/1.1 200 OK"
+2026-11-26 12:54:04,924 INFO httpx HTTP Request: GET https://[2606:7100:1:67::26]/item?id=26336102 "HTTP/1.1 200 OK"
+2026-11-26 12:54:06,114 INFO httpx HTTP Request: GET https://[2606:7100:1:67::26]/item?id=8506008 "HTTP/1.1 200 OK"
+2026-11-26 12:58:13,688 INFO httpx HTTP Request: POST http://localhost:11434/v1/chat/completions "HTTP/1.1 200 OK"
+2026-11-26 13:04:45,763 INFO httpx HTTP Request: POST http://localhost:11434/v1/chat/completions "HTTP/1.1 200 OK"
+2026-11-26 13:09:24,638 INFO httpx HTTP Request: POST http://localhost:11434/v1/chat/completions "HTTP/1.1 200 OK"

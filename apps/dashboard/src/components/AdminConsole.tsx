@@ -9,29 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  createGoal,
-  createOpportunity,
-  createProject,
-  createResearchRecord,
-  createStrategy,
-  deleteGoal,
-  deleteOpportunity,
-  deleteProject,
-  deleteResearchRecord,
-  deleteStrategy,
-  listGoals,
-  listOpportunities,
-  listResearchRecords,
-  listStrategies,
-  transitionOpportunity,
-  transitionStrategy,
-  updateGoal,
-  updateOpportunity,
-  updateProject,
-  updateResearchRecord,
-  updateStrategy,
-} from "../lib/api";
+import { createGoal, createOpportunity, createProject, createResearchRecord, createStrategy, deleteGoal, deleteOpportunity, deleteProject, deleteResearchRecord, deleteStrategy, listGoals, listOpportunities, listResearchRecords, listStrategies, transitionOpportunity, transitionStrategy, updateGoal, updateOpportunity, updateProject, updateResearchRecord, updateStrategy } from "../lib/api";
 import type {
   GrowthStrategy,
   Opportunity,

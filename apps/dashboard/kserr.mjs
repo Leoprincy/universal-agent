@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+const errs=[];
+p.on('pageerror', e=>errs.push(String(e).slice(0,200)));
+p.on('console', m=>{if(m.type()==='error')errs.push('C:'+m.text().slice(0,200))});
+await p.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' });
+await p.waitForTimeout(5000);
+console.log('errs:', errs.slice(0,6));
+console.log('html:', (await p.content()).length);
+await b.close();

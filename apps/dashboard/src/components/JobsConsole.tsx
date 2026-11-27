@@ -11,17 +11,7 @@ import {
   Server,
   XCircle,
 } from "lucide-react";
-import {
-  cancelJob,
-  createJobSchedule,
-  enqueueJob,
-  getJobEvents,
-  getJobStats,
-  getOpsOverview,
-  listJobSchedules,
-  listJobs,
-  setJobScheduleEnabled,
-} from "../lib/api";
+import { cancelJob, createJobSchedule, enqueueJob, getJobEvents, getJobStats, getOpsOverview, listJobSchedules, listJobs, setJobScheduleEnabled } from "../lib/api";
 import type {
   Job,
   JobEvent,

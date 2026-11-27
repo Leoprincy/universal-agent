@@ -740,10 +740,19 @@ export interface OpsOverview {
 
 // ── Stage 6: Intelligence ─────────────────────────────────────────────────
 
+export interface ResearchParameters {
+  target_audience?: string;
+  geography?: string;
+  market_category?: string;
+  competitors?: string[];
+  constraints?: string;
+}
+
 export interface IntelligenceRun {
   id: string;
   project_id: string;
   objective: string;
+  parameters_json?: ResearchParameters | null;
   autonomy_level: number;
   provider: string;
   model: string | null;
@@ -791,6 +800,18 @@ export interface IntelligenceRunDetail {
   knowledge: KnowledgeItem[];
   opportunities: Record<string, unknown>[];
   strategies: Record<string, unknown>[];
+  usage?: UsageRecord[];
+}
+
+export interface ResearchCapabilities {
+  project_id: string;
+  search_provider: string;
+  search_configured: boolean;
+  search_requires_api_key: boolean;
+  model_provider: string;
+  model_configured: boolean;
+  model_simulated: boolean;
+  max_autonomy_level: number;
 }
 
 export interface IntelligenceRunListResponse {
@@ -839,4 +860,69 @@ export interface UsageSummaryResponse {
   estimated_cost: number | null;
   cost_source: string;
   by_provider: Record<string, unknown>;
+}
+
+export interface TargetProfile {
+  id: string; project_id: string; name: string;
+  description?: string | null; target_type: string;
+  industries: string[]; target_audience?: string | null;
+  org_sizes: string[]; geography?: string | null;
+  locations: string[]; products_services?: string | null;
+  business_needs?: string | null;
+  desired_characteristics: string[];
+  excluded_industries: string[]; excluded_types: string[];
+  qualification_criteria: Record<string, unknown>;
+  keywords: string[]; search_constraints?: string | null;
+  min_qualification_score: number; is_active: boolean;
+  created_at: string; updated_at: string;
+}
+export interface TargetProfileListResponse { items: TargetProfile[]; total: number }
+export interface TargetProfileInput {
+  name: string; description?: string; target_type?: string;
+  industries?: string[]; target_audience?: string; org_sizes?: string[];
+  geography?: string; locations?: string[]; products_services?: string;
+  business_needs?: string; desired_characteristics?: string[];
+  excluded_industries?: string[]; excluded_types?: string[];
+  qualification_criteria?: Record<string, unknown>; keywords?: string[];
+  search_constraints?: string; min_qualification_score?: number;
+  is_active?: boolean;
+}
+export interface ProspectEvidence {
+  id: string; prospect_id: string; project_id: string;
+  source_url?: string | null; source_title?: string | null;
+  source_provider?: string | null; evidence_type: string;
+  evidence_text?: string | null; evidence_timestamp?: string | null;
+  fetched_at?: string | null; verification_status: string;
+  metadata?: Record<string, unknown> | null; created_at: string;
+}
+export interface Prospect {
+  id: string; project_id: string; target_profile_id?: string | null;
+  name: string; normalized_name?: string | null;
+  prospect_type: string; website?: string | null;
+  normalized_domain?: string | null; description?: string | null;
+  industry?: string | null; geography?: string | null;
+  location?: string | null; qualification_score?: number | null;
+  qualification_status: string; verification_status: string;
+  discovery_source?: string | null;
+  first_discovered_at?: string | null;
+  last_discovered_at?: string | null;
+  last_verified_at?: string | null;
+  review_notes?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at: string; updated_at: string;
+  evidence?: ProspectEvidence[];
+}
+export interface ProspectListResponse {
+  items: Prospect[]; total: number; limit: number; offset: number;
+}
+export interface DiscoveryRun {
+  id: string; project_id: string; target_profile_id?: string | null;
+  job_id?: string | null; status: string;
+  parameters_json?: Record<string, unknown> | null;
+  stats_json?: Record<string, unknown> | null; error?: string | null;
+  created_by: string; created_at: string;
+  started_at?: string | null; finished_at?: string | null;
+}
+export interface DiscoveryRunListResponse {
+  items: DiscoveryRun[]; total: number; limit: number; offset: number;
 }

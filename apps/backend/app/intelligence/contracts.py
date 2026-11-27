@@ -38,6 +38,11 @@ class OpportunityDraft(BaseModel):
     ] = "acquisition"
     estimated_impact: Literal["low", "medium", "high", "critical"] = "medium"
     estimated_effort: Literal["low", "medium", "high"] = "medium"
+    # Optional finer-grained estimates used by the deterministic scorer.
+    # Absent values fall back to neutral/effort-derived defaults — they are
+    # hypotheses, never facts.
+    estimated_cost: Optional[Literal["low", "medium", "high"]] = None
+    time_to_validate: Optional[Literal["days", "weeks", "months"]] = None
     confidence_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     validation_method: Optional[str] = Field(default=None, max_length=2000)
     evidence_refs: list[str] = Field(default_factory=list, max_length=20)
