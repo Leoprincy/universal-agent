@@ -662,4 +662,9 @@ def ingest_event(token: str, payload: dict,
              payload=payload)
     session.add(ev)
     session.commit()
-    return {"status": "recorded", "id": ev.id}
+
+    # Process event for suppressions and recipient state updates
+    from app.services.campaigns import process_campaign_event
+    process_result = process_campaign_event(session, proj.id, payload)
+
+    return {"status": "recorded", "id": ev.id, "processing": process_result}

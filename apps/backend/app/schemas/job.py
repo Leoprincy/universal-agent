@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -116,3 +116,7 @@ class JobStatsResponse(BaseModel):
     failed: int
     cancelled: int
     with_retries: int
+    # Execution metrics (derived, not stored)
+    avg_duration_ms: Optional[float] = None
+    total_errors: int = 0
+    timeout_count: int = 0

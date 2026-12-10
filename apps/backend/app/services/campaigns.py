@@ -364,6 +364,97 @@ def remove_suppression(session, project_id, sid):
     return False
 
 
+# ── Event-driven suppressions ─────────────────────────────────────────────
+
+_NEGATIVE_EVENT_TYPES = {
+    "bounce", "bounced", "complaint", "spam_complaint",
+    "unsubscribe", "opt_out", "negative_response",
+}
+
+
+def process_campaign_event(session, project_id: str, event_data: dict) -> dict:
+    """Process a campaign event and update suppressions/recipient state.
+
+    Negative events (bounce, complaint, unsubscribe) automatically add
+    suppressions to prevent further outreach.
+    """
+    event_type = (event_data.get("event_type") or "").lower()
+    recipient_id = event_data.get("recipient_id")
+    campaign_id = event_data.get("campaign_id")
+    address = event_data.get("address") or event_data.get("email")
+
+    result = {"processed": False, "suppression_added": False,
+              "recipient_updated": False}
+
+    # Update recipient state if we have a recipient_id
+    if recipient_id and campaign_id:
+        recipient = session.execute(select(CampaignRecipient).where(
+            CampaignRecipient.id == recipient_id,
+            CampaignRecipient.campaign_id == campaign_id,
+            CampaignRecipient.project_id == project_id)).scalar_one_or_none()
+        if recipient:
+            # Map event types to recipient states
+            state_map = {
+                "delivered": "delivered",
+                "bounce": "bounced", "bounced": "bounced",
+                "complaint": "bounced", "spam_complaint": "bounced",
+                "failed": "failed",
+                "sent": "sent",
+            }
+            new_state = state_map.get(event_type)
+            if new_state and recipient.state != new_state:
+                recipient.state = new_state
+                result["recipient_updated"] = True
+
+    # Add suppression for negative events
+    if event_type in _NEGATIVE_EVENT_TYPES:
+        # Try to get address from recipient if not provided
+        if not address and recipient_id and campaign_id:
+            recipient = session.execute(select(CampaignRecipient).where(
+                CampaignRecipient.id == recipient_id,
+                CampaignRecipient.campaign_id == campaign_id,
+                CampaignRecipient.project_id == project_id)).scalar_one_or_none()
+            if recipient:
+                address = recipient.channel_address
+
+        if address:
+            # Determine channel from campaign or default to email
+            channel = "email"
+            if campaign_id:
+                campaign = session.execute(select(Campaign).where(
+                    Campaign.id == campaign_id,
+                    Campaign.project_id == project_id)).scalar_one_or_none()
+                if campaign:
+                    channel = campaign.channel
+
+            add_suppression(session, project_id, {
+                "channel": channel,
+                "address": address,
+                "reason": event_type,
+                "source": "provider_event",
+            })
+            result["suppression_added"] = True
+            result["processed"] = True
+
+    # Also mark unsubscribed on contact if we have contact_id
+    contact_id = event_data.get("contact_id")
+    if contact_id and event_type in ("unsubscribe", "opt_out"):
+        contact = session.execute(select(CrmContact).where(
+            CrmContact.id == contact_id,
+            CrmContact.project_id == project_id)).scalar_one_or_none()
+        if contact:
+            contact.metadata_json = dict(contact.metadata_json or {})
+            contact.metadata_json["unsubscribed_at"] = (
+                datetime.now(timezone.utc).isoformat())
+            result["contact_updated"] = True
+            result["processed"] = True
+
+    if result["recipient_updated"] or result["suppression_added"] or result.get("contact_updated"):
+        session.commit()
+
+    return result
+
+
 # ── Execution ─────────────────────────────────────────────────────────────
 
 def execute_campaign(session, project_id, cid, actor="api"):

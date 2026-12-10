@@ -397,8 +397,10 @@ class JobService:
         ).all()
 
 
-    def job_stats(self, project_id: str) -> dict[str, int]:
-        """Per-project job counts by status plus retry activity."""
+    def job_stats(self, project_id: str) -> dict[str, Any]:
+        """Per-project job counts by status plus retry and execution metrics."""
+        from app.services.execution_metrics import compute_metrics_summary
+
         rows = self._session.execute(
             select(Job.status, func.count())
             .where(Job.project_id == project_id)
@@ -414,6 +416,12 @@ class JobService:
             )
         ) or 0
         counts["with_retries"] = retries
+
+        # Add execution metrics
+        metrics = compute_metrics_summary(self._session, project_id)
+        counts["avg_duration_ms"] = metrics.get("avg_duration_ms")
+        counts["total_errors"] = metrics.get("total_errors", 0)
+        counts["timeout_count"] = metrics.get("timeout_count", 0)
         return counts
 
 class JobScheduleService:
