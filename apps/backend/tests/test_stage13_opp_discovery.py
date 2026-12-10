@@ -50,8 +50,11 @@ def _sf(session):
 
 
 def _settings():
-    from app.core.config import get_settings
-    return get_settings()
+    # Tests must never hit a real provider — pin the deterministic mock
+    # regardless of the developer's .env (local-first default is ollama).
+    from app.core.config import Settings
+    return Settings(_env_file=None, environment="test", api_key="k",
+                    model_provider="mock")
 
 
 def test_run_lifecycle_and_idempotency(session, project):

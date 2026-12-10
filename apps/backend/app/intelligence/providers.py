@@ -132,6 +132,238 @@ _MOCK_PAYLOADS: dict[str, dict[str, Any]] = {
             },
         ]
     },
+    "indirect_opportunity_discovery": {
+        "opportunities": [
+            {
+                "title": "Mock indirect: shift-scheduling SaaS for venues "
+                         "adjacent to hourly job platforms",
+                "problem_statement": "Venue operators struggle to staff "
+                                     "last-minute shifts.",
+                "hypothesis": "Hourly-work demand data can power a "
+                              "scheduling tool sold to adjacent venues.",
+                "proposed_mechanism": "Repurpose demand signals into a "
+                                      "B2B scheduling product.",
+                "target_audience": "Independent cafes and event venues",
+                "category": "revenue",
+                "relationship_type": "adjacent_market",
+                "connection": "Connects the hourly-job-seeker market "
+                              "(evidence of demand clustering) with the "
+                              "venue-operator staffing market — the same "
+                              "demand signal serves both sides.",
+                "estimated_impact": "medium",
+                "estimated_effort": "high",
+                "estimated_cost": "high",
+                "time_to_validate": "months",
+                "confidence_score": 0.4,
+                "validation_method": "Interview 5 venue operators about "
+                                     "scheduling pain before building.",
+                "evidence_refs": ["mock-provider"],
+                "assumptions": ["venue operators will pay for scheduling"],
+                "risks": ["crowded scheduling market", "long sales cycle"],
+                "unsupported_assumptions": [
+                    "assumes demand data is differentiating"],
+                "suggested_next_action": "Run 5 operator interviews.",
+            },
+            {
+                "title": "Mock indirect: campus career offices as "
+                         "alternative distribution channel",
+                "problem_statement": "App install growth is concentrated "
+                                     "in paid channels.",
+                "hypothesis": "Career offices can distribute the app to "
+                              "an alternative student segment at low cost.",
+                "proposed_mechanism": "Partner with campus career services "
+                                      "for co-promotion.",
+                "target_audience": "University career-services offices",
+                "category": "acquisition",
+                "relationship_type": "distribution_channel",
+                "connection": "Connects the student job-seeker segment "
+                              "with the institutional career-office channel "
+                              "— an overlooked distributor already trusted "
+                              "by the target audience.",
+                "estimated_impact": "medium",
+                "estimated_effort": "low",
+                "estimated_cost": "low",
+                "time_to_validate": "weeks",
+                "confidence_score": 0.5,
+                "validation_method": "Pitch 3 career offices; measure "
+                                     "referral installs.",
+                "evidence_refs": ["mock-provider"],
+                "assumptions": ["career offices will co-promote"],
+                "risks": ["slow institutional sales"],
+                "unsupported_assumptions": [
+                    "assumes offices have student reach"],
+                "suggested_next_action": "Draft partnership one-pager.",
+            },
+        ]
+    },
+    "constraint_discovery": {
+        "constraints": [
+            {
+                "title": "Mock: platform listing policies may restrict "
+                         "certain job categories",
+                "description": "Simulated constraint: app-store and "
+                               "job-board policies can limit which "
+                               "listings are permitted in some regions.",
+                "constraint_type": "platform_policy",
+                "jurisdiction": "varies by platform",
+                "source_name": "mock-provider (simulated)",
+                "source_url": None,
+                "severity": "medium",
+                "confidence": 0.4,
+                "validity": "unclear",
+                "exemption_type": "unverified_interpretation",
+                "exemption_details": "Some platforms allow licensed "
+                                     "agencies to post restricted "
+                                     "categories — UNVERIFIED, needs "
+                                     "official policy review.",
+                "requires_professional_review": True,
+                "related_opportunity": "",
+                "evidence_refs": ["mock-provider"],
+                "risks": ["policy changes without notice"],
+            },
+            {
+                "title": "Mock: employment-agency licensing may apply "
+                         "to paid placement models",
+                "description": "Simulated constraint: charging fees for "
+                               "job placement can trigger licensing "
+                               "requirements in some jurisdictions.",
+                "constraint_type": "licensing",
+                "jurisdiction": "varies by jurisdiction",
+                "source_name": "mock-provider (simulated)",
+                "source_url": None,
+                "severity": "high",
+                "confidence": 0.35,
+                "validity": "unclear",
+                "exemption_type": "none",
+                "exemption_details": "",
+                "requires_professional_review": True,
+                "related_opportunity": "",
+                "evidence_refs": ["mock-provider"],
+                "risks": ["operating without required license"],
+            },
+        ]
+    },
+    "pathway_analysis": {
+        "options": [
+            {
+                "title": "Mock path: organic campus ambassador "
+                         "distribution",
+                "description": "Simulated pathway: recruit student "
+                               "ambassadors to distribute via campus "
+                               "networks instead of paid channels.",
+                "pathway_type": "distribution",
+                "estimated_cost": "low",
+                "complexity": "medium",
+                "time_to_value": "weeks",
+                "scalability": "medium",
+                "risk": "medium",
+                "potential_value": "medium",
+                "prerequisites": ["ambassador program", "referral tracking"],
+                "missing_information": ["real ambassador conversion rate"],
+                "advantages": ["low cash cost", "trusted peer channel"],
+                "disadvantages": ["slow to scale", "management overhead"],
+                "dependencies": ["student recruitment", "referral links"],
+                "is_recommended": True,
+                "recommendation_reasoning": "Lowest cost option that "
+                                           "reuses the existing student "
+                                           "segment; validate conversion "
+                                           "before scaling.",
+                "confidence": 0.45,
+                "related_opportunity": "",
+                "evidence_refs": ["mock-provider"],
+            },
+            {
+                "title": "Mock path: employer self-serve posting "
+                         "marketplace",
+                "description": "Simulated pathway: let employers post "
+                               "directly, reducing reliance on outbound "
+                               "sales.",
+                "pathway_type": "business_model",
+                "estimated_cost": "unknown",
+                "complexity": "high",
+                "time_to_value": "months",
+                "scalability": "high",
+                "risk": "high",
+                "potential_value": "high",
+                "prerequisites": ["employer onboarding", "listing quality "
+                                  "controls"],
+                "missing_information": ["employer willingness to pay",
+                                        "support cost per employer"],
+                "advantages": ["scales without headcount", "network "
+                               "effects"],
+                "disadvantages": ["cold-start problem", "quality risk"],
+                "dependencies": ["payment flow", "moderation"],
+                "is_recommended": False,
+                "recommendation_reasoning": "",
+                "confidence": 0.35,
+                "related_opportunity": "",
+                "evidence_refs": ["mock-provider"],
+            },
+        ]
+    },
+    "opportunity_validation": {
+        "demand_assessment": "Simulated assessment: linked evidence does "
+                             "not directly measure customer demand for "
+                             "this opportunity.",
+        "pain_assessment": "Simulated assessment: customer pain is "
+                           "inferred from problem statement, not "
+                           "measured.",
+        "market_relevance": "Simulated assessment: market relevance "
+                            "cannot be confirmed without additional "
+                            "market data.",
+        "assumption_verdicts": [],
+        "contradictions_found": [],
+        "suggested_outcome": "needs_review",
+        "reasoning": "Simulated validation: evidence sufficiency is "
+                     "computed deterministically; this qualitative "
+                     "assessment is a placeholder.",
+        "confidence": 0.3,
+    },
+    "feasibility_risk_assessment": {
+        "dimensions": {
+            "technical": "unknown", "operational": "unknown",
+            "commercial": "unknown", "financial": "unknown",
+            "legal": "unknown", "strategic": "unknown",
+        },
+        "risks": [
+            {
+                "title": "Simulated risk: unvalidated customer demand",
+                "category": "commercial",
+                "likelihood": "medium", "impact": "high",
+                "mitigation": "Run Stage 13.5 validation and small "
+                               "pilot before scaling.",
+            },
+        ],
+        "scenarios": {
+            "conservative": {
+                "description": "Simulated: adoption stays below "
+                               "pilot targets; costs exceed plan.",
+                "key_assumptions": ["low organic reach"],
+                "evidence_basis": ["no measured baseline"],
+            },
+            "base": {
+                "description": "Simulated: pilot meets minimum "
+                               "engagement thresholds.",
+                "key_assumptions": ["moderate conversion"],
+                "evidence_basis": ["assumption — unmeasured"],
+            },
+            "optimistic": {
+                "description": "Simulated: strong word-of-mouth "
+                               "drives faster adoption.",
+                "key_assumptions": ["high referral rate"],
+                "evidence_basis": ["assumption — unmeasured"],
+            },
+        },
+        "required_resources": ["Simulated: pilot budget TBD"],
+        "dependencies": ["Simulated: depends on validation outcome"],
+        "implementation_difficulties": ["Simulated: unknown build effort"],
+        "conditions": ["Simulated: requires validated demand evidence"],
+        "suggested_outcome": "insufficient_information",
+        "reasoning": "Simulated feasibility assessment: dimensions "
+                     "and scenarios are placeholders; the outcome is "
+                     "computed deterministically from evidence.",
+        "confidence": 0.2,
+    },
     "strategy_draft": {
         "name": "Mock: Campus-first hourly growth",
         "description": "Simulated strategy draft generated by the mock provider.",
@@ -276,6 +508,22 @@ class OpenAICompatibleProvider(_OpenAIStyleProvider):
                  timeout: float = DEFAULT_CALL_TIMEOUT) -> None:
         super().__init__("openai_compatible", base_url, model, api_key,
                          timeout=timeout)
+
+
+def model_health_note(stats: dict[str, Any]) -> str | None:
+    """Clear error text when a real provider was configured but every
+    model call failed.
+
+    Engines degrade to deterministic results per-call (by design), but a
+    run where the AI layer failed completely must not look like AI
+    execution succeeded — callers should mark the run
+    ``partially_completed`` with this message.
+    """
+    errors = stats.get("model_errors", 0)
+    if errors and stats.get("model_calls", 0) == 0:
+        return (f"model provider unavailable: all {errors} call(s) "
+                "failed; results are deterministic-only")
+    return None
 
 
 def get_provider(settings: Settings, task: str | None = None) -> ModelProvider:

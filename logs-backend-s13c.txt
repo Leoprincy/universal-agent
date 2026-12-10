@@ -1,0 +1,1009 @@
+INFO:     Started server process [38804]
+INFO:     Waiting for application startup.
+2026-11-28 00:17:07,344 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54564 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52311 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52311 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52309 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52311 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52309 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52311 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52309 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52316 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52313 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61091 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61089 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61091 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61093 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61091 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61093 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61089 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61091 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61095 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51040 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51038 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops/f77678b9-c6c7-4fc3-bd15-680af81b7b4e/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops/f77678b9-c6c7-4fc3-bd15-680af81b7b4e/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56096 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64337 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64335 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56758 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56756 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56758 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56760 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56758 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56760 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56758 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56756 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56762 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50468 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50468 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50466 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50468 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50466 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50468 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50466 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50470 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50472 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/discovery-runs?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?sort=score HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?sort=score HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/discovery-runs?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings/validated HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings/validated HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/schedules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/schedules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/ops/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/ops/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60168 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60170 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65024 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65024 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65024 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60172 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55384 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50790 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50792 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60166 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55315 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55100 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53767 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53767 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53765 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53767 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53765 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53767 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53765 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53769 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53771 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61104 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61104 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61104 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61110 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61108 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61110 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/opportunities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61108 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61104 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/opportunities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64386 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61110 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61108 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings/validated HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings/validated HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/schedules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/schedules HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/ops/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/ops/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/integrations/providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/integrations/actions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/integrations/providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/integrations/actions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence?limit=25 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence?limit=25 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence/usage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/intelligence/usage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?sort=score HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/discovery-runs?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?sort=score HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/discovery-runs?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/opportunities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64740 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/opportunities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops/f77678b9-c6c7-4fc3-bd15-680af81b7b4e/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops/f77678b9-c6c7-4fc3-bd15-680af81b7b4e/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64742 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64744 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64746 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62945 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60935 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/research?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60938 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60940 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/target-profiles HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49807 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospects?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49810 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49812 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61623 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61626 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61628 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51019 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/profiles HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51022 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospects?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51024 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/discovery-runs?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:65531 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunity-discovery-runs?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65534 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/organizations?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49153 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/contacts?limit=3 HTTP/1.1" 200 OK
+2026-11-28 00:26:34,403 ERROR app.main [-] Unhandled request error at /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:55815 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:55818 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55820 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/action-approvals HTTP/1.1" 200 OK
+2026-11-28 00:26:41,345 ERROR app.main [-] Unhandled request error at /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:52806 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:61555 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61558 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/prospects?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61560 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/discovery-runs?limit=3 HTTP/1.1" 200 OK
+2026-11-28 00:27:16,308 ERROR app.main [-] Unhandled request error at /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:57435 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+2026-11-28 00:27:21,927 ERROR app.main [-] Unhandled request error at /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>
+INFO:     127.0.0.1:54996 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\app\api\middleware.py", line 22, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2811, in app
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1850, in _handle_selected
+    await route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1839, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2894, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1865, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1328, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 767, in app
+    content = await serialize_response(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\routing.py", line 349, in serialize_response
+    return serializer(
+           ^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\fastapi\_compat\v2.py", line 231, in serialize_json
+    return self._type_adapter.dump_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\skyweb projects\personal\agents\apps\backend\.venv\Lib\site-packages\pydantic\type_adapter.py", line 651, in dump_json
+    return self.serializer.to_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.PydanticSerializationError: Unable to serialize unknown type: <class 'app.database.models.CrmFollowup'>

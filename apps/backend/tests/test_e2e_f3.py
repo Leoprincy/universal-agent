@@ -38,6 +38,16 @@ pytestmark = pytest.mark.skipif(
 )
 
 STATE = {"flaky": 0, "always": 0, "noop": 0}
+
+
+def _alembic_heads() -> set[str]:
+    """Current migration heads from the script directory — the test DB
+    must be migrated to head, whatever revision that currently is."""
+    from alembic.script import ScriptDirectory
+    here = os.path.dirname(__file__)
+    script_dir = os.path.join(here, "..", "app", "database",
+                              "migrations")
+    return set(ScriptDirectory(script_dir).get_heads())
 REDIS1 = None
 
 
@@ -83,7 +93,8 @@ def env():
     engine = create_engine(test_db)
     with engine.connect() as c:
         assert c.execute(text("select current_database()")).scalar() == "universal_growth_test"
-        assert c.execute(text("select version_num from alembic_version")).scalar() == "430987bf8dbb"
+        rev = c.execute(text("select version_num from alembic_version")).scalar()
+        assert rev in _alembic_heads(), f"test DB not at head: {rev}"
     sf = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     REDIS1 = redis1
     yield sf
@@ -210,6 +221,45 @@ async def _brpop_noise_then_stop(sf, jid, seconds=0.8):
     await client.aclose()
 
 
+async def _purge_stray_dispatches(sf):
+    """Isolate from leftover dispatch state in the shared test DB.
+
+    Earlier tests in the suite (e.g. Stage-14 API tests using an
+    unavailable queue) leave pending outbox rows, non-terminal jobs and
+    enabled schedules behind; scheduler_tick promotes, re-dispatches and
+    materializes them, which breaks the exact publish_pending counts
+    asserted here. Purge all stray state before each test.
+    """
+    s = sf()
+    try:
+        s.query(JobOutboxEvent).filter(
+            JobOutboxEvent.status == "pending"
+        ).delete(synchronize_session=False)
+        s.query(Job).filter(
+            Job.status.in_(["pending", "queued", "running"])
+        ).update(
+            {
+                Job.status: "failed",
+                Job.last_error: "purged: stray job from earlier test",
+                Job.locked_by: None,
+                Job.locked_until: None,
+            },
+            synchronize_session=False,
+        )
+        s.query(JobSchedule).filter(
+            JobSchedule.enabled.is_(True)
+        ).update({JobSchedule.enabled: False},
+                 synchronize_session=False)
+        s.commit()
+    finally:
+        s.close()
+    client = Redis.from_url(REDIS1, decode_responses=True)
+    try:
+        await client.delete("uga:job-queue", "uga:workers")
+    finally:
+        await client.aclose()
+
+
 # ── F3.1 retryable failure → backoff → success ─────────────────────────────
 
 def test_f3_1_retryable_failure_then_success(env):
@@ -217,6 +267,7 @@ def test_f3_1_retryable_failure_then_success(env):
 
 
 async def _f3_1(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.flaky", _flaky)
     STATE["flaky"] = 0
     pid, jid = _mk(sf, "F3-1", "f3.flaky", max_attempts=3)
@@ -249,6 +300,7 @@ def test_f3_2_permanent_failure(env):
 
 
 async def _f3_2(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.perm", _perm)
     pid, jid = _mk(sf, "F3-2", "f3.perm", max_attempts=5)
     try:
@@ -269,6 +321,7 @@ def test_f3_3_max_attempts_exhaustion(env):
 
 
 async def _f3_3(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.always", _always_fail)
     STATE["always"] = 0
     pid, jid = _mk(sf, "F3-3", "f3.always", max_attempts=2)
@@ -296,6 +349,7 @@ def test_f3_4_abandoned_lease_recovery(env):
 
 
 async def _f3_4(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.noop", _noop)
     STATE["noop"] = 0
     pid, jid = _mk(sf, "F3-4", "f3.noop", max_attempts=3)
@@ -333,6 +387,7 @@ def test_f3_5_outbox_recovery(env):
 
 
 async def _f3_5(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.noop", _noop)
     STATE["noop"] = 0
     pid, jid = _mk(sf, "F3-5", "f3.noop")
@@ -375,6 +430,7 @@ def test_f3_6_scheduler_recovery_and_dedup(env):
 
 
 async def _f3_6(sf):
+    await _purge_stray_dispatches(sf)
     register_handler("f3.sched", _sched)
     s = sf()
     proj = ProjectService(s).create_project(ProjectCreate(name="F3-6"))
@@ -398,7 +454,8 @@ async def _f3_6(sf):
         s.close()
         # simulate restart + same-slot re-tick → idempotency dedupes
         s = sf()
-        sched = s.scalar(select(JobSchedule).where(JobSchedule.project_id == pid))
+        sched = s.scalar(select(JobSchedule).where(
+            JobSchedule.project_id == pid))
         sched.next_run_at = slot  # rewind to the same occurrence slot
         s.commit(); s.close()
         await scheduler_tick(sf)
@@ -414,7 +471,8 @@ async def _f3_6(sf):
         assert status == "completed"
         # schedule survives restart semantics: still enabled, next slot future
         s = sf()
-        sched = s.scalar(select(JobSchedule))
+        sched = s.scalar(select(JobSchedule).where(
+            JobSchedule.project_id == pid))
         nxt = sched.next_run_at
         nxt = nxt.replace(tzinfo=timezone.utc) if nxt.tzinfo is None else nxt
         assert sched.enabled and nxt > datetime.now(timezone.utc)

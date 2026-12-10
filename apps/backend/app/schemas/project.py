@@ -38,6 +38,9 @@ class ProjectUpdate(BaseModel):
 class ProjectResponse(ProjectBase):
     model_config = ConfigDict(from_attributes=True)
 
+    # DB column is unconstrained String(50); response must tolerate
+    # categories outside the create/update enum (legacy/imported rows).
+    category: str
     id: str
     slug: str
     owner: str = "default"

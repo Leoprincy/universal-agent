@@ -300,8 +300,9 @@ def list_followups(
     items, total = crm_service.list_followups(
         session, project.id, status=status_filter,
         prospect_id=prospect_id, limit=limit, offset=offset)
-    return {"items": items, "total": total, "limit": limit,
-            "offset": offset}
+    return {"items": [FollowupOut.model_validate(f).model_dump()
+                      for f in items],
+            "total": total, "limit": limit, "offset": offset}
 
 
 @router.post("/followups", response_model=FollowupOut,

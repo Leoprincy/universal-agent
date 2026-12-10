@@ -74,6 +74,7 @@ def list_opportunities(
     status: OpportunityStatus | None = Query(None, description="Filter by status"),
     category: OpportunityCategory | None = Query(None, description="Filter by category"),
     priority: OpportunityPriority | None = Query(None, description="Filter by priority"),
+    indirect: bool = Query(False, description="Only indirect (relationship-based) opportunities"),
     limit: int = Query(50, ge=1, le=200, description="Maximum number of items to return"),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     identity: AuthIdentity = Depends(get_current_identity),
@@ -86,6 +87,7 @@ def list_opportunities(
         status=status,
         category=category,
         priority=priority,
+        indirect_only=indirect,
         limit=limit,
         offset=offset,
     )

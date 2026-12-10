@@ -35,10 +35,12 @@ class Settings(BaseSettings):
     db_pool_timeout: float = Field(default=5.0, gt=0)
 
     # ── Stage 6 intelligence ────────────────────────────────────────────
-    # Model provider: mock | ollama | openai_compatible. Mock is the
-    # deterministic offline default — zero cost, clearly simulated.
-    model_provider: Literal["mock", "ollama", "openai_compatible"] = "mock"
-    ollama_url: str | None = None
+    # Model provider: mock | ollama | openai_compatible. Default is the
+    # local Ollama provider — all inference stays on-device. Mock is
+    # reserved for tests and explicit dev scenarios (UGA_MODEL_PROVIDER
+    # =mock); openai_compatible exists for optional future providers.
+    model_provider: Literal["mock", "ollama", "openai_compatible"] = "ollama"
+    ollama_url: str = "http://localhost:11434"
     ollama_model: str | None = None
     openai_compatible_base_url: str | None = None
     openai_compatible_model: str | None = None
@@ -72,6 +74,20 @@ class Settings(BaseSettings):
     # Knowledge freshness: external observations and model output expire
     # after this many days; user-provided facts do not auto-expire.
     knowledge_ttl_days: int = Field(default=30, ge=1, le=3650)
+    # NVD API key (optional) — raises the unauthenticated rate limit.
+    # Read from env UGA_NVD_API_KEY; never logged or exposed.
+    nvd_api_key: SecretStr | None = None
+    # Vulnerability feed tuning.
+    vuln_nvd_min_interval_seconds: float = Field(default=6.5, ge=0)
+    vuln_feed_timeout_seconds: float = Field(default=20.0, ge=1, le=120)
+    # Security configuration assessment (Stage 14.4) tuning.
+    security_config_timeout_seconds: float = Field(default=10.0, ge=1, le=60)
+    security_config_delay_seconds: float = Field(default=0.5, ge=0, le=30)
+    # Threat-intelligence feeds (Stage 14.5) tuning.
+    threat_feed_timeout_seconds: float = Field(default=20.0, ge=1, le=120)
+    # abuse.ch API key (URLhaus/ThreatFox). Optional — feeds that need
+    # it are skipped honestly when unset. Read from UGA_URLHAUS_API_KEY.
+    urlhaus_api_key: SecretStr | None = None
 
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):

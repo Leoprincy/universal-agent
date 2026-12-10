@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+const errs=[];
+p.on('pageerror', e=>errs.push(String(e).slice(0,120)));
+p.on('console', m=>{if(m.type()==='error')errs.push(m.text().slice(0,120))});
+await p.goto('http://localhost:5173',{waitUntil:'domcontentloaded'});
+await p.waitForTimeout(3000);
+await p.locator('text=Growth Intel').first().click();
+await p.waitForTimeout(3000);
+const body = await p.evaluate(()=>document.querySelector('main')?.innerText||'');
+console.log('GrowthIntel chars:', body.length);
+console.log('snippet:', body.slice(0,200));
+console.log('errs:', errs.slice(0,4));
+await b.close();

@@ -1,0 +1,50 @@
+INFO:     Started server process [28204]
+INFO:     Waiting for application startup.
+2026-11-28 01:37:53,489 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64404 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64417 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64419 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64421 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64424 - "POST /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/pathway-analysis-runs HTTP/1.1" 201 Created
+INFO:     127.0.0.1:59013 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs/c56e1e33-45f6-4b1b-b08e-28594a911561 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59015 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs/463dd922-1d4d-4474-a7fb-cee62bc9c6af HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59017 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/pathway-analysis-runs/f20ff2be-44b7-4076-a6c8-97f6d245c6d7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64270 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs/c56e1e33-45f6-4b1b-b08e-28594a911561 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64272 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs/463dd922-1d4d-4474-a7fb-cee62bc9c6af HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64275 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/pathway-analysis-runs/f20ff2be-44b7-4076-a6c8-97f6d245c6d7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64287 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs/463dd922-1d4d-4474-a7fb-cee62bc9c6af HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64289 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64292 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options?recommended_only=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64294 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options?opportunity_id=df5b89f6-de75-4378-924c-4945c105e260 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64324 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/indirect-opportunity-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64324 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/indirect-opportunity-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunity-discovery-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/indirect-opportunity-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options?opportunity_id=df5b89f6-de75-4378-924c-4945c105e260 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64324 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities/df5b89f6-de75-4378-924c-4945c105e260/research HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities/df5b89f6-de75-4378-924c-4945c105e260/history HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64322 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64337 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options?opportunity_id=df5b89f6-de75-4378-924c-4945c105e260 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities/df5b89f6-de75-4378-924c-4945c105e260/research HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64324 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities/df5b89f6-de75-4378-924c-4945c105e260/history HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64324 - "OPTIONS /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64324 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-analysis-runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64327 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/pathway-options?opportunity_id=df5b89f6-de75-4378-924c-4945c105e260 HTTP/1.1" 200 OK

@@ -61,6 +61,10 @@ def validate_payload(
             raise PermanentJobError("Job payload must be a JSON object")
         return payload
     try:
-        return model.model_validate(payload or {}).model_dump()
+        # exclude_unset: don't inject defaults the caller never sent
+        # (e.g. run_id=null polluting scheduled payloads); extras
+        # allowed by the model still survive the round-trip.
+        return model.model_validate(payload or {}).model_dump(
+            exclude_unset=True)
     except ValidationError as exc:
         raise PermanentJobError(f"Invalid payload for '{job_type}': {exc}") from exc

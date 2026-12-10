@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { campaignsApi } from "../lib/api";
-import type { Campaign, CampaignRecipient, CampaignStats, ExecStatus } from "../lib/api";
+import type { Campaign, CampaignApproval, CampaignRecipient, CampaignStats, ExecStatus } from "../lib/api";
 import type { Project } from "../types";
 
 const inp = "w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-neutral-200";

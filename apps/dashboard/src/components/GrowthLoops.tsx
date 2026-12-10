@@ -20,8 +20,9 @@ export default function GrowthLoops({ pid }: { pid: string }) {
       setLoops(r.items || []); setErr('')
       const cs: Record<string, any[]> = {}
       for (const l of r.items || []) {
-        const c = await loopsApi.cycles(pid, l.id)
-        cs[l.id] = c.items || []
+        const lid = String(l.id)
+        const c = await loopsApi.cycles(pid, lid)
+        cs[lid] = c.items || []
       }
       setCycles(cs)
       killswitchApi.get(pid).then(setKs).catch(()=>setKs(null))

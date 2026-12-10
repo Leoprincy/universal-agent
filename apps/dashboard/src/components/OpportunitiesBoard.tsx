@@ -5,7 +5,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { oppDiscoveryApi, createOpportunity, listOpportunities, transitionOpportunity } from "../lib/api";
+import { oppDiscoveryApi, indirectDiscoveryApi, createOpportunity, listOpportunities, transitionOpportunity } from "../lib/api";
 import type {
   Opportunity,
   OpportunityCategory,
@@ -77,7 +77,10 @@ export function OpportunitiesBoard({
   const [linkerOpen, setLinkerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<{id:string;status:string;stats?:Record<string,unknown>|null;error?:string|null}[]>([]);
+  const [indirectRuns, setIndirectRuns] = useState<{id:string;status:string;stats?:Record<string,unknown>|null;error?:string|null}[]>([]);
   const [discovering, setDiscovering] = useState(false);
+  const [discoveringIndirect, setDiscoveringIndirect] = useState(false);
+  const [indirectOnly, setIndirectOnly] = useState(false);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
 
@@ -89,6 +92,7 @@ export function OpportunitiesBoard({
       const res = await listOpportunities(activeProject.id, {
         category: categoryFilter || undefined,
         priority: priorityFilter || undefined,
+        indirect: indirectOnly || undefined,
         limit: 100,
       });
       setOpportunities(res.items);
@@ -97,7 +101,7 @@ export function OpportunitiesBoard({
     } finally {
       setLoading(false);
     }
-  }, [activeProject, categoryFilter, priorityFilter]);
+  }, [activeProject, categoryFilter, priorityFilter, indirectOnly]);
 
   const refreshRuns = useCallback(async () => {
     if (!activeProject) return;
@@ -118,12 +122,33 @@ export function OpportunitiesBoard({
     finally { setDiscovering(false); }
   };
 
+  const refreshIndirectRuns = useCallback(async () => {
+    if (!activeProject) return;
+    try {
+      const res = await indirectDiscoveryApi.list(activeProject.id);
+      setIndirectRuns(res.items.slice(0, 5));
+    } catch { /* indirect runs optional */ }
+  }, [activeProject]);
+
+  const startIndirectDiscovery = async () => {
+    if (!activeProject || discoveringIndirect) return;
+    setDiscoveringIndirect(true); setError(null);
+    try {
+      await indirectDiscoveryApi.create(activeProject.id);
+      await refreshIndirectRuns();
+      fetchOpportunities();
+    } catch (e) { setError(e instanceof Error ? e.message : 'indirect discovery failed'); }
+    finally { setDiscoveringIndirect(false); }
+  };
+
   useEffect(() => { refreshRuns() }, [refreshRuns]);
+  useEffect(() => { refreshIndirectRuns() }, [refreshIndirectRuns]);
   useEffect(() => {
-    if (!runs.some(r => r.status === 'pending' || r.status === 'running')) return;
-    const t = setInterval(refreshRuns, 5000);
+    const pending = [...runs, ...indirectRuns].some(r => r.status === 'pending' || r.status === 'running');
+    if (!pending) return;
+    const t = setInterval(() => { refreshRuns(); refreshIndirectRuns(); }, 5000);
     return () => clearInterval(t);
-  }, [runs, refreshRuns]);
+  }, [runs, indirectRuns, refreshRuns, refreshIndirectRuns]);
 
   const opportunityScore = (opp: Opportunity): number | null => {
     const ranking = (opp.metadata as Record<string, unknown> | null | undefined)?.ranking as
@@ -217,16 +242,25 @@ export function OpportunitiesBoard({
           <button className="button" onClick={startDiscovery} disabled={discovering}>
             {discovering ? 'Starting…' : 'Discover opportunities'}
           </button>
+          <button className="button" onClick={startIndirectDiscovery} disabled={discoveringIndirect} title="Find non-obvious opportunities via connections between markets, segments and products">
+            {discoveringIndirect ? 'Starting…' : 'Discover indirect'}
+          </button>
           <button className="button button-primary" onClick={() => setModalOpen(true)}>
             <Plus size={15} /> New Opportunity
           </button>
         </div>
       </div>
 
-      {runs.length > 0 && (
+      {(runs.length > 0 || indirectRuns.length > 0) && (
         <div className="mb-3 text-xs text-neutral-400 space-y-1">
           {runs.map(r => (
             <div key={r.id}>discovery {r.id.slice(0,8)} · {r.status}
+              {r.error ? ` · ${r.error}` : ''}
+              {r.stats ? ` · ${(r.stats as Record<string,unknown>).opportunities_created ?? 0} created` : ''}
+            </div>
+          ))}
+          {indirectRuns.map(r => (
+            <div key={r.id}>indirect {r.id.slice(0,8)} · {r.status}
               {r.error ? ` · ${r.error}` : ''}
               {r.stats ? ` · ${(r.stats as Record<string,unknown>).opportunities_created ?? 0} created` : ''}
             </div>
@@ -281,6 +315,16 @@ export function OpportunitiesBoard({
             <option value="score">Sort: Intelligence score</option>
             <option value="confidence">Sort: Confidence</option>
           </select>
+
+          <label className="flex items-center gap-1.5 text-xs text-neutral-400 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={indirectOnly}
+              onChange={(e) => setIndirectOnly(e.target.checked)}
+              className="accent-violet-500"
+            />
+            Indirect only
+          </label>
         </div>
 
         <span className="text-xs text-neutral-400">
@@ -324,7 +368,15 @@ export function OpportunitiesBoard({
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="badge text-[10px]">{opp.category}</span>
-                          {getPriorityLabel(opp.priority)}
+                          <span className="flex items-center gap-1">
+                            {(() => {
+                              const meta = opp.metadata as Record<string, unknown> | null | undefined;
+                              if (meta?.discovery_method !== "stage13_2_indirect_opportunity") return null;
+                              const rt = typeof meta.relationship_type === "string" ? meta.relationship_type.replace(/_/g, " ") : "indirect";
+                              return <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/30">indirect · {rt}</span>;
+                            })()}
+                            {getPriorityLabel(opp.priority)}
+                          </span>
                         </div>
 
                         <h4 className="text-xs font-bold text-white leading-snug">{opp.title}</h4>
@@ -479,17 +531,7 @@ function NewOpportunityModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex flex-col gap-4">
-          {runs.length > 0 && (
-        <div className="mb-3 text-xs text-neutral-400 space-y-1">
-          {runs.map(r => (
-            <div key={r.id}>discovery {r.id.slice(0,8)} · {r.status}
-              {r.error ? ` · ${r.error}` : ''}
-              {r.stats ? ` · ${(r.stats as Record<string,unknown>).opportunities_created ?? 0} created` : ''}
-            </div>
-          ))}
-        </div>
-      )}
-      {error && (
+          {error && (
             <div className="flex items-center gap-2 text-rose-400 text-xs bg-rose-500/10 p-3 rounded-lg border border-rose-500/20">
               <AlertCircle size={15} />
               <span>{error}</span>

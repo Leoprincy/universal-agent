@@ -379,6 +379,11 @@ class JobService:
             self._session.refresh(job)
             return job
         self._apply_transition(job, "cancelled", actor, "cancelled")
+        # Propagate the terminal outcome to any linked intelligence run —
+        # without this a queued/pending job cancelled here leaves its run
+        # row orphaned forever (the worker never sees the job again).
+        from app.intelligence.service import sync_run_for_terminal_job
+        sync_run_for_terminal_job(self._session, job)
         self._session.commit()
         self._session.refresh(job)
         return job

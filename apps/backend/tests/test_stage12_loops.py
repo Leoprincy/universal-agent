@@ -23,6 +23,18 @@ def project(session):
                 slug="s12-"+uuid.uuid4().hex[:8])
     session.add(p); session.commit(); session.refresh(p)
     yield p
+    # job_events/job_outbox_events reference jobs without cascade — remove
+    # them first or the project delete violates the composite FK and the
+    # row (plus its enabled schedules) leaks into later suite runs.
+    from sqlalchemy import delete, select
+    from app.database.models import Job, JobEvent, JobOutboxEvent
+    jids = [r[0] for r in session.execute(
+        select(Job.id).where(Job.project_id == p.id))]
+    if jids:
+        session.execute(delete(JobOutboxEvent).where(
+            JobOutboxEvent.job_id.in_(jids)))
+        session.execute(delete(JobEvent).where(
+            JobEvent.job_id.in_(jids)))
     session.delete(p); session.commit()
 
 

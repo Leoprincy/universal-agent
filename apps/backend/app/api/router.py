@@ -2,10 +2,13 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     campaigns,
+    constraints,
     growth,
     loops,
     crm,
+    decisions,
     experiments,
+    feasibility,
     health,
     intelligence,
     prospecting,
@@ -14,8 +17,22 @@ from app.api.routes import (
     ops,
     learnings,
     opportunities,
+    orchestration,
     opp_discovery,
+    indirect_discovery,
+    pathway_analysis,
+    pipeline,
+    portfolio,
     projects,
+    security,
+    security_config,
+    security_inventory,
+    security_monitor,
+    security_risk,
+    security_threat,
+    security_vuln,
+    security_workflow,
+    validation,
     research,
     strategies,
     system,
@@ -53,6 +70,81 @@ api_router.include_router(
     opp_discovery.router,
     prefix="/projects/{project_id_or_slug}",
     tags=["opportunity-discovery"],
+)
+api_router.include_router(
+    indirect_discovery.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["indirect-opportunity-discovery"],
+)
+api_router.include_router(
+    constraints.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["constraint-discovery"],
+)
+api_router.include_router(
+    pathway_analysis.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["pathway-analysis"],
+)
+api_router.include_router(
+    validation.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["evidence-validation"],
+)
+api_router.include_router(
+    feasibility.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["feasibility-risk"],
+)
+api_router.include_router(
+    decisions.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["decision-intelligence"],
+)
+api_router.include_router(
+    pipeline.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["intelligence-pipeline"],
+)
+api_router.include_router(
+    security.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity"],
+)
+api_router.include_router(
+    security_inventory.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-inventory"],
+)
+api_router.include_router(
+    security_vuln.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-vulnerabilities"],
+)
+api_router.include_router(
+    security_config.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-config"],
+)
+api_router.include_router(
+    security_threat.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-threat-intel"],
+)
+api_router.include_router(
+    security_risk.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-risk"],
+)
+api_router.include_router(
+    security_monitor.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-monitoring"],
+)
+api_router.include_router(
+    security_workflow.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["cybersecurity-operations"],
 )
 api_router.include_router(
     strategies.router,
@@ -94,3 +186,5 @@ api_router.include_router(
     prefix="/projects/{project_id_or_slug}/crm",
     tags=["crm"],
 )
+api_router.include_router(portfolio.router, tags=["portfolio"])
+api_router.include_router(orchestration.router, tags=["orchestration"])

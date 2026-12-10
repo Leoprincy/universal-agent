@@ -43,37 +43,90 @@ def sync_run_for_terminal_job(session: Session, job: Job) -> None:
     orchestrator's own failure accounting are never overwritten, and
     duplicate terminal events cannot resurrect a run.
     """
-    if job.job_type != "intelligence.run":
-        return
+    from app.database.models import (
+        ConstraintDiscoveryRun,
+        DecisionRun,
+        FeasibilityRun,
+        IndirectOpportunityRun,
+        IntelligencePipelineRun,
+        OpportunityDiscoveryRun,
+        PathwayAnalysisRun,
+        ValidationRun,
+    )
+
     target = "cancelled" if job.status == "cancelled" else "failed"
-    run = session.scalar(
-        select(IntelligenceRun)
-        .where(IntelligenceRun.job_id == job.id)
-        .where(IntelligenceRun.status.in_(["queued", "running"]))
-        .with_for_update()
-    )
-    if run is None:
-        return
     now = _utcnow()
-    run.status = target
-    run.error = (
-        job.last_error or f"job reached terminal status '{job.status}'"
-    )[:4000]
-    if run.finished_at is None:
-        run.finished_at = job.completed_at or now
-    # Steps left 'running' by a dead worker must not look alive forever.
-    session.execute(
-        update(IntelligenceRunStep)
-        .where(
-            IntelligenceRunStep.run_id == run.id,
-            IntelligenceRunStep.status == "running",
+
+    if job.job_type == "intelligence.run":
+        run = session.scalar(
+            select(IntelligenceRun)
+            .where(IntelligenceRun.job_id == job.id)
+            .where(IntelligenceRun.status.in_(["queued", "running"]))
+            .with_for_update()
         )
-        .values(
-            status="failed",
-            detail_json={"error": run.error},
-            finished_at=now,
+        if run is None:
+            return
+        run.status = target
+        run.error = (
+            job.last_error or f"job reached terminal status '{job.status}'"
+        )[:4000]
+        if run.finished_at is None:
+            run.finished_at = job.completed_at or now
+        # Steps left 'running' by a dead worker must not look alive forever.
+        session.execute(
+            update(IntelligenceRunStep)
+            .where(
+                IntelligenceRunStep.run_id == run.id,
+                IntelligenceRunStep.status == "running",
+            )
+            .values(
+                status="failed",
+                detail_json={"error": run.error},
+                finished_at=now,
+            )
         )
+        return
+
+    # Stage 13.x run records share the same job_id linkage and status
+    # vocabulary. Without this, a job-level cancel/failure mid-run leaves
+    # the run row orphaned in 'running' forever.
+    stage13_models = (
+        OpportunityDiscoveryRun, IndirectOpportunityRun,
+        ConstraintDiscoveryRun, PathwayAnalysisRun, ValidationRun,
+        FeasibilityRun, DecisionRun, IntelligencePipelineRun,
     )
+    for model in stage13_models:
+        run = session.scalar(
+            select(model)
+            .where(model.job_id == job.id)
+            .where(model.status.in_(["pending", "running"]))
+            .with_for_update()
+        )
+        if run is None:
+            continue
+        run.status = target
+        run.error = (
+            job.last_error or f"job reached terminal status '{job.status}'"
+        )[:4000]
+        if run.finished_at is None:
+            run.finished_at = job.completed_at or now
+        # Pipeline step records left 'running' must not look alive; a run
+        # cancelled before it started gets the full template marked
+        # skipped so the dashboard shows an honest plan.
+        if model is IntelligencePipelineRun:
+            if not run.steps_json:
+                from app.intelligence.pipeline import _step_template
+                run.steps_json = _step_template()
+            steps = []
+            for s in run.steps_json:
+                s = dict(s)
+                if s.get("status") in ("pending", "running"):
+                    s["status"] = "skipped"
+                    s["error"] = "job reached terminal status"
+                    s["finished_at"] = now.isoformat()
+                steps.append(s)
+            run.steps_json = steps
+        session.flush()
 
 
 class IntelligenceService:

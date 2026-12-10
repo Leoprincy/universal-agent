@@ -1,0 +1,106 @@
+INFO:     Started server process [7672]
+INFO:     Waiting for application startup.
+2026-11-28 00:27:41,683 INFO app.main [-] Application startup complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59153 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51575 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51578 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55170 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/research HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55172 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57440 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57443 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/prospects?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57445 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60359 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunity-discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60361 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60363 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/organizations?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59726 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/contacts?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59729 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59731 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/campaigns?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:59734 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57180 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth-loops HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57182 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57184 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/jobs?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57186 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/experiments?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61859 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/learnings?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61861 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/integrations HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:61863 - "GET /api/v1/projects/89e47f38/research HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56335 - "GET /api/v1/projects/89e47f38/opportunities?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56338 - "GET /api/v1/projects/89e47f38/prospecting/profiles HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56340 - "GET /api/v1/projects/89e47f38/prospecting/prospects?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56342 - "GET /api/v1/projects/89e47f38/prospecting/discovery-runs?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54508 - "GET /api/v1/projects/89e47f38/opportunity-discovery-runs?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54510 - "GET /api/v1/projects/89e47f38/crm/stats HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54512 - "GET /api/v1/projects/89e47f38/crm/organizations?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54514 - "GET /api/v1/projects/89e47f38/crm/contacts?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56181 - "GET /api/v1/projects/89e47f38/crm/followups?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56183 - "GET /api/v1/projects/89e47f38/crm/campaigns?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56185 - "GET /api/v1/projects/89e47f38/growth/metrics HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57093 - "GET /api/v1/projects/89e47f38/growth-loops HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57097 - "GET /api/v1/projects/89e47f38/growth-killswitch HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57099 - "GET /api/v1/projects/89e47f38/jobs?limit=3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54980 - "GET /api/v1/projects/89e47f38/experiments?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52672 - "GET /api/v1/projects/89e47f38/learnings?limit=2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52674 - "GET /api/v1/projects/89e47f38/integrations HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53768 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63633 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/research?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61651 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61653 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61656 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/prospects?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61658 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55521 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunity-discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55523 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60405 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/organizations?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60251 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/contacts?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60253 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60256 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/campaigns?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60258 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55061 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55063 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59714 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/action-approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51558 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/jobs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51560 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/experiments?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51563 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/learnings?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51565 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/integrations/providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65504 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65506 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/goals HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:65509 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55787 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55789 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55792 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55794 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62974 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62976 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62979 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/organizations?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51018 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/contacts?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51020 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/followups?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51023 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/campaigns?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51025 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65428 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/loops HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65430 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/growth-killswitch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65433 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/action-approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56592 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56594 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/experiments?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56597 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/learnings?limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56599 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/integrations/providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54458 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54460 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/goals HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57469 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunities?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57471 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57474 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/prospecting/prospects?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57476 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/prospecting/prospects?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55721 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/crm/followups?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55723 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/crm/followups?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55726 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/jobs?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58498 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/jobs?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58500 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/opportunity-discovery-runs?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58503 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunity-discovery-runs?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56770 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51271 - "GET /api/v1/system/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54417 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51271 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54417 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51271 - "GET /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51271 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/research?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54417 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/strategies?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56770 - "GET /api/v1/projects/89e47f38-dc42-4c25-bd61-84e0428f331f/opportunities?limit=200 HTTP/1.1" 200 OK

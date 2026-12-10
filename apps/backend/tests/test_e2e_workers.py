@@ -20,7 +20,9 @@ from redis.asyncio import Redis
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import sessionmaker
 
-from app.database.models import Base, Job, JobEvent, Project
+from app.database.models import (
+    Base, Job, JobEvent, JobOutboxEvent, JobSchedule, Project,
+)
 from app.jobs.queue import RedisJobQueue
 from app.schemas.job import JobCreate
 from app.schemas.project import ProjectCreate
@@ -36,6 +38,16 @@ pytestmark = pytest.mark.skipif(
 )
 
 EXECUTIONS = {"count": 0}
+
+
+def _alembic_heads() -> set[str]:
+    """Current migration heads from the script directory — the test DB
+    must be migrated to head, whatever revision that currently is."""
+    from alembic.script import ScriptDirectory
+    here = os.path.dirname(__file__)
+    script_dir = os.path.join(here, "..", "app", "database",
+                              "migrations")
+    return set(ScriptDirectory(script_dir).get_heads())
 
 
 async def _noop_handler(payload, ctx):
@@ -63,7 +75,7 @@ def isolated_env():
         dbname = c.execute(text("select current_database()")).scalar()
         assert dbname == "universal_growth_test", f"wrong DB: {dbname}"
         rev = c.execute(text("select version_num from alembic_version")).scalar()
-        assert rev == "430987bf8dbb", f"test DB not at head: {rev}"
+        assert rev in _alembic_heads(), f"test DB not at head: {rev}"
     sf = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     yield sf, redis1
     engine.dispose()
@@ -73,8 +85,47 @@ def test_e2e_job_lifecycle_isolated(isolated_env):
     asyncio.run(_e2e(isolated_env))
 
 
+async def _purge_stray_dispatches(sf, redis_url):
+    """Isolate from leftover dispatch state in the shared test DB.
+
+    Earlier tests in the suite leave pending outbox rows, non-terminal
+    jobs and enabled schedules behind; scheduler_tick re-dispatches and
+    materializes them, which breaks the exact publish_pending counts
+    asserted here. Purge all stray state before the test.
+    """
+    s = sf()
+    try:
+        s.query(JobOutboxEvent).filter(
+            JobOutboxEvent.status == "pending"
+        ).delete(synchronize_session=False)
+        s.query(Job).filter(
+            Job.status.in_(["pending", "queued", "running"])
+        ).update(
+            {
+                Job.status: "failed",
+                Job.last_error: "purged: stray job from earlier test",
+                Job.locked_by: None,
+                Job.locked_until: None,
+            },
+            synchronize_session=False,
+        )
+        s.query(JobSchedule).filter(
+            JobSchedule.enabled.is_(True)
+        ).update({JobSchedule.enabled: False},
+                 synchronize_session=False)
+        s.commit()
+    finally:
+        s.close()
+    client = Redis.from_url(redis_url, decode_responses=True)
+    try:
+        await client.delete("uga:job-queue", "uga:workers")
+    finally:
+        await client.aclose()
+
+
 async def _e2e(isolated_env):
     sf, redis1_url = isolated_env
+    await _purge_stray_dispatches(sf, redis1_url)
     # Redis db1 must be empty of our keys
     probe = Redis.from_url(redis1_url, decode_responses=True)
     assert await probe.llen("uga:job-queue") == 0
@@ -174,7 +225,6 @@ async def _e2e(isolated_env):
 
     # cleanup test records (RESTRICT order: events, outbox, jobs, project)
     s = sf()
-    from app.database.models import JobOutboxEvent
     for model in (JobEvent, JobOutboxEvent, Job):
         for row in s.scalars(select(model).where(model.project_id == pid)).all():
             s.delete(row)

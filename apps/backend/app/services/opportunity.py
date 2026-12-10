@@ -57,6 +57,7 @@ class OpportunityService:
         status: str | None = None,
         category: str | None = None,
         priority: str | None = None,
+        indirect_only: bool = False,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[Sequence[GrowthOpportunity], int]:
@@ -76,6 +77,13 @@ class OpportunityService:
         if priority:
             base_query = base_query.where(GrowthOpportunity.priority == priority)
             count_query = count_query.where(GrowthOpportunity.priority == priority)
+        if indirect_only:
+            cond = (
+                GrowthOpportunity.metadata_json["discovery_method"]
+                .as_string() == "stage13_2_indirect_opportunity"
+            )
+            base_query = base_query.where(cond)
+            count_query = count_query.where(cond)
 
         total = self._session.scalar(count_query) or 0
         items_query = (

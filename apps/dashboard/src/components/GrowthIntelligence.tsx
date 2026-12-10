@@ -85,7 +85,7 @@ export default function GrowthIntelligence({ pid }: { pid: string }) {
         <div className={card}>
           <h3 className="font-medium mb-2">Opportunities</h3>
           {opps.length === 0 && <div className="text-sm text-slate-400">none</div>}
-          {opps.slice(0, 10).map((o: OppItem) => (
+          {opps.slice(0, 10).map((o) => (
             <div key={String((o as OppItem).id)} className="text-sm border-b border-slate-700 py-2 last:border-0">
               <div className="font-medium">{String((o as OppItem).title)}</div>
               <div className="text-xs text-slate-400">{String((o as OppItem).category)} · conf:{(o as OppItem).confidence ?? '—'} · {String((o as OppItem).status)}</div>
@@ -99,20 +99,20 @@ export default function GrowthIntelligence({ pid }: { pid: string }) {
           {sched.map((s: any) => (
             <div key={(s as Sched).id} className="text-sm">
               {(s as Sched).interval_hours}h interval · {(s as Sched).enabled ? 'enabled' : 'disabled'}
-              {(s as Sched).next_run_at && ` · next: ${new Date((s as Sched).next_run_at).toLocaleString()}`}
+              {(s as Sched).next_run_at && ` · next: ${new Date((s as Sched).next_run_at as string).toLocaleString()}`}
             </div>))}
         </div>)}
 
-      {metrics?.data_coverage && (
+      {(metrics?.data_coverage as any) && (
         <div className={card}>
           <h3 className="font-medium mb-2">Data coverage</h3>
           <div className="text-xs text-slate-400">
-            campaigns:{String((metrics.data_coverage as any).has_campaigns)} ·
-            recipients:{String((metrics.data_coverage as any).has_recipients)} ·
-            conversions:{String((metrics.data_coverage as any).has_conversions)} ·
-            delivery evidence:{String((metrics.data_coverage as any).has_delivery_evidence)}
+            campaigns:{String(((metrics as any).data_coverage as any).has_campaigns)} ·
+            recipients:{String(((metrics as any).data_coverage as any).has_recipients)} ·
+            conversions:{String(((metrics as any).data_coverage as any).has_conversions)} ·
+            delivery evidence:{String(((metrics as any).data_coverage as any).has_delivery_evidence)}
           </div>
-          <div className="text-xs text-slate-500 mt-1">{(metrics.recipients as any)?.note}</div>
+          <div className="text-xs text-slate-500 mt-1">{((metrics as any).recipients as any)?.note}</div>
         </div>)}
     </div>
   )

@@ -27,6 +27,15 @@ import app.intelligence.handlers  # noqa: F401
 import app.intelligence.growth_handlers  # noqa: F401
 import app.prospecting.handlers
 import app.campaigns.handlers  # noqa: F401
+import app.security.handlers  # noqa: F401
+import app.security.discovery_handlers  # noqa: F401
+import app.security.vuln_handlers  # noqa: F401
+import app.security.config_handlers  # noqa: F401
+import app.security.threat_handlers  # noqa: F401
+import app.security.risk_handlers  # noqa: F401
+import app.security.monitor_handlers  # noqa: F401
+import app.security.workflow_handlers  # noqa: F401
+import app.orchestration_handlers  # noqa: F401
 
 logging.basicConfig(
     level=logging.INFO,

@@ -244,7 +244,9 @@ class WorkerEngine:
     async def _watch_cancel(self, job_id: str, handler_task: asyncio.Task) -> None:
         """Poll the cancel flag; cancel the handler task when requested."""
         while not handler_task.done():
-            await asyncio.sleep(1.0)
+            # 250 ms granularity: fast mock-provider jobs finish in ~1 s,
+            # so a 1 s poll can never interrupt them mid-flight.
+            await asyncio.sleep(0.25)
             if handler_task.done():
                 return
             try:

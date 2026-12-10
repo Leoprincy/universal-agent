@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -16,6 +17,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -1481,21 +1483,21 @@ class TargetProfile(Base):
         String(40), default="organization", server_default="organization",
         nullable=False,
     )
-    industries: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    industries: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
     target_audience: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    org_sizes: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    org_sizes: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
     geography: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    locations: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    locations: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
     products_services: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     business_needs: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    desired_characteristics: Mapped[Optional[list]] = mapped_column(
+    desired_characteristics: Mapped[Optional[list[Any]]] = mapped_column(
         JSON, nullable=True)
-    excluded_industries: Mapped[Optional[list]] = mapped_column(
+    excluded_industries: Mapped[Optional[list[Any]]] = mapped_column(
         JSON, nullable=True)
-    excluded_types: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    excluded_types: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
     qualification_criteria: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSON, nullable=True)
-    keywords: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    keywords: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
     search_constraints: Mapped[Optional[str]] = mapped_column(
         Text, nullable=True)
     min_qualification_score: Mapped[float] = mapped_column(
@@ -1724,6 +1726,719 @@ class OpportunityDiscoveryRun(Base):
             "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
             name="ck_opp_discovery_runs_status"),
         Index("ix_opp_discovery_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class IndirectOpportunityRun(Base):
+    """Stage 13.2: indirect (relationship-based) opportunity discovery
+    execution record."""
+
+    __tablename__ = "indirect_opportunity_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_indirect_opp_runs_status"),
+        Index("ix_indirect_opp_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class ConstraintDiscoveryRun(Base):
+    """Stage 13.3: constraint & loophole discovery execution record."""
+
+    __tablename__ = "constraint_discovery_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_constraint_runs_status"),
+        Index("ix_constraint_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class BusinessConstraint(Base):
+    """Stage 13.3: a business constraint (regulatory, licensing, platform
+    policy, contractual, geographic, operational or commercial) with its
+    provenance and any documented exemptions or alternative pathways."""
+
+    __tablename__ = "business_constraints"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("constraint_discovery_runs.id",
+                              ondelete="SET NULL"),
+        nullable=True, index=True)
+    opportunity_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("growth_opportunities.id",
+                              ondelete="SET NULL"),
+        nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    constraint_type: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="operational",
+        server_default="operational")
+    jurisdiction: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    source_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(1000), nullable=True)
+    severity: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="medium",
+        server_default="medium")
+    confidence: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    validity: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unclear",
+        server_default="unclear")
+    exemption_type: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="none",
+        server_default="none")
+    exemption_details: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    requires_professional_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="active",
+        server_default="active")
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "constraint_type IN ('regulatory','licensing','platform_policy',"
+            "'contractual','geographic','operational','commercial')",
+            name="ck_business_constraints_type"),
+        CheckConstraint(
+            "severity IN ('low','medium','high','critical')",
+            name="ck_business_constraints_severity"),
+        CheckConstraint(
+            "exemption_type IN ('none','verified_exception',"
+            "'documented_exemption','alternative_pathway',"
+            "'unverified_interpretation')",
+            name="ck_business_constraints_exemption"),
+        CheckConstraint(
+            "status IN ('active','needs_review','verified','dismissed')",
+            name="ck_business_constraints_status"),
+        CheckConstraint(
+            "validity IN ('current','outdated','unclear')",
+            name="ck_business_constraints_validity"),
+        Index("ix_business_constraints_project_type",
+              "project_id", "constraint_type"),
+    )
+
+
+class PathwayAnalysisRun(Base):
+    """Stage 13.4: alternative-path analysis execution record."""
+
+    __tablename__ = "pathway_analysis_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_pathway_runs_status"),
+        Index("ix_pathway_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class PathwayOption(Base):
+    """Stage 13.4: one alternative pathway compared within an analysis
+    run. Dimensions are stored individually — unknown values are NULL,
+    never invented."""
+
+    __tablename__ = "pathway_options"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("pathway_analysis_runs.id",
+                               ondelete="SET NULL"),
+        nullable=True, index=True)
+    opportunity_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("growth_opportunities.id",
+                              ondelete="SET NULL"),
+        nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    pathway_type: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="operations",
+        server_default="operations")
+    # Comparison dimensions — NULL means "unknown / not estimated".
+    estimated_cost: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    complexity: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    time_to_value: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    scalability: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    risk: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    potential_value: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    prerequisites: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    missing_information: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    advantages: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
+    disadvantages: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    dependencies: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
+    is_recommended: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    recommendation_reasoning: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="proposed",
+        server_default="proposed")
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "pathway_type IN ('business_model','distribution',"
+            "'acquisition','provider','operations','eligibility',"
+            "'cost_saving')",
+            name="ck_pathway_options_type"),
+        CheckConstraint(
+            "status IN ('proposed','selected','rejected','archived')",
+            name="ck_pathway_options_status"),
+        Index("ix_pathway_options_project_run",
+              "project_id", "run_id"),
+    )
+
+
+# ── Stage 13.5: Evidence & Market Validation ─────────────────────────────
+
+class ValidationRun(Base):
+    """Stage 13.5 evidence-validation run for one project."""
+
+    __tablename__ = "validation_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_validation_runs_status"),
+        Index("ix_validation_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class ValidationAssessment(Base):
+    """Stage 13.5 validation outcome for one opportunity.
+
+    Assessments are append-only history: a new assessment for the same
+    opportunity supersedes earlier 'active' rows rather than overwriting
+    them, so prior assessments remain preserved.
+    """
+
+    __tablename__ = "validation_assessments"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("validation_runs.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    opportunity_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active",
+        server_default="active")
+    evidence_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    credible_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    fresh_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    independent_sources: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    duplicate_sources: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    contradictions: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    evidence_quality: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    demand_assessment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    pain_assessment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    market_relevance: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    assumptions: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
+    reasoning: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requires_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    assessed_by: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["opportunity_id", "project_id"],
+            ["growth_opportunities.id", "growth_opportunities.project_id"],
+            name="fk_validation_assessment_opportunity_project",
+            ondelete="CASCADE"),
+        CheckConstraint(
+            "outcome IN ('validated','partially_validated','insufficient_evidence','rejected','needs_review')",
+            name="ck_validation_assessments_outcome"),
+        CheckConstraint(
+            "status IN ('active','superseded','dismissed')",
+            name="ck_validation_assessments_status"),
+        Index("ix_validation_assessments_project_opp",
+              "project_id", "opportunity_id"),
+        Index("ix_validation_assessments_project_outcome",
+              "project_id", "outcome"),
+        Index("ix_validation_assessments_run", "run_id"),
+    )
+
+
+# ── Stage 13.6: Feasibility & Risk Intelligence ──────────────────────────
+
+class FeasibilityRun(Base):
+    """Stage 13.6 feasibility & risk assessment run for one project."""
+
+    __tablename__ = "feasibility_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_feasibility_runs_status"),
+        Index("ix_feasibility_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class FeasibilityAssessment(Base):
+    """Stage 13.6 feasibility & risk assessment for one opportunity.
+
+    Append-only history like Stage 13.5: a new assessment supersedes
+    prior ``active`` rows for the same opportunity.
+    """
+
+    __tablename__ = "feasibility_assessments"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("feasibility_runs.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    opportunity_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    validation_assessment_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active",
+        server_default="active")
+    feasibility_score: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    dimensions: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    required_resources: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    dependencies: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    implementation_difficulties: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    risk_register: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    scenarios: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    financial_data_note: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    conditions: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    reasoning: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requires_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    assessed_by: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["opportunity_id", "project_id"],
+            ["growth_opportunities.id", "growth_opportunities.project_id"],
+            name="fk_feasibility_assessment_opportunity_project",
+            ondelete="CASCADE"),
+        CheckConstraint(
+            "outcome IN ('feasible','feasible_with_conditions','high_risk','not_feasible','insufficient_information')",
+            name="ck_feasibility_assessments_outcome"),
+        CheckConstraint(
+            "status IN ('active','superseded','dismissed')",
+            name="ck_feasibility_assessments_status"),
+        Index("ix_feasibility_assessments_project_opp",
+              "project_id", "opportunity_id"),
+        Index("ix_feasibility_assessments_project_outcome",
+              "project_id", "outcome"),
+    )
+
+
+# ── Stage 13.7: Prioritization & Decision Intelligence ───────────────────
+
+class DecisionRun(Base):
+    """Stage 13.7 prioritization run for one project."""
+
+    __tablename__ = "decision_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_decision_runs_status"),
+        Index("ix_decision_runs_project_created",
+              "project_id", "created_at"),
+    )
+
+
+class OpportunityDecision(Base):
+    """Stage 13.7 system recommendation for one opportunity.
+
+    ``decision`` is the SYSTEM recommendation; ``approval_status`` is the
+    separate USER decision (pending → approved|rejected|dismissed).
+    Rows are append-only history: a new run supersedes prior ``active``
+    decisions for the same opportunity.
+    """
+
+    __tablename__ = "opportunity_decisions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("decision_runs.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    opportunity_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    decision: Mapped[str] = mapped_column(String(40), nullable=False)
+    approval_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending",
+        server_default="pending")
+    decided_by_user: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True)
+    user_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    score: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    score_breakdown: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    reasoning: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    risk_factors: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    prerequisites: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    next_action: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(
+        Numeric(3, 2), nullable=True)
+    requires_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    experiment_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active",
+        server_default="active")
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["opportunity_id", "project_id"],
+            ["growth_opportunities.id", "growth_opportunities.project_id"],
+            name="fk_decision_opportunity_project",
+            ondelete="CASCADE"),
+        CheckConstraint(
+            "decision IN ('pursue','validate_further','research_further','run_experiment','defer','reject','escalate_review')",
+            name="ck_opportunity_decisions_decision"),
+        CheckConstraint(
+            "approval_status IN ('pending','approved','rejected','dismissed')",
+            name="ck_opportunity_decisions_approval"),
+        CheckConstraint(
+            "status IN ('active','superseded','dismissed')",
+            name="ck_opportunity_decisions_status"),
+        Index("ix_opportunity_decisions_project_opp",
+              "project_id", "opportunity_id"),
+        Index("ix_opportunity_decisions_project_decision",
+              "project_id", "decision"),
+    )
+
+
+class IntelligencePipelineRun(Base):
+    """Stage 13.8: unified opportunity-intelligence pipeline execution.
+
+    One row coordinates the Stage 13.1–13.7 engines plus learning and
+    change-detection steps for a single project. ``steps_json`` holds the
+    ordered step records (status, sub-run id, stats, error) so progress,
+    partial failure and retry state are all visible. The pipeline never
+    bypasses per-stage honesty guards, approvals or the kill switch —
+    each step delegates to the same engine the standalone route uses.
+    """
+
+    __tablename__ = "intelligence_pipeline_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending",
+        nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    steps_json: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON, nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partially_completed','failed','cancelled')",
+            name="ck_intel_pipeline_runs_status"),
+        Index("ix_intel_pipeline_runs_project_created",
               "project_id", "created_at"),
     )
 
@@ -2342,15 +3057,15 @@ class GrowthCycle(Base):
                                         nullable=False)
     observation: Mapped[Optional[dict]] = mapped_column(
         "observation_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
-    diagnoses: Mapped[Optional[list]] = mapped_column(
+    diagnoses: Mapped[Optional[list[Any]]] = mapped_column(
         "diagnoses_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
     decision: Mapped[Optional[dict]] = mapped_column(
         "decision_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
-    actions: Mapped[Optional[list]] = mapped_column(
+    actions: Mapped[Optional[list[Any]]] = mapped_column(
         "actions_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
     measurement: Mapped[Optional[dict]] = mapped_column(
         "measurement_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
-    learnings: Mapped[Optional[list]] = mapped_column(
+    learnings: Mapped[Optional[list[Any]]] = mapped_column(
         "learnings_json", JSON().with_variant(JSONB, "postgresql"), nullable=True)
     error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = mapped_column(
@@ -2391,8 +3106,2309 @@ class GrowthActionAudit(Base):
     completed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True)
     result: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
-    measurements: Mapped[Optional[list]] = mapped_column(
+    measurements: Mapped[Optional[list[Any]]] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=True)
     error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())
+
+
+# ── Stage 14.1: Cybersecurity Intelligence ────────────────────────────────
+# Authorized-security domain. Every assessment requires an active
+# SecurityAuthorizationScope; enforcement lives in app/security/service.py
+# and is re-checked inside the job handler — the API is never the only
+# gate.
+
+
+class SecurityAuthorizationScope(Base):
+    """Explicit authorization for security assessments against registered
+    targets. States: pending -> active -> suspended|revoked; expired is
+    derived from ``expires_at`` (and persisted lazily on access)."""
+
+    __tablename__ = "security_authorization_scopes"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending",
+        nullable=False)
+    # [{"type": "domain"|"ip"|"ip_range"|"asset"|"url", "value": "..."}]
+    authorized_targets_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list)
+    permitted_types_json: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list)
+    prohibited_types_json: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list)
+    authorization_ref: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    valid_from: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    max_requests_per_minute: Mapped[int] = mapped_column(
+        Integer, default=30, server_default="30", nullable=False)
+    max_concurrent_jobs: Mapped[int] = mapped_column(
+        Integer, default=2, server_default="2", nullable=False)
+    # [{"days": [0-6], "start": "HH:MM", "end": "HH:MM"}] in UTC; empty = always
+    allowed_windows_json: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    approved_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    approved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    suspended_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    suspended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    revoked_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','active','suspended','expired','revoked')",
+            name="ck_sec_scope_status"),
+        Index("ix_sec_scope_project_status", "project_id", "status"),
+    )
+
+
+class SecurityAsset(Base):
+    """Asset ownership record — a registered thing that may be referenced
+    by authorization scopes."""
+
+    __tablename__ = "security_assets"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    asset_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    value: Mapped[str] = mapped_column(String(500), nullable=False)
+    owner_contact: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "asset_type IN ('domain','hostname','ip','ip_range','url','other')",
+            name="ck_sec_asset_type"),
+        Index("ix_sec_asset_project", "project_id", "created_at"),
+    )
+
+
+class SecurityPolicy(Base):
+    """Project-level assessment policy — additional rules layered on top
+    of per-scope authorization."""
+
+    __tablename__ = "security_policies"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False)
+    # {"prohibited_types": [...], "allowed_types": [...],
+    #  "max_targets_per_request": int, "require_approval": bool}
+    rules_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_sec_policy_project", "project_id", "enabled"),
+    )
+
+
+class SecurityScanProfile(Base):
+    """Reusable scan profile — assessment type + parameters bound to a
+    scope (optionally) for repeatable authorized assessments."""
+
+    __tablename__ = "security_scan_profiles"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="SET NULL"),
+        nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    assessment_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    parameters_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    timeout_seconds: Mapped[int] = mapped_column(
+        Integer, default=300, server_default="300", nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="default", server_default="default",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_sec_profile_project", "project_id", "created_at"),
+    )
+
+
+class SecurityAssessment(Base):
+    """A requested/authorized security assessment — the security job
+    record. ``job_id`` links the Stage 12 job that executes it."""
+
+    __tablename__ = "security_assessments"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="RESTRICT"),
+        nullable=False, index=True)
+    scan_profile_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_scan_profiles.id", ondelete="SET NULL"),
+        nullable=True)
+    assessment_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    target: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="requested", server_default="requested",
+        nullable=False)
+    # Full policy decision record: every check, pass/fail, reason.
+    policy_decision_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    requested_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    result_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','authorized','running','completed',"
+            "'blocked','failed','cancelled')",
+            name="ck_sec_assessment_status"),
+        Index("ix_sec_assessment_project_created",
+              "project_id", "created_at"),
+        Index("ix_sec_assessment_scope_status", "scope_id", "status"),
+    )
+
+
+class SecurityAuditEvent(Base):
+    """Append-only security audit trail. Application interfaces only ever
+    INSERT rows — there are no update/delete paths."""
+
+    __tablename__ = "security_audit_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    assessment_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    details_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_sec_audit_project_created", "project_id", "created_at"),
+        Index("ix_sec_audit_scope", "scope_id", "created_at"),
+        Index("ix_sec_audit_assessment", "assessment_id"),
+    )
+
+# ── Stage 14.2: authorized asset discovery & inventory ────────────────────
+
+
+class SecurityInventoryAsset(Base):
+    """Discovered/registered asset in the project inventory.
+
+    ``identifier`` is the normalized dedup key (lowercase host, canonical
+    IP/CIDR, normalized URL). Uniqueness is (project_id, asset_type,
+    identifier) — repeated discovery updates ``last_seen_at`` instead of
+    creating duplicates. Assets are never deleted when a source stops
+    reporting them; ``miss_count``/``state`` track that honestly.
+    """
+
+    __tablename__ = "security_inventory_assets"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # scope that authorized the discovery; NULL for manual imports
+    scope_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    asset_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    identifier: Mapped[str] = mapped_column(String(500), nullable=False)
+    parent_asset_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="SET NULL"),
+        nullable=True)
+    discovery_source: Mapped[str] = mapped_column(
+        String(40), default="manual", server_default="manual",
+        nullable=False)
+    verification_state: Mapped[str] = mapped_column(
+        String(20), default="unverified", server_default="unverified",
+        nullable=False)
+    # active | inactive — inactive after repeated discovery misses
+    state: Mapped[str] = mapped_column(
+        String(20), default="active", server_default="active",
+        nullable=False)
+    miss_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False)
+    risk_state: Mapped[str] = mapped_column(
+        String(20), default="unknown", server_default="unknown",
+        nullable=False)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        String(100), default="system", server_default="system",
+        nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "asset_type IN ('domain','subdomain','hostname','ip','ip_range',"
+            "'url','service','certificate','technology','cloud_endpoint',"
+            "'api')",
+            name="ck_sec_inv_asset_type"),
+        CheckConstraint(
+            "verification_state IN ('unverified','verified','invalid')",
+            name="ck_sec_inv_verification"),
+        CheckConstraint(
+            "state IN ('active','inactive')", name="ck_sec_inv_state"),
+        CheckConstraint(
+            "risk_state IN ('unknown','none','low','medium','high','critical')",
+            name="ck_sec_inv_risk"),
+        UniqueConstraint("project_id", "asset_type", "identifier",
+                         name="uq_sec_inv_asset_dedup"),
+        Index("ix_sec_inv_project_type", "project_id", "asset_type"),
+        Index("ix_sec_inv_scope", "scope_id", "last_seen_at"),
+    )
+
+
+class SecurityAssetRelationship(Base):
+    """Evidence-backed edge between two inventory assets.
+
+    ``evidence_json`` records what produced the link (DNS record, CT
+    entry, HTTP observation…) so relationships are never assumed.
+    """
+
+    __tablename__ = "security_asset_relationships"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    source_asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    target_asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    relationship_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    discovery_source: Mapped[str] = mapped_column(
+        String(40), default="manual", server_default="manual",
+        nullable=False)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), onupdate=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "relationship_type IN ('resolves_to','delegates_to','hosts',"
+            "'covers','issued_for','runs_service','uses_technology',"
+            "'parent_of','same_host')",
+            name="ck_sec_rel_type"),
+        UniqueConstraint(
+            "project_id", "source_asset_id", "target_asset_id",
+            "relationship_type", "discovery_source",
+            name="uq_sec_rel_dedup"),
+        Index("ix_sec_rel_target", "target_asset_id"),
+    )
+
+
+class SecurityDiscoveryRun(Base):
+    """A bounded, authorization-gated discovery job record."""
+
+    __tablename__ = "security_discovery_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="RESTRICT"),
+        nullable=False, index=True)
+    # SecurityAssessment rows created per method — the enforcement audit
+    assessment_ids_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    methods_json: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list)
+    targets_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="requested", server_default="requested",
+        nullable=False)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','authorized','running','completed',"
+            "'partial','failed','blocked','cancelled')",
+            name="ck_sec_disc_status"),
+        Index("ix_sec_disc_project_created", "project_id", "created_at"),
+    )
+
+
+class SecurityAssetEvent(Base):
+    """Append-only change history for inventory assets."""
+
+    __tablename__ = "security_asset_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    details_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_sec_asset_event_asset", "asset_id", "created_at"),
+    )
+
+
+# ── Stage 14.3: vulnerability intelligence ────────────────────────────────
+
+
+class SecuritySoftwareComponent(Base):
+    """Identified software running on an authorized asset.
+
+    Versions are only recorded when real evidence exists (explicit
+    inventory entry or verified detection). ``version`` stays NULL when
+    unknown — weak fingerprints never invent versions.
+    """
+
+    __tablename__ = "security_software_components"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    vendor: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    product: Mapped[str] = mapped_column(String(200), nullable=False)
+    component: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    version: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    ecosystem: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    version_confidence: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unknown",
+        server_default="unknown")
+    detection_source: Mapped[str] = mapped_column(
+        String(60), nullable=False, default="manual",
+        server_default="manual")
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "version_confidence IN ('high','medium','low','unknown')",
+            name="ck_sec_sw_version_confidence"),
+        Index("ix_sec_sw_asset", "asset_id"),
+        Index("ix_sec_sw_product", "project_id", "product"),
+    )
+
+
+class SecurityVulnCacheEntry(Base):
+    """TTL cache for public vulnerability feed responses."""
+
+    __tablename__ = "security_vuln_cache"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    source: Mapped[str] = mapped_column(String(30), nullable=False)
+    cache_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("source", "cache_key",
+                         name="uq_sec_vuln_cache_key"),
+        Index("ix_sec_vuln_cache_fetched", "source", "fetched_at"),
+    )
+
+
+class SecurityVulnScanRun(Base):
+    """One authorized vulnerability-intelligence scan over software
+    components of in-scope assets."""
+
+    __tablename__ = "security_vuln_scan_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    assessment_ids_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    component_ids_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="requested",
+        server_default="requested")
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','authorized','running','completed',"
+            "'partial','failed','blocked','cancelled')",
+            name="ck_sec_vuln_scan_status"),
+    )
+
+
+class SecurityFinding(Base):
+    """A vulnerability finding correlated to an inventory asset."""
+
+    __tablename__ = "security_findings"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    component_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_software_components.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    cve_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    vuln_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    state: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="needs_verification",
+        server_default="needs_verification")
+    confidence: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="low",
+        server_default="low")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    suppression_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="unknown",
+        server_default="unknown")
+    cvss_score: Mapped[Optional[float]] = mapped_column(
+        Float, nullable=True)
+    cisa_kev: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    affected_version: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    remediation_json: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True)
+    published_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    modified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_checked_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('confirmed','probable','potential',"
+            "'not_affected','needs_verification')",
+            name="ck_sec_finding_state"),
+        CheckConstraint(
+            "confidence IN ('high','medium','low')",
+            name="ck_sec_finding_confidence"),
+        CheckConstraint(
+            "status IN ('open','suppressed','resolved','false_positive')",
+            name="ck_sec_finding_status"),
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','none','unknown')",
+            name="ck_sec_finding_severity"),
+        UniqueConstraint("project_id", "asset_id", "vuln_id",
+                         name="uq_sec_finding_dedup"),
+        Index("ix_sec_finding_severity", "project_id", "severity"),
+        Index("ix_sec_finding_state", "project_id", "state"),
+    )
+
+
+class SecurityConfigAssessmentRun(Base):
+    """One authorized security-configuration & exposure assessment over
+    inventory assets (Stage 14.4)."""
+
+    __tablename__ = "security_config_assessment_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    assessment_ids_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    asset_ids_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    check_ids_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="requested",
+        server_default="requested")
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','authorized','running','completed',"
+            "'partial','failed','blocked','cancelled')",
+            name="ck_sec_config_run_status"),
+    )
+
+
+class SecurityConfigFinding(Base):
+    """A configuration/exposure check result for an inventory asset.
+
+    One row per (project, asset, check) — re-assessment refreshes the
+    row; ``run_id``/``checked_at`` point at the latest assessment."""
+
+    __tablename__ = "security_config_findings"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_config_assessment_runs.id",
+                   ondelete="SET NULL"),
+        nullable=True, index=True)
+    check_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    check_title: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    result: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="unable_to_verify",
+        server_default="unable_to_verify")
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="info",
+        server_default="info")
+    confidence: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="low",
+        server_default="low")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    suppression_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    remediation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    method: Mapped[Optional[str]] = mapped_column(
+        String(40), nullable=True)
+    checked_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "result IN ('passed','failed','warning','not_applicable',"
+            "'unable_to_verify')",
+            name="ck_sec_config_result"),
+        CheckConstraint(
+            "confidence IN ('high','medium','low')",
+            name="ck_sec_config_confidence"),
+        CheckConstraint(
+            "status IN ('open','acknowledged','resolved','false_positive')",
+            name="ck_sec_config_status"),
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','info')",
+            name="ck_sec_config_severity"),
+        UniqueConstraint("project_id", "asset_id", "check_id",
+                         name="uq_sec_config_finding_dedup"),
+        Index("ix_sec_config_result", "project_id", "result"),
+        Index("ix_sec_config_check", "project_id", "check_id"),
+    )
+
+
+class SecurityThreatSyncRun(Base):
+    """One threat-intelligence ingestion + correlation run (Stage 14.5).
+
+    Unlike target assessments, a sync never contacts authorized assets —
+    it fetches *public* threat feeds and correlates them against
+    inventory that was already authorized/discovered. It therefore has
+    no scope/assessment gate, but still honours the project kill switch
+    and records audit events.
+    """
+
+    __tablename__ = "security_threat_sync_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True, index=True)
+    feeds_json: Mapped[Optional[list[Any]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="requested",
+        server_default="requested")
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), default="system", server_default="system",
+        nullable=False)
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','running','completed','partial',"
+            "'failed','blocked','cancelled')",
+            name="ck_sec_threat_run_status"),
+        Index("ix_sec_threat_run_project", "project_id", "created_at"),
+    )
+
+
+class SecurityThreatIndicator(Base):
+    """Normalized indicator of compromise (IOC) ingested from a
+    threat-intelligence feed.
+
+    Feed content is untrusted input: values are normalized and
+    truncated, raw payloads are stored sanitized and bounded, and
+    nothing from a feed is ever executed. ``status`` tracks feed-side
+    lifecycle: active → expired (past ``expires_at`` or not re-observed
+    within the source TTL) / revoked (feed withdrew it).
+    """
+
+    __tablename__ = "security_threat_indicators"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    indicator_type: Mapped[str] = mapped_column(
+        String(20), nullable=False)
+    value: Mapped[str] = mapped_column(String(500), nullable=False)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    source_ref: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True)
+    confidence: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="medium",
+        server_default="medium")
+    context_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    raw_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    published_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active",
+        server_default="active")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "indicator_type IN ('ip','domain','url','hash','cve','other')",
+            name="ck_sec_threat_ind_type"),
+        CheckConstraint(
+            "confidence IN ('high','medium','low')",
+            name="ck_sec_threat_ind_confidence"),
+        CheckConstraint(
+            "status IN ('active','expired','revoked')",
+            name="ck_sec_threat_ind_status"),
+        UniqueConstraint("project_id", "source", "indicator_type", "value",
+                         name="uq_sec_threat_ind_dedup"),
+        Index("ix_sec_threat_ind_project_type",
+              "project_id", "indicator_type", "status"),
+        Index("ix_sec_threat_ind_value", "project_id", "value"),
+    )
+
+
+class SecurityThreatAlert(Base):
+    """Evidence-backed correlation between a threat indicator and
+    project assets / vulnerability or configuration findings.
+
+    ``match_type`` distinguishes direct matches (indicator equals an
+    asset identifier or finding CVE), contextual associations (related
+    domain/IP via inventory relationships) and weak matches (indicator
+    type cannot be tied to a specific asset). Alerts never assert that
+    an asset *is* compromised — they report that defensive intelligence
+    matched authorized infrastructure.
+    """
+
+    __tablename__ = "security_threat_alerts"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    indicator_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_threat_indicators.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    asset_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    finding_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_findings.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    component_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_software_components.id",
+                   ondelete="SET NULL"),
+        nullable=True)
+    match_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="weak",
+        server_default="weak")
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="medium",
+        server_default="medium")
+    confidence: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="medium",
+        server_default="medium")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    suppression_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_threat_sync_runs.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    dedup_key: Mapped[str] = mapped_column(
+        String(80), nullable=False)
+    acknowledged_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "match_type IN ('direct','contextual','weak')",
+            name="ck_sec_threat_alert_match"),
+        CheckConstraint(
+            "confidence IN ('high','medium','low')",
+            name="ck_sec_threat_alert_confidence"),
+        CheckConstraint(
+            "status IN ('open','acknowledged','suppressed','resolved',"
+            "'false_positive')",
+            name="ck_sec_threat_alert_status"),
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','info')",
+            name="ck_sec_threat_alert_severity"),
+        UniqueConstraint("project_id", "dedup_key",
+                         name="uq_sec_threat_alert_dedup"),
+        Index("ix_sec_threat_alert_status", "project_id", "status"),
+        Index("ix_sec_threat_alert_severity", "project_id", "severity"),
+    )
+
+
+class SecurityRiskSyncRun(Base):
+    """One risk-prioritization pass over vulnerability, configuration
+    and threat-correlation findings (Stage 14.6).
+
+    A risk sync never contacts targets or feeds — it re-reads findings
+    already produced by authorized assessments and recomputes explainable
+    risk scores. Honors the project kill switch and audit trail.
+    """
+
+    __tablename__ = "security_risk_sync_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="requested",
+        server_default="requested")
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), default="system", server_default="system",
+        nullable=False)
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested','running','completed','partial',"
+            "'failed','blocked','cancelled')",
+            name="ck_sec_risk_run_status"),
+        Index("ix_sec_risk_run_project", "project_id", "created_at"),
+    )
+
+
+class SecurityRiskItem(Base):
+    """Unified, explainably-scored remediation item (Stage 14.6).
+
+    Normalizes one open issue from vulnerability findings, configuration
+    findings or threat-correlation findings while preserving the source
+    identity (``source_type`` + ``source_id``) and evidence. ``score``
+    is produced by a versioned, deterministic function — ``factors_json``
+    exposes every contribution and ``score_version`` pins the algorithm.
+    ``severity``/``confidence``/``business_impact`` stay separate axes;
+    a missing input contributes zero and is listed under ``missing`` —
+    scores are never inflated by absent information.
+    """
+
+    __tablename__ = "security_risk_items"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    source_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    asset_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="unknown",
+        server_default="unknown")
+    confidence: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="low",
+        server_default="low")
+    business_impact: Mapped[Optional[str]] = mapped_column(
+        String(12), nullable=True)
+    score: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.0, server_default="0")
+    band: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="info",
+        server_default="info")
+    score_version: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="risk-v1",
+        server_default="risk-v1")
+    factors_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    recommendation_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    status_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    resolution_ref: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    status_changed_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    status_changed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "source_type IN ('vuln_finding','config_finding',"
+            "'threat_alert')",
+            name="ck_sec_risk_item_source"),
+        CheckConstraint(
+            "confidence IN ('high','medium','low')",
+            name="ck_sec_risk_item_confidence"),
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','info',"
+            "'unknown','none')",
+            name="ck_sec_risk_item_severity"),
+        CheckConstraint(
+            "band IN ('critical','high','medium','low','info')",
+            name="ck_sec_risk_item_band"),
+        CheckConstraint(
+            "status IN ('open','accepted','in_progress','resolved',"
+            "'risk_accepted','false_positive','reopened')",
+            name="ck_sec_risk_item_status"),
+        CheckConstraint(
+            "business_impact IS NULL OR business_impact IN "
+            "('critical','high','medium','low')",
+            name="ck_sec_risk_item_impact"),
+        UniqueConstraint("project_id", "source_type", "source_id",
+                         name="uq_sec_risk_item_dedup"),
+        Index("ix_sec_risk_item_band", "project_id", "band"),
+        Index("ix_sec_risk_item_status", "project_id", "status"),
+        Index("ix_sec_risk_item_asset", "project_id", "asset_id"),
+    )
+
+
+class SecurityRiskItemEvent(Base):
+    """Append-only remediation status history for a risk item."""
+
+    __tablename__ = "security_risk_item_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    item_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_risk_items.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    from_status: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    actor: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    resolution_ref: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_sec_risk_event_item", "item_id", "created_at"),
+    )
+
+
+# ── Stage 14.7: security monitoring & incident intelligence ───────────────
+
+
+class SecurityMonitorRun(Base):
+    """One defensive monitoring pass over persisted security state.
+
+    Runs diff the current observation snapshot (inventory, DNS/TLS
+    probe, software, vulnerability/config/threat findings, risk items)
+    against the previous completed run and emit deduplicated security
+    events for meaningful changes. ``snapshot_json`` stores the full
+    per-dimension observation map so the next run can diff against it.
+    Temporary source failures mark a dimension ``error`` — they never
+    produce disappearance events.
+    """
+
+    __tablename__ = "security_monitor_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    trigger: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="manual",
+        server_default="manual")
+    schedule_name: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True)
+    # {"scope_id": ..., "dimensions": [...], "asset_limit": int}
+    config_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="requested", server_default="requested",
+        nullable=False)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    snapshot_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(100), nullable=False, default="system",
+        server_default="system")
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "trigger IN ('manual','scheduled','workflow')",
+            name="ck_sec_monitor_trigger"),
+        CheckConstraint(
+            "status IN ('requested','authorized','running','completed',"
+            "'partial','failed','blocked','cancelled')",
+            name="ck_sec_monitor_status"),
+        Index("ix_sec_monitor_project_created",
+              "project_id", "created_at"),
+        Index("ix_sec_monitor_active",
+              "project_id", "status"),
+    )
+
+
+class SecurityMonitorEvent(Base):
+    """A deduplicated defensive security event / alert.
+
+    ``dedup_key`` identifies the underlying condition (e.g.
+    ``vuln_confirmed:<finding_id>``). While an open/acknowledged event
+    exists for a key, repeats only bump ``occurrences``/
+    ``last_seen_at`` — alert history is preserved, not duplicated.
+    """
+
+    __tablename__ = "security_monitor_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_monitor_runs.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="info",
+        server_default="info")
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    asset_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_inventory_assets.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    refs_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    dedup_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    occurrences: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1")
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    acknowledged_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    resolved_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    resolution_note: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','info')",
+            name="ck_sec_mon_event_severity"),
+        CheckConstraint(
+            "status IN ('open','acknowledged','resolved')",
+            name="ck_sec_mon_event_status"),
+        # at most one live (open/acknowledged) event per dedup key —
+        # resolved events may recur as new rows
+        Index(
+            "uq_sec_mon_event_live_dedup",
+            "project_id", "dedup_key",
+            unique=True,
+            postgresql_where=text(
+                "status IN ('open','acknowledged')"),
+            sqlite_where=text("status IN ('open','acknowledged')"),
+        ),
+        Index("ix_sec_mon_event_status", "project_id", "status"),
+        Index("ix_sec_mon_event_type", "project_id", "event_type"),
+    )
+
+
+class SecurityIncident(Base):
+    """A security incident record aggregating events, findings and
+    assets under investigation.
+
+    Creating an incident records that an operator is investigating —
+    it never asserts confirmed compromise. ``related_json`` carries
+    typed references (``asset_ids``, ``finding_ids``, ``event_ids``,
+    ``risk_item_ids``) resolved at read time.
+    """
+
+    __tablename__ = "security_incidents"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    severity: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="medium",
+        server_default="medium")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open",
+        server_default="open")
+    owner: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    related_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    resolution_notes: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    resolved_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    closed_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    closed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "severity IN ('critical','high','medium','low','info')",
+            name="ck_sec_incident_severity"),
+        CheckConstraint(
+            "status IN ('open','investigating','contained','resolved',"
+            "'closed')",
+            name="ck_sec_incident_status"),
+        Index("ix_sec_incident_status", "project_id", "status"),
+        Index("ix_sec_incident_created", "project_id", "created_at"),
+    )
+
+
+class SecurityIncidentEvent(Base):
+    """Append-only timeline entry for an incident (notes, status
+    changes, evidence, assignments, links)."""
+
+    __tablename__ = "security_incident_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    incident_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_incidents.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    actor: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('created','status_change','note','evidence',"
+            "'assignment','link','resolution')",
+            name="ck_sec_incident_event_kind"),
+        Index("ix_sec_incident_event_timeline",
+              "incident_id", "created_at"),
+    )
+
+
+
+# ── Stage 14.8 — autonomous defensive operations & acceptance ─────────────
+
+
+class SecurityAutonomyPolicy(Base):
+    """Per-project bounded-autonomy policy.
+
+    ``level``: manual (every run human-initiated), assisted (UGA may
+    recommend next operations; runs still human-approved),
+    pre_authorized (UGA may run explicitly permitted bounded steps
+    without a fresh human request — anything outside still requires a
+    SecurityApproval).
+    """
+
+    __tablename__ = "security_autonomy_policies"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    level: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual",
+        nullable=False)
+    # step names permitted to run without per-step approval under
+    # pre_authorized; empty/None = all registered non-intrusive steps
+    allowed_steps_json: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True)
+    # bounded limits enforced on autonomous runs
+    limits_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    updated_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "level IN ('manual','assisted','pre_authorized')",
+            name="ck_sec_autonomy_level"),
+        Index("uq_sec_autonomy_project", "project_id", unique=True),
+    )
+
+
+class SecurityApproval(Base):
+    """Explicit human approval for elevated security actions.
+
+    Approvals are never inferred: each row binds one approval_type to
+    a payload, has an expiry, and records who decided.
+    """
+
+    __tablename__ = "security_approvals"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    approval_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending",
+        nullable=False)
+    summary: Mapped[str] = mapped_column(String(500), nullable=False)
+    payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    decided_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    decision_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "approval_type IN ('scope_expansion','new_method',"
+            "'limit_increase','risk_acceptance','intrusive_action',"
+            "'external_change')",
+            name="ck_sec_approval_type"),
+        CheckConstraint(
+            "status IN ('pending','approved','rejected','expired')",
+            name="ck_sec_approval_status"),
+        Index("ix_sec_approval_project_status",
+              "project_id", "status"),
+    )
+
+
+class SecurityWorkflow(Base):
+    """An orchestrated defensive workflow — chains the Stage 14.2–14.7
+    services (discovery, vuln intel, config assessment, threat
+    correlation, risk, monitoring, report) inside one auditable,
+    cancellable job."""
+
+    __tablename__ = "security_workflows"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("security_authorization_scopes.id", ondelete="SET NULL"),
+        nullable=True)
+    name: Mapped[str] = mapped_column(
+        String(200), nullable=False, default="defensive-workflow",
+        server_default="defensive-workflow")
+    autonomy_level: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="manual",
+        server_default="manual")
+    steps_json: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list)
+    params_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending",
+        nullable=False)
+    current_step: Mapped[Optional[str]] = mapped_column(
+        String(40), nullable=True)
+    stats_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    report_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    requested_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    cancel_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_requested_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','awaiting_approval',"
+            "'completed','partial','failed','blocked','cancelled')",
+            name="ck_sec_workflow_status"),
+        CheckConstraint(
+            "autonomy_level IN ('manual','assisted','pre_authorized')",
+            name="ck_sec_workflow_autonomy"),
+        Index("ix_sec_workflow_project_status",
+              "project_id", "status"),
+    )
+
+
+class SecurityWorkflowStep(Base):
+    """One step inside a workflow — links to the underlying stage run
+    (discovery/vuln/config/threat/risk/monitor) for provenance."""
+
+    __tablename__ = "security_workflow_steps"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    workflow_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("security_workflows.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    step: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending",
+        nullable=False)
+    run_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    run_type: Mapped[Optional[str]] = mapped_column(
+        String(60), nullable=True)
+    detail_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','running','completed','partial',"
+            "'blocked','skipped','failed','awaiting_approval',"
+            "'cancelled')",
+            name="ck_sec_wfstep_status"),
+        Index("uq_sec_wfstep", "workflow_id", "seq", unique=True),
+    )
+
+
+class SecurityReport(Base):
+    """Generated defensive security report — verified facts,
+    potential findings and unknowns kept distinct, with provenance
+    back to the underlying runs."""
+
+    __tablename__ = "security_reports"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    scope_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    workflow_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    title: Mapped[str] = mapped_column(
+        String(200), nullable=False, default="Security report",
+        server_default="Security report")
+    status: Mapped[str] = mapped_column(
+        String(20), default="final", server_default="final",
+        nullable=False)
+    report_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=dict)
+    generated_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="system",
+        server_default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft','final')", name="ck_sec_report_status"),
+        Index("ix_sec_report_project", "project_id", "created_at"),
+    )
+
+
+# ── Stage 15.2: Cross-product security & data boundaries ─────────────────
+
+class PortfolioSharePolicy(Base):
+    """Per-project sharing policy for cross-product intelligence.
+
+    Absence of a row means nothing is shared. 'share_kinds' lists the
+    knowledge kinds the project allows other projects to read.
+    """
+
+    __tablename__ = "portfolio_share_policies"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, unique=True, index=True)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    share_kinds: Mapped[list[Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=list, server_default="[]")
+    updated_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+
+class PortfolioSharedKnowledge(Base):
+    """Sanitized reusable knowledge explicitly published by a project.
+
+    Content is validated at publish time — raw PII, credentials and
+    private project records are rejected before persistence.
+    """
+
+    __tablename__ = "portfolio_shared_knowledge"
+
+    SHARE_KINDS = ("insight", "metric", "playbook", "learning")
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    published_by: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="default",
+        server_default="default")
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('insight','metric','playbook','learning')",
+            name="ck_portfolio_knowledge_kind"),
+        Index("ix_portfolio_knowledge_project", "project_id", "created_at"),
+    )
+
+
+class PortfolioAccessAudit(Base):
+    """Append-only audit of cross-project access and knowledge sharing."""
+
+    __tablename__ = "portfolio_access_audit"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    actor_owner: Mapped[str] = mapped_column(
+        String(120), nullable=False)
+    actor_project_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    target_project_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    details_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False, index=True)
+
+    __table_args__ = (
+        Index("ix_portfolio_audit_target", "target_project_id", "created_at"),
+    )
+
+
+# ── Stage 15.3: Universal knowledge & experience sharing ─────────────────
+
+class ReusableKnowledgeItem(Base):
+    """Reusable knowledge extracted from project experience (Stage 15.3).
+
+    Lifecycle: proposed -> validated -> deprecated | rejected.
+    Only 'validated' items are discoverable across projects, and only
+    when the source project's share policy permits the mapped kind.
+    Distinct from Stage 6 project-scoped KnowledgeItem.
+    """
+
+    __tablename__ = "reusable_knowledge_items"
+
+    KINDS = (
+        "learning", "experiment_outcome", "conversion",
+        "campaign_experiment", "prospect_pattern", "operational",
+    )
+    STATUSES = ("proposed", "validated", "deprecated", "rejected")
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    source_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    pattern: Mapped[str] = mapped_column(Text, nullable=False)
+    context_tags: Mapped[list[Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=list, server_default="[]")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="proposed",
+        server_default="proposed")
+    confidence: Mapped[float] = mapped_column(
+        Numeric(3, 2), nullable=False, default=0.4, server_default="0.4")
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1")
+    supersedes_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    dedup_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    provenance_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    extracted_by: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="deterministic",
+        server_default="deterministic")
+    validated_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    validated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    status_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('learning','experiment_outcome','conversion',"
+            "'campaign_experiment','prospect_pattern','operational')",
+            name="ck_reusable_knowledge_kind"),
+        CheckConstraint(
+            "status IN ('proposed','validated','deprecated','rejected')",
+            name="ck_reusable_knowledge_status"),
+        UniqueConstraint(
+            "source_project_id", "dedup_key", "version",
+            name="uq_reusable_knowledge_dedup_version"),
+        Index("ix_reusable_knowledge_status", "status", "kind"),
+    )
+
+
+# ── Stage 15.4: Cross-product pattern recognition ────────────────────────
+
+class PortfolioPattern(Base):
+    """Cross-project pattern identified from reusable knowledge.
+
+    Deterministic clustering of validated ReusableKnowledgeItems across
+    projects. Requires >=2 distinct source projects; confidence grows
+    with evidence. Re-analysis updates in place (signature dedup).
+    """
+
+    __tablename__ = "portfolio_patterns"
+
+    TYPES = (
+        "repeated_success", "repeated_failure", "audience_similarity",
+        "acquisition_opportunity", "retention_pattern",
+        "conversion_bottleneck", "operational_inefficiency",
+        "repeated_pattern",
+    )
+    STATUSES = ("proposed", "validated", "rejected", "deprecated")
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    pattern_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    signature: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="proposed",
+        server_default="proposed")
+    confidence: Mapped[float] = mapped_column(
+        Numeric(3, 2), nullable=False, default=0.3, server_default="0.3")
+    scope: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unverified",
+        server_default="unverified")
+    applicability_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    project_ids: Mapped[list[Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=list, server_default="[]")
+    item_ids: Mapped[list[Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=list, server_default="[]")
+    analysis_run: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "pattern_type IN ('repeated_success','repeated_failure',"
+            "'audience_similarity','acquisition_opportunity',"
+            "'retention_pattern','conversion_bottleneck',"
+            "'operational_inefficiency','repeated_pattern')",
+            name="ck_portfolio_patterns_type"),
+        CheckConstraint(
+            "status IN ('proposed','validated','rejected','deprecated')",
+            name="ck_portfolio_patterns_status"),
+        CheckConstraint(
+            "scope IN ('universal','industry_specific','project_specific',"
+            "'unverified')",
+            name="ck_portfolio_patterns_scope"),
+        UniqueConstraint("signature", name="uq_portfolio_patterns_sig"),
+        Index("ix_portfolio_patterns_status", "status", "pattern_type"),
+    )
+
+
+# ── Stage 15.5: Intelligent strategy transfer ────────────────────────────
+
+class StrategyTransfer(Base):
+    """Adaptation of validated cross-product knowledge/strategy from a
+    source project to a destination project.
+
+    A transfer is a RECOMMENDATION, never an executable action. It must be
+    explicitly approved before any destination strategy is drafted, and
+    even then the draft flows through existing Stage 7/11 approval gates.
+    """
+
+    __tablename__ = "strategy_transfers"
+
+    STATUSES = ("proposed", "approved", "rejected", "expired")
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    source_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    dest_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="proposed",
+        server_default="proposed")
+    suitability: Mapped[float] = mapped_column(
+        Numeric(3, 2), nullable=False, default=0.0, server_default="0.0")
+    factors_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    recommendation_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_strategy_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    approved_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    approved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    outcome_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('proposed','approved','rejected','expired')",
+            name="ck_strategy_transfers_status"),
+        Index("ix_strategy_transfers_dest", "dest_project_id", "status"),
+    )
+
+
+# ── Stage 15.7: Multi-product planning & orchestration ───────────────────
+
+class OrchestrationRun(Base):
+    """Portfolio-level orchestration run coordinating project-scoped steps
+    through the existing job/worker infrastructure."""
+
+    __tablename__ = "orchestration_runs"
+
+    STATUSES = (
+        "planned", "running", "paused", "completed",
+        "partial", "failed", "cancelled",
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    owner: Mapped[str] = mapped_column(String(120), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="planned",
+        server_default="planned")
+    idempotency_key: Mapped[Optional[str]] = mapped_column(
+        String(80), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(120), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planned','running','paused','completed',"
+            "'partial','failed','cancelled')",
+            name="ck_orchestration_runs_status"),
+        UniqueConstraint("owner", "idempotency_key",
+                         name="uq_orch_run_idem"),
+        Index("ix_orch_runs_owner_status", "owner", "status"),
+    )
+
+
+class OrchestrationStep(Base):
+    """One project-scoped unit of work inside an orchestration run.
+
+    Executed via the existing Job queue (job_type='orchestration.step'),
+    so worker recovery, retries and audit come for free.
+    """
+
+    __tablename__ = "orchestration_steps"
+
+    ACTIONS = ("knowledge.extract", "portfolio.assess", "noop.verify")
+    STATUSES = (
+        "pending", "running", "completed", "failed",
+        "skipped", "cancelled",
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("orchestration_runs.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    action: Mapped[str] = mapped_column(String(60), nullable=False)
+    depends_on: Mapped[list[Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=False, default=list, server_default="[]")
+    priority: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0")
+    deadline: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    required_capability: Mapped[Optional[str]] = mapped_column(
+        String(60), nullable=True)
+    requires_approval: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending",
+        server_default="pending")
+    job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    result_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    expected_outcome: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    risk: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('knowledge.extract','portfolio.assess','noop.verify')",
+            name="ck_orch_steps_action"),
+        CheckConstraint(
+            "status IN ('pending','running','completed','failed',"
+            "'skipped','cancelled')",
+            name="ck_orch_steps_status"),
+        UniqueConstraint("run_id", "seq", name="uq_orch_step_seq"),
+        Index("ix_orch_steps_run_status", "run_id", "status"),
+    )
+
+
+# ── Stage 15.8: Governed cross-product execution ─────────────────────────
+
+class OrchestrationApproval(Base):
+    """Human approval gate for governed orchestration steps.
+
+    A step with requires_approval=True cannot dispatch until an
+    'approved' approval row exists for it. Denial/expy skips the step.
+    """
+
+    __tablename__ = "orchestration_approvals"
+
+    STATUSES = ("pending", "approved", "denied", "expired")
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("orchestration_steps.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("orchestration_runs.id", ondelete="CASCADE"),
+        nullable=False)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False)
+    action: Mapped[str] = mapped_column(String(60), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    expected_cost: Mapped[Optional[float]] = mapped_column(
+        Numeric(12, 4), nullable=True)
+    risks_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    scope_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending",
+        server_default="pending")
+    decided_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','approved','denied','expired')",
+            name="ck_orch_approvals_status"),
+        Index("ix_orch_approvals_step", "step_id", "status"),
+    )
+
+
+class OrchestrationControl(Base):
+    """Singleton global control for the orchestration engine.
+
+    key='global' row holds paused/execution_disabled flags — a global
+    kill that never bypasses project-level restrictions (steps still
+    revalidate their own scope/permissions when they run).
+    """
+
+    __tablename__ = "orchestration_controls"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    paused: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    execution_disabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    updated_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)

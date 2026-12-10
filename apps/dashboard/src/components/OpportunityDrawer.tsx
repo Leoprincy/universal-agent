@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   History,
@@ -10,7 +10,8 @@ import {
   User,
   X,
 } from "lucide-react";
-import { getOpportunityHistory, listAssociatedResearch, unlinkResearch } from "../lib/api";
+import { feasibilityApi, feasibilityRunApi, getOpportunityHistory, listAssociatedResearch, unlinkResearch, pathwayApi, pathwayAnalysisApi, validationApi, validationRunApi } from "../lib/api";
+import type { FeasibilityAssessment, PathwayOption, ValidationAssessment } from "../lib/api";
 import type {
   AssociatedResearch,
   Opportunity,
@@ -288,17 +289,43 @@ export function OpportunityDrawer({
             const evidenceRefs = Array.isArray(meta.evidence_refs)
               ? (meta.evidence_refs as string[])
               : [];
+            const isIndirect = meta.discovery_method === "stage13_2_indirect_opportunity";
+            const connection = typeof meta.connection === "string" ? meta.connection : "";
+            const relType = typeof meta.relationship_type === "string" ? meta.relationship_type : "";
+            const declaredAssumptions = Array.isArray(meta.assumptions)
+              ? (meta.assumptions as string[])
+              : [];
             const hasContent =
               rows.some(([, v]) => v) || risks.length > 0 ||
               assumptions.length > 0 || evidenceRefs.length > 0 ||
+              connection || relType || declaredAssumptions.length > 0 ||
               meta.simulated === true || meta.generated_by;
             if (!hasContent) return null;
             return (
               <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col gap-2 text-xs">
                 <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
-                  Intelligence analysis{meta.simulated ? " (simulated)" : ""}
+                  {isIndirect ? "Indirect opportunity (hypothesis)" : "Intelligence analysis"}
+                  {meta.simulated ? " (simulated)" : ""}
                   {meta.generated_by ? ` — ${String(meta.generated_by)}` : ""}
                 </span>
+                {isIndirect && relType && (
+                  <div>
+                    <span className="text-neutral-500">Relationship type: </span>
+                    <span className="text-violet-300 font-mono text-[10px]">{relType.replace(/_/g, " ")}</span>
+                  </div>
+                )}
+                {connection && (
+                  <div>
+                    <span className="text-neutral-500">Connection: </span>
+                    <span className="text-neutral-200">{connection}</span>
+                  </div>
+                )}
+                {declaredAssumptions.length > 0 && (
+                  <div>
+                    <span className="text-neutral-500">Assumptions: </span>
+                    <span className="text-neutral-400 italic">{declaredAssumptions.join("; ")}</span>
+                  </div>
+                )}
                 {rows.map(([label, v]) =>
                   v ? (
                     <div key={label}>
@@ -331,6 +358,15 @@ export function OpportunityDrawer({
               </div>
             );
           })()}
+
+          {/* Alternative pathway comparison (Stage 13.4) */}
+          <PathwayComparison projectId={projectId} opportunityId={opportunity.id} />
+
+          {/* Evidence validation (Stage 13.5) */}
+          <ValidationPanel projectId={projectId} opportunityId={opportunity.id} />
+
+          {/* Feasibility & risk (Stage 13.6) */}
+          <FeasibilityPanel projectId={projectId} opportunityId={opportunity.id} />
 
           {/* Evidence / Research Association Section */}
           <div className="flex flex-col gap-3">
@@ -440,5 +476,505 @@ export function OpportunityDrawer({
         />
       )}
     </>
+  );
+}
+
+// ─── Stage 13.4: alternative pathway comparison ─────────────────────────────
+
+const DIM_LABELS: [keyof PathwayOption, string][] = [
+  ["estimated_cost", "Cost"],
+  ["complexity", "Complexity"],
+  ["time_to_value", "Time to value"],
+  ["scalability", "Scalability"],
+  ["risk", "Risk"],
+  ["potential_value", "Potential value"],
+];
+
+function PathwayComparison({ projectId, opportunityId }: { projectId: string; opportunityId: string }) {
+  const [options, setOptions] = useState<PathwayOption[]>([]);
+  const [runs, setRuns] = useState<{ id: string; status: string; parameters?: Record<string, unknown> | null }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [opts, runList] = await Promise.all([
+        pathwayApi.list(projectId, { opportunityId }),
+        pathwayAnalysisApi.list(projectId),
+      ]);
+      setOptions(opts.items);
+      setRuns(runList.items.slice(0, 3));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load pathways");
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId, opportunityId]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!runs.some((r) => r.status === "pending" || r.status === "running")) return;
+    const t = setInterval(() => void load(), 5000);
+    return () => clearInterval(t);
+  }, [runs, load]);
+
+  const analyze = async () => {
+    setAnalyzing(true);
+    setError(null);
+    try {
+      await pathwayAnalysisApi.create(projectId, { opportunity_id: opportunityId });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  if (options.length === 0 && runs.length === 0 && !loading) return null;
+
+  const rec = options.find((o) => o.is_recommended);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+          Alternative pathways{options.length > 0 ? ` (${options.length})` : ""}
+        </span>
+        <button
+          className="text-[11px] px-2 py-1 rounded border border-violet-500/40 text-violet-300 hover:bg-violet-500/10 disabled:opacity-50"
+          onClick={() => void analyze()}
+          disabled={analyzing}
+        >
+          {analyzing ? "Analyzing…" : "Compare alternatives"}
+        </button>
+      </div>
+
+      {runs.map((r) => (
+        <div key={r.id} className="text-[10px] text-neutral-500">
+          pathway run {r.id.slice(0, 8)} · {r.status}
+        </div>
+      ))}
+      {error && <div className="text-[11px] text-rose-400">{error}</div>}
+
+      {options.length > 0 && (
+        <div className="rounded-xl border border-white/10 overflow-hidden">
+          {/* Comparison matrix */}
+          <table className="w-full text-[11px]">
+            <thead>
+              <tr className="bg-white/[0.03] text-neutral-500 text-left">
+                <th className="px-3 py-2 font-medium">Pathway</th>
+                {DIM_LABELS.map(([, label]) => (
+                  <th key={label} className="px-2 py-2 font-medium">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {options.map((o) => (
+                <tr
+                  key={o.id}
+                  className="border-t border-white/5 cursor-pointer hover:bg-white/[0.02]"
+                  onClick={() => setExpanded(expanded === o.id ? null : o.id)}
+                >
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-1.5">
+                      {o.is_recommended && (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">RECOMMENDED</span>
+                      )}
+                      <span className="text-neutral-200 font-medium leading-tight">{o.title}</span>
+                    </div>
+                    <div className="text-[9px] text-neutral-500 mt-0.5">{o.pathway_type.replace(/_/g, " ")}</div>
+                  </td>
+                  {DIM_LABELS.map(([key]) => {
+                    const v = o[key];
+                    return (
+                      <td key={key} className="px-2 py-2 text-neutral-400">
+                        {v == null || v === "unknown" ? (
+                          <span className="italic text-neutral-600">unknown</span>
+                        ) : (
+                          <span className="capitalize">{String(v)}</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {rec?.recommendation_reasoning && (
+            <div className="px-3 py-2 border-t border-white/5 text-[11px] text-neutral-400">
+              <span className="text-neutral-500">Why recommended: </span>
+              {rec.recommendation_reasoning}
+            </div>
+          )}
+
+          {options.map((o) => expanded === o.id && (
+            <div key={o.id} className="px-3 py-3 border-t border-white/5 flex flex-col gap-2 text-[11px]">
+              <p className="text-neutral-300">{o.description}</p>
+              <div className="grid grid-cols-2 gap-3">
+                {o.advantages && o.advantages.length > 0 && (
+                  <div>
+                    <div className="text-[10px] uppercase text-emerald-400/80 mb-1">Advantages</div>
+                    <ul className="list-disc list-inside text-neutral-400 space-y-0.5">
+                      {o.advantages.map((a, i) => <li key={i}>{a}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {o.disadvantages && o.disadvantages.length > 0 && (
+                  <div>
+                    <div className="text-[10px] uppercase text-amber-400/80 mb-1">Disadvantages</div>
+                    <ul className="list-disc list-inside text-neutral-400 space-y-0.5">
+                      {o.disadvantages.map((a, i) => <li key={i}>{a}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              {o.prerequisites && o.prerequisites.length > 0 && (
+                <div><span className="text-neutral-500">Prerequisites: </span>{o.prerequisites.join("; ")}</div>
+              )}
+              {o.missing_information && o.missing_information.length > 0 && (
+                <div><span className="text-amber-300/80">Missing info: </span><span className="text-neutral-400">{o.missing_information.join("; ")}</span></div>
+              )}
+              {o.dependencies && o.dependencies.length > 0 && (
+                <div><span className="text-neutral-500">Dependencies: </span>{o.dependencies.join("; ")}</div>
+              )}
+              <div className="text-[9px] text-neutral-600">Analysis only — not executed. Costs are qualitative bands, not financial estimates.</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const OUTCOME_STYLE: Record<string, string> = {
+  validated: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  partially_validated: "bg-sky-500/20 text-sky-300 border-sky-500/30",
+  insufficient_evidence: "bg-neutral-500/20 text-neutral-300 border-neutral-500/30",
+  rejected: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+  needs_review: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+};
+
+function ValidationPanel({ projectId, opportunityId }: { projectId: string; opportunityId: string }) {
+  const [items, setItems] = useState<ValidationAssessment[]>([]);
+  const [runs, setRuns] = useState<{ id: string; status: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [assess, runList] = await Promise.all([
+        validationApi.list(projectId, { opportunityId, status: "active" }),
+        validationRunApi.list(projectId),
+      ]);
+      setItems(assess.items);
+      setRuns(runList.items.slice(0, 3));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load validation");
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId, opportunityId]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!runs.some((r) => r.status === "pending" || r.status === "running")) return;
+    const t = setInterval(() => void load(), 5000);
+    return () => clearInterval(t);
+  }, [runs, load]);
+
+  const validate = async () => {
+    setValidating(true);
+    setError(null);
+    try {
+      await validationRunApi.create(projectId, { opportunity_id: opportunityId });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Validation failed");
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  if (items.length === 0 && runs.length === 0 && !loading) return null;
+
+  const latest = items[0];
+  const assumptionCounts = (latest?.assumptions ?? []).reduce<Record<string, number>>((acc, a) => {
+    acc[a.status] = (acc[a.status] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+          Evidence validation{latest ? ` (${items.length} active)` : ""}
+        </span>
+        <button
+          className="text-[11px] px-2 py-1 rounded border border-sky-500/40 text-sky-300 hover:bg-sky-500/10 disabled:opacity-50"
+          onClick={() => void validate()}
+          disabled={validating}
+        >
+          {validating ? "Validating…" : "Validate evidence"}
+        </button>
+      </div>
+
+      {runs.map((r) => (
+        <div key={r.id} className="text-[10px] text-neutral-500">
+          validation run {r.id.slice(0, 8)} · {r.status}
+        </div>
+      ))}
+      {error && <div className="text-[11px] text-rose-400">{error}</div>}
+
+      {latest && (
+        <div className="rounded-xl border border-white/10 p-3 flex flex-col gap-2 text-[11px]">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold uppercase tracking-wide ${OUTCOME_STYLE[latest.outcome] ?? OUTCOME_STYLE.needs_review}`}>
+              {latest.outcome.replace(/_/g, " ")}
+            </span>
+            {latest.requires_review && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">REVIEW REQUIRED</span>
+            )}
+            {latest.metadata?.simulated === true && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] bg-neutral-500/20 text-neutral-400 border border-neutral-500/30">simulated</span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-[10px]">
+            <div><span className="text-neutral-500">Evidence: </span><span className="text-neutral-300">{latest.evidence_count}</span></div>
+            <div><span className="text-neutral-500">Credible: </span><span className="text-neutral-300">{latest.credible_count}</span></div>
+            <div><span className="text-neutral-500">Independent: </span><span className="text-neutral-300">{latest.independent_sources}</span></div>
+            <div><span className="text-neutral-500">Fresh: </span><span className="text-neutral-300">{latest.fresh_count}</span></div>
+            <div><span className="text-neutral-500">Duplicates: </span><span className="text-neutral-300">{latest.duplicate_sources}</span></div>
+            <div><span className="text-neutral-500">Contradictions: </span><span className={latest.contradictions > 0 ? "text-amber-300" : "text-neutral-300"}>{latest.contradictions}</span></div>
+          </div>
+          {latest.evidence_quality != null && (
+            <div className="text-[10px] text-neutral-500">
+              Evidence quality: <span className="text-neutral-300">{Math.round(latest.evidence_quality * 100)}%</span>
+              {" · "}assessed by {latest.assessed_by ?? "deterministic"}
+            </div>
+          )}
+
+          {(latest.demand_assessment || latest.pain_assessment || latest.market_relevance) && (
+            <button className="text-[10px] text-sky-400/80 hover:text-sky-300 text-left" onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Hide" : "Show"} demand / pain / relevance assessment
+            </button>
+          )}
+          {expanded && (
+            <div className="flex flex-col gap-1.5 text-[11px] text-neutral-400">
+              {latest.demand_assessment && <p><span className="text-neutral-500">Demand: </span>{latest.demand_assessment}</p>}
+              {latest.pain_assessment && <p><span className="text-neutral-500">Pain: </span>{latest.pain_assessment}</p>}
+              {latest.market_relevance && <p><span className="text-neutral-500">Relevance: </span>{latest.market_relevance}</p>}
+            </div>
+          )}
+
+          {latest.assumptions && latest.assumptions.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <div className="text-[10px] uppercase text-neutral-500">
+                Assumptions ({Object.entries(assumptionCounts).map(([k, v]) => `${v} ${k}`).join(" · ")})
+              </div>
+              <ul className="list-disc list-inside text-neutral-400 space-y-0.5 max-h-32 overflow-y-auto">
+                {latest.assumptions.map((a, i) => (
+                  <li key={i}>
+                    <span className={a.status === "supported" ? "text-emerald-300" : a.status === "contradicted" || a.status === "invalidated" ? "text-rose-300" : "text-neutral-400"}>
+                      [{a.status}]
+                    </span>{" "}{a.text}
+                    {a.reason && <span className="text-neutral-600"> — {a.reason}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {latest.reasoning && (
+            <p className="text-[10px] text-neutral-500 border-t border-white/5 pt-2">{latest.reasoning}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const FEAS_OUTCOME_STYLE: Record<string, string> = {
+  feasible: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  feasible_with_conditions: "bg-sky-500/20 text-sky-300 border-sky-500/30",
+  high_risk: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+  not_feasible: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+  insufficient_information: "bg-neutral-500/20 text-neutral-300 border-neutral-500/30",
+};
+const DIM_LABELS_136: [string, string][] = [
+  ["technical", "Technical"], ["operational", "Operational"],
+  ["commercial", "Commercial"], ["financial", "Financial"],
+  ["legal", "Legal"], ["strategic", "Strategic"],
+];
+const SEV_STYLE: Record<string, string> = {
+  high: "text-rose-300", medium: "text-amber-300", low: "text-emerald-300",
+};
+
+function FeasibilityPanel({ projectId, opportunityId }: { projectId: string; opportunityId: string }) {
+  const [items, setItems] = useState<FeasibilityAssessment[]>([]);
+  const [runs, setRuns] = useState<{ id: string; status: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [assessing, setAssessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showScenarios, setShowScenarios] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [assess, runList] = await Promise.all([
+        feasibilityApi.list(projectId, { opportunityId, status: "active" }),
+        feasibilityRunApi.list(projectId),
+      ]);
+      setItems(assess.items);
+      setRuns(runList.items.slice(0, 3));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load feasibility");
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId, opportunityId]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!runs.some((r) => r.status === "pending" || r.status === "running")) return;
+    const t = setInterval(() => void load(), 5000);
+    return () => clearInterval(t);
+  }, [runs, load]);
+
+  const assess = async () => {
+    setAssessing(true);
+    setError(null);
+    try {
+      await feasibilityRunApi.create(projectId, { opportunity_id: opportunityId });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Assessment failed");
+    } finally {
+      setAssessing(false);
+    }
+  };
+
+  if (items.length === 0 && runs.length === 0 && !loading) return null;
+
+  const latest = items[0];
+  const risks = latest?.risk_register ?? [];
+  const scenarios = latest?.scenarios ?? {};
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+          Feasibility &amp; risk{latest ? ` (${items.length} active)` : ""}
+        </span>
+        <button
+          className="text-[11px] px-2 py-1 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50"
+          onClick={() => void assess()}
+          disabled={assessing}
+        >
+          {assessing ? "Assessing…" : "Assess feasibility"}
+        </button>
+      </div>
+
+      {runs.map((r) => (
+        <div key={r.id} className="text-[10px] text-neutral-500">
+          feasibility run {r.id.slice(0, 8)} · {r.status}
+        </div>
+      ))}
+      {error && <div className="text-[11px] text-rose-400">{error}</div>}
+
+      {latest && (
+        <div className="rounded-xl border border-white/10 p-3 flex flex-col gap-2 text-[11px]">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold uppercase tracking-wide ${FEAS_OUTCOME_STYLE[latest.outcome] ?? FEAS_OUTCOME_STYLE.insufficient_information}`}>
+              {latest.outcome.replace(/_/g, " ")}
+            </span>
+            {latest.requires_review && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">REVIEW REQUIRED</span>
+            )}
+            {latest.metadata?.simulated === true && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] bg-neutral-500/20 text-neutral-400 border border-neutral-500/30">simulated</span>
+            )}
+            {latest.feasibility_score != null && (
+              <span className="text-[10px] text-neutral-500">score {Math.round(latest.feasibility_score * 100)}%</span>
+            )}
+          </div>
+
+          {latest.dimensions && (
+            <div className="grid grid-cols-3 gap-1.5">
+              {DIM_LABELS_136.map(([key, label]) => {
+                const v = latest.dimensions?.[key] ?? "unknown";
+                const color = v === "high" ? "text-rose-300" : v === "medium" ? "text-amber-300" : v === "low" ? "text-emerald-300" : "text-neutral-500 italic";
+                return (
+                  <div key={key} className="text-[10px] bg-white/[0.03] rounded px-2 py-1">
+                    <span className="text-neutral-500">{label}: </span>
+                    <span className={color}>{v}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {risks.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <div className="text-[10px] uppercase text-neutral-500">Risk register ({risks.length})</div>
+              <div className="flex flex-col gap-1 max-h-36 overflow-y-auto">
+                {risks.map((r, i) => (
+                  <div key={i} className="text-[10px] bg-white/[0.02] rounded px-2 py-1.5 border border-white/5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-neutral-300 font-medium">{r.title}</span>
+                      <span className={`ml-auto font-semibold ${SEV_STYLE[r.severity] ?? ""}`}>{r.severity}</span>
+                    </div>
+                    <div className="text-neutral-500">
+                      {r.category} · likelihood {r.likelihood} · impact {r.impact}
+                      {r.mitigation ? ` · mitigate: ${r.mitigation}` : " · ⚠ no mitigation"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {latest.conditions && latest.conditions.length > 0 && (
+            <div className="text-[10px]"><span className="text-neutral-500">Conditions: </span><span className="text-neutral-400">{latest.conditions.join("; ")}</span></div>
+          )}
+
+          <button className="text-[10px] text-emerald-400/80 hover:text-emerald-300 text-left" onClick={() => setShowScenarios(!showScenarios)}>
+            {showScenarios ? "Hide" : "Show"} scenarios (qualitative)
+          </button>
+          {showScenarios && (
+            <div className="flex flex-col gap-1.5 text-[11px]">
+              {(["conservative", "base", "optimistic"] as const).map((k) => {
+                const s = scenarios[k];
+                if (!s) return null;
+                return (
+                  <div key={k} className="bg-white/[0.02] rounded px-2 py-1.5 border border-white/5">
+                    <span className="text-[10px] uppercase text-neutral-500">{k}: </span>
+                    <span className="text-neutral-300">{s.description ?? "unknown"}</span>
+                    {s.key_assumptions && s.key_assumptions.length > 0 && (
+                      <div className="text-neutral-500 text-[10px] mt-0.5">assumes: {s.key_assumptions.join("; ")}</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {latest.financial_data_note && (
+            <p className="text-[10px] text-neutral-600 border-t border-white/5 pt-2 italic">{latest.financial_data_note}</p>
+          )}
+          {latest.reasoning && (
+            <p className="text-[10px] text-neutral-500">{latest.reasoning}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

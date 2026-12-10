@@ -11,6 +11,7 @@ import {
   Database,
   ExternalLink,
   FlaskConical,
+  Gavel,
   LayoutDashboard,
   LoaderCircle,
   Pencil,
@@ -23,7 +24,9 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Trophy,
   Users,
+  Workflow,
   Megaphone,
   TrendingUp,
   Repeat,
@@ -47,6 +50,12 @@ import { ResearchVault } from "./components/ResearchVault";
 import { OpportunitiesBoard } from "./components/OpportunitiesBoard";
 import { StrategyCanvas } from "./components/StrategyCanvas";
 import GrowthLoops from "./components/GrowthLoops";
+import GrowthIntelligence from "./components/GrowthIntelligence";
+import { ConstraintsBoard } from "./components/ConstraintsBoard";
+import { DecisionsBoard } from "./components/DecisionsBoard";
+import { PipelineBoard } from "./components/PipelineBoard";
+import { SecurityConsole } from "./components/SecurityConsole";
+import PortfolioIntelligence from "./components/PortfolioIntelligence";
 import type {
   ComponentHealth,
   HealthResponse,
@@ -58,7 +67,7 @@ import type {
   SystemInfo,
 } from "./types";
 
-type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Lead Intelligence" | "CRM" | "Campaigns" | "Growth Intel" | "Growth Loops" | "Settings";
+type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Constraints" | "Decisions" | "Pipeline" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Lead Intelligence" | "CRM" | "Campaigns" | "Growth Intel" | "Growth Loops" | "Security" | "Portfolio" | "Settings";
 type Connection =
   | { state: "loading" }
   | { state: "offline"; checkedAt: Date }
@@ -69,6 +78,9 @@ const navigation: { label: Page; icon: LucideIcon }[] = [
   { label: "Projects", icon: Command },
   { label: "Research Vault", icon: Database },
   { label: "Opportunities", icon: Sparkles },
+  { label: "Constraints", icon: Gavel },
+  { label: "Decisions", icon: Trophy },
+  { label: "Pipeline", icon: Workflow },
   { label: "Strategy & Goals", icon: Target },
   { label: "Experiments", icon: FlaskConical },
   { label: "Learnings", icon: BookOpen },
@@ -80,6 +92,8 @@ const navigation: { label: Page; icon: LucideIcon }[] = [
   { label: "Campaigns", icon: Megaphone },
   { label: "Growth Intel", icon: TrendingUp },
   { label: "Growth Loops", icon: Repeat },
+  { label: "Security", icon: ShieldCheck },
+  { label: "Portfolio", icon: LayoutDashboard },
 ];
 
 function App() {
@@ -173,6 +187,25 @@ function App() {
           ))}
         </nav>
 
+        {projects.length > 0 && (
+          <>
+            <div className="nav-section-label">PROJECTS</div>
+            <nav className="primary-nav" aria-label="Projects">
+              {projects.slice(0, 8).map((p) => (
+                <div className="nav-item" key={p.id}>
+                  <button
+                    className={`nav-link ${activeProjectId === p.id || (!activeProjectId && projects[0]?.id === p.id) ? "active" : ""}`}
+                    onClick={() => { setActiveProjectId(p.id); setPage("Opportunities"); }}
+                    aria-label={`Project ${p.name}`}
+                  >
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                </div>
+              ))}
+            </nav>
+          </>
+        )}
+
         <div className="sidebar-bottom">
           <div className="sidebar-divider" />
           <button className={`nav-link ${page === "Settings" ? "active" : ""}`} onClick={() => setPage("Settings")} aria-label="Settings">
@@ -262,6 +295,27 @@ function App() {
               onSelectProject={setActiveProjectId}
             />
           )}
+          {page === "Constraints" && (
+            <ConstraintsBoard
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
+          {page === "Decisions" && (
+            <DecisionsBoard
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
+          {page === "Pipeline" && (
+            <PipelineBoard
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
           {page === "Strategy & Goals" && (
             <StrategyCanvas
               projects={projects}
@@ -335,6 +389,14 @@ function App() {
               return proj ? <GrowthLoops pid={proj.id} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
             })()
           )}
+          {page === "Security" && (
+            <SecurityConsole
+              projects={projects}
+              activeProjectId={activeProjectId || (projects[0]?.id ?? "")}
+              onSelectProject={setActiveProjectId}
+            />
+          )}
+          {page === "Portfolio" && <PortfolioIntelligence />}
           {page === "Settings" && <SettingsPage connection={connection} />}
         </div>
       </main>
