@@ -1,7 +1,0 @@
-INFO:     Started server process [23344]
-INFO:     Waiting for application startup.
-2026-11-26 19:50:13,689 INFO app.main [-] Application startup complete
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     127.0.0.1:58779 - "POST /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/schedule HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58782 - "GET /api/v1/projects/bd68ede2-f6f4-4d63-b75a-0d2204a178d8/growth/schedule HTTP/1.1" 200 OK

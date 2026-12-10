@@ -1,1 +1,0 @@
-2026-11-27 11:25:33,124 INFO app.workers.engine Worker worker-fea913c6 starting (concurrency=2)

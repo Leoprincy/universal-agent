@@ -1,1 +1,0 @@
-2026-11-26 20:45:26,539 INFO app.workers.engine Worker worker-fd0741f0 starting (concurrency=2)
