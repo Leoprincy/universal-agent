@@ -66,6 +66,10 @@ class PatternService:
 
     def analyze(self, owner: Optional[str] = None) -> dict[str, Any]:
         """Cluster validated knowledge items across projects."""
+        from app.core.config import get_settings
+        settings = get_settings()
+        similarity_threshold = settings.pattern_similarity_threshold
+
         q = (
             select(ReusableKnowledgeItem, Project)
             .join(Project, Project.id == ReusableKnowledgeItem.source_project_id)
@@ -83,7 +87,7 @@ class PatternService:
             for cl in clusters:
                 if cl["kind"] != item.kind:
                     continue
-                if _jaccard(cl["tokens"], toks) >= 0.25:
+                if _jaccard(cl["tokens"], toks) >= similarity_threshold:
                     cl["items"].append((item, project))
                     cl["tokens"] |= toks
                     placed = True

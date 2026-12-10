@@ -89,6 +89,35 @@ class Settings(BaseSettings):
     # it are skipped honestly when unset. Read from UGA_URLHAUS_API_KEY.
     urlhaus_api_key: SecretStr | None = None
 
+    # ── Stage 15: Portfolio & transfer constants ──────────────────────
+    # Pattern clustering similarity threshold (Jaccard).
+    pattern_similarity_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
+    # Strategy transfer minimum suitability score.
+    transfer_min_suitability: float = Field(default=0.35, ge=0.0, le=1.0)
+    # Strategy transfer incompatibility cap.
+    transfer_incompatibility_cap: float = Field(default=0.34, ge=0.0, le=1.0)
+    # Decision scoring weights (must sum to 1.0).
+    decision_weight_evidence_quality: float = Field(default=0.18, ge=0.0, le=1.0)
+    decision_weight_validation: float = Field(default=0.15, ge=0.0, le=1.0)
+    decision_weight_feasibility: float = Field(default=0.15, ge=0.0, le=1.0)
+    decision_weight_impact: float = Field(default=0.10, ge=0.0, le=1.0)
+    decision_weight_effort: float = Field(default=0.05, ge=0.0, le=1.0)
+    decision_weight_strategic: float = Field(default=0.12, ge=0.0, le=1.0)
+    decision_weight_confidence: float = Field(default=0.10, ge=0.0, le=1.0)
+    decision_weight_risk: float = Field(default=0.15, ge=0.0, le=1.0)
+    # Validation scoring weights.
+    validation_weight_credible_ratio: float = Field(default=0.45, ge=0.0, le=1.0)
+    validation_weight_fresh_ratio: float = Field(default=0.25, ge=0.0, le=1.0)
+    validation_weight_independence_ratio: float = Field(default=0.30, ge=0.0, le=1.0)
+    validation_weight_duplicate_penalty: float = Field(default=0.20, ge=0.0, le=1.0)
+    validation_weight_contradiction_penalty: float = Field(default=0.35, ge=0.0, le=1.0)
+    # Research opportunity scoring weights.
+    research_cost_score_low: float = Field(default=0.90, ge=0.0, le=1.0)
+    research_cost_score_medium: float = Field(default=0.55, ge=0.0, le=1.0)
+    research_cost_score_high: float = Field(default=0.25, ge=0.0, le=1.0)
+    research_weight_potential_impact: float = Field(default=0.25, ge=0.0, le=1.0)
+    research_weight_evidence_strength: float = Field(default=0.25, ge=0.0, le=1.0)
+
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):
         """Only explicit local development may run without an API key.

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loopsApi, killswitchApi } from '../lib/api'
 
 const card = 'bg-slate-800 rounded-lg p-4 border border-slate-700'
@@ -14,7 +14,7 @@ export default function GrowthLoops({ pid }: { pid: string }) {
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ name: '', objective: '', mode: 'observe_only' })
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const r = await loopsApi.list(pid)
       setLoops(r.items || []); setErr('')
@@ -27,8 +27,8 @@ export default function GrowthLoops({ pid }: { pid: string }) {
       setCycles(cs)
       killswitchApi.get(pid).then(setKs).catch(()=>setKs(null))
     } catch (e: unknown) { setErr((e as Error)?.message || 'load failed') }
-  }
-  useEffect(() => { load() }, [pid])
+  }, [pid])
+  useEffect(() => { load() }, [load])
 
   const create = async () => {
     setBusy(true)

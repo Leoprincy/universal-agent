@@ -1,13 +1,55 @@
 """Stage 13 live self-test — exercises every capability endpoint for
-Frenvi and Ledgerly against the running backend and validates data."""
+configured projects against the running backend and validates data.
+
+Project IDs can be provided via environment variables or auto-discovered
+from the running backend's project list endpoint.
+"""
 import json
+import os
 import urllib.request
 
 BASE = "http://127.0.0.1:8000/api/v1"
-PROJECTS = {
-    "Frenvi": "bd68ede2-f6f4-4d63-b75a-0d2204a178d8",
-    "Ledgerly": "89e47f38-dc42-4c25-bd61-84e0428f331f",
-}
+
+
+def _get_projects():
+    """Fetch project list from the running backend."""
+    with urllib.request.urlopen(f"{BASE}/projects?limit=100", timeout=15) as r:
+        data = json.load(r)
+    items = data.get("items", [])
+    return {p["name"]: p["id"] for p in items}
+
+
+def _get_test_projects():
+    """Get test projects — prefer env vars, fall back to auto-discovery."""
+    projects = {}
+    # Check for explicitly configured projects
+    frenvi_id = os.environ.get("UGA_TEST_FRENVI_ID") or os.environ.get("UGA_TEST_PROJECT_1_ID")
+    ledgerly_id = os.environ.get("UGA_TEST_LEDGERLY_ID") or os.environ.get("UGA_TEST_PROJECT_2_ID")
+
+    if frenvi_id and ledgerly_id:
+        return {"Project1": frenvi_id, "Project2": ledgerly_id}
+
+    # Auto-discover from running backend
+    try:
+        all_projects = _get_projects()
+        # Take first two projects for testing
+        if len(all_projects) >= 2:
+            items = list(all_projects.items())[:2]
+            return {name: pid for name, pid in items}
+        elif len(all_projects) == 1:
+            name, pid = list(all_projects.items())[0]
+            return {name: pid}
+    except Exception as e:
+        print(f"Warning: Could not auto-discover projects: {e}")
+
+    # Fallback to placeholder UUIDs (will fail if backend not running)
+    return {
+        "Project1": "00000000-0000-0000-0000-000000000001",
+        "Project2": "00000000-0000-0000-0000-000000000002",
+    }
+
+
+PROJECTS = _get_test_projects()
 
 
 def get(path):
@@ -147,25 +189,34 @@ for label, pid in PROJECTS.items():
 
 # Cross-project isolation spot-check
 print("\n=== isolation ===")
-frenvi = PROJECTS["Frenvi"]; ledg = PROJECTS["Ledgerly"]
-fruns = get(f"/projects/{frenvi}/intelligence-pipeline-runs")
-if fruns.get("items"):
-    rid = fruns["items"][0]["id"]
-    try:
-        get(f"/projects/{ledg}/intelligence-pipeline-runs/{rid}")
-        ok &= check("cross-project pipeline run", False, "accessible!")
-    except urllib.error.HTTPError as e:
-        ok &= check("cross-project pipeline run", e.code == 404,
-                    f"HTTP {e.code}")
-# decisions isolation
-fdec = get(f"/projects/{frenvi}/opportunity-decisions?status=active&limit=1")
-if fdec.get("items"):
-    did = fdec["items"][0]["id"]
-    try:
-        get(f"/projects/{ledg}/opportunity-decisions/{did}")
-        ok &= check("cross-project decision", False, "accessible!")
-    except urllib.error.HTTPError as e:
-        ok &= check("cross-project decision", e.code == 404,
-                    f"HTTP {e.code}")
+project_names = list(PROJECTS.keys())
+if len(project_names) >= 2:
+    proj1 = PROJECTS[project_names[0]]
+    proj2 = PROJECTS[project_names[1]]
+else:
+    # Skip isolation check if only one project
+    print("  [SKIP] isolation check — only one project available")
+    proj1 = proj2 = None
+
+if proj1 and proj2:
+    fruns = get(f"/projects/{proj1}/intelligence-pipeline-runs")
+    if fruns.get("items"):
+        rid = fruns["items"][0]["id"]
+        try:
+            get(f"/projects/{proj2}/intelligence-pipeline-runs/{rid}")
+            ok &= check("cross-project pipeline run", False, "accessible!")
+        except urllib.error.HTTPError as e:
+            ok &= check("cross-project pipeline run", e.code == 404,
+                        f"HTTP {e.code}")
+    # decisions isolation
+    fdec = get(f"/projects/{proj1}/opportunity-decisions?status=active&limit=1")
+    if fdec.get("items"):
+        did = fdec["items"][0]["id"]
+        try:
+            get(f"/projects/{proj2}/opportunity-decisions/{did}")
+            ok &= check("cross-project decision", False, "accessible!")
+        except urllib.error.HTTPError as e:
+            ok &= check("cross-project decision", e.code == 404,
+                        f"HTTP {e.code}")
 
 print(f"\n{'ALL CHECKS PASSED' if ok else 'SOME CHECKS FAILED'}")

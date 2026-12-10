@@ -24,8 +24,7 @@ from app.database.models import (
 )
 from app.services.portfolio import PortfolioService
 from app.services.portfolio_governance import PortfolioGovernanceError
-
-_MIN_SUITABILITY = 0.35
+from app.core.config import get_settings
 
 
 def _norm(s: Optional[str]) -> str:
@@ -39,7 +38,9 @@ class TransferService:
 
     # ── similarity ───────────────────────────────────────────────────────
 
-    def _factors(self, src: Project, dst: Project) -> dict[str, Any]:
+    def _factors(self, src: Project, dst: Project, settings=None) -> dict[str, Any]:
+        if settings is None:
+            settings = get_settings()
         sp = self._portfolio.project_profile(src)
         dp = self._portfolio.project_profile(dst)
         f: dict[str, Any] = {}
@@ -114,7 +115,7 @@ class TransferService:
             and f["business_model"]["score"] <= 0.3
             and f["audience"]["score"] < 0.6
         ):
-            total = min(total, 0.34)
+            total = min(total, settings.transfer_incompatibility_cap)
             f["incompatibility"] = {
                 "score": 0.0,
                 "note": "category+model+audience mismatch — transfer unreliable",
@@ -185,7 +186,10 @@ class TransferService:
         if src.owner != dst.owner:
             raise PortfolioGovernanceError(
                 "forbidden", "Cross-owner transfer not permitted")
-        sim = self._factors(src, dst)
+        settings = get_settings()
+        min_suitability = settings.transfer_min_suitability
+        incompatibility_cap = settings.transfer_incompatibility_cap
+        sim = self._factors(src, dst, settings)
         evidence = self._evidence(src)
         # dedup: same src+dst+evidence signature -> return existing
         sig = hashlib.sha256(
@@ -203,7 +207,7 @@ class TransferService:
             existing.suitability = sim["suitability"]
             existing.factors_json = sim["factors"]
             existing.evidence_json = evidence
-            if sim["suitability"] >= _MIN_SUITABILITY:
+            if sim["suitability"] >= min_suitability:
                 existing.recommendation_json = self._recommendation(
                     src, dst, evidence)
             else:
@@ -216,7 +220,7 @@ class TransferService:
             factors_json=sim["factors"], evidence_json=evidence,
             recommendation_json=(
                 self._recommendation(src, dst, evidence)
-                if sim["suitability"] >= _MIN_SUITABILITY and evidence
+                if sim["suitability"] >= min_suitability and evidence
                 else None
             ),
         )
@@ -235,6 +239,8 @@ class TransferService:
 
     def set_status(self, transfer_id: str, dst: Project, *, status: str,
                    actor: str, reason: Optional[str] = None):
+        settings = get_settings()
+        min_suitability = settings.transfer_min_suitability
         t = self._s.get(StrategyTransfer, transfer_id)
         if t is None or t.dest_project_id != dst.id:
             raise PortfolioGovernanceError("not_found", "Transfer not found")
@@ -244,7 +250,7 @@ class TransferService:
         if status == "rejected" and not reason:
             raise PortfolioGovernanceError("reason_required", status)
         if status == "approved":
-            if t.suitability < _MIN_SUITABILITY or not t.recommendation_json:
+            if t.suitability < min_suitability or not t.recommendation_json:
                 raise PortfolioGovernanceError(
                     "insufficient_suitability",
                     "Cannot approve a transfer without a recommendation")

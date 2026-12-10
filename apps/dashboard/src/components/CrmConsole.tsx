@@ -53,7 +53,7 @@ export function CrmConsole({ project }: { project: Project }) {
         crmApi.drafts(pid),
         crmApi.interactions(pid, {}),
       ]);
-      setStats(st.data); setProspects((pr as any).items ?? []);
+      setStats(st.data); setProspects(pr.items ?? []);
       setOrgs(og.data.items); setContacts(ct.data.items);
       setFollowups(fu.data.items); setDrafts(dr.data.items);
       setInteractions(ia.data.items);
@@ -173,15 +173,21 @@ export function CrmConsole({ project }: { project: Project }) {
                 onClick={() => openProspect(p)}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-neutral-200 truncate">{p.name}</span>
-                  <span className="text-[10px] text-neutral-500">{(p as any).lifecycle_status ?? "new"}</span>
+                  <span className="text-[10px] text-neutral-500">{p.lifecycle_status ?? "new"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <span className="text-[10px] text-neutral-500">score {p.qualification_score ?? "—"}</span>
-                  {((((p.metadata as any)?.entity as any)?.classification)) && (
-                    <span className="rounded border border-sky-500/30 px-1 text-[9px] text-sky-400">
-                      {String(((p.metadata as any)?.entity as any)?.classification ?? "").replace(/_/g, " ")}
-                    </span>)}
-                  {(NEXT[(p as any).lifecycle_status ?? "new"] ?? []).map(to => (
+                  {(() => {
+                    const meta = p.metadata as Record<string, unknown> | undefined;
+                    const entity = meta?.entity as Record<string, unknown> | undefined;
+                    const classification = entity?.classification;
+                    return classification ? (
+                      <span className="rounded border border-sky-500/30 px-1 text-[9px] text-sky-400">
+                        {String(classification).replace(/_/g, " ")}
+                      </span>
+                    ) : null;
+                  })()}
+                  {(NEXT[p.lifecycle_status ?? "new"] ?? []).map(to => (
                     <button key={to} className={btn}
                       onClick={e => { e.stopPropagation(); transition(p.id, to); }}>
                       →{to}

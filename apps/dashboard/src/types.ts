@@ -908,6 +908,7 @@ export interface Prospect {
   last_discovered_at?: string | null;
   last_verified_at?: string | null;
   review_notes?: string | null;
+  lifecycle_status?: string;  // CRM lifecycle status (may be absent on raw prospect records)
   metadata?: Record<string, unknown> | null;
   created_at: string; updated_at: string;
   evidence?: ProspectEvidence[];

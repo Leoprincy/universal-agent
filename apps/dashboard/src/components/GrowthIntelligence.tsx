@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { growthApi } from '../lib/api'
 
 type Sched = { id: string; enabled: boolean; interval_hours: number; next_run_at?: string | null }
@@ -17,7 +17,7 @@ export default function GrowthIntelligence({ pid }: { pid: string }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const [m, o, r, s] = await Promise.all([
         growthApi.metrics(pid, days), growthApi.opportunities(pid),
@@ -25,8 +25,8 @@ export default function GrowthIntelligence({ pid }: { pid: string }) {
       setMetrics(m); setOpps(o.items || []); setRecs(r.items || [])
       setSched(s.items || []); setErr('')
     } catch (e: unknown) { setErr((e as Error)?.message || 'load failed') }
-  }
-  useEffect(() => { load() }, [pid, days])
+  }, [pid, days])
+  useEffect(() => { load() }, [load])
 
   const optimize = async () => {
     setBusy(true)

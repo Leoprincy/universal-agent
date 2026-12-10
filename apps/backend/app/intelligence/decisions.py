@@ -47,6 +47,7 @@ from app.database.models import (
 )
 from app.schemas.experiment import ExperimentCreate
 from app.services.experiment import ExperimentService
+from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -60,16 +61,20 @@ RECORD_STATUSES = {"active", "superseded", "dismissed"}
 OPPORTUNITY_LIMIT = 15
 
 # Default explicit weights — sum to 1.0. Overridable per run.
-DEFAULT_WEIGHTS = {
-    "evidence_quality": 0.18,
-    "validation": 0.15,
-    "feasibility": 0.15,
-    "impact": 0.10,
-    "effort": 0.05,
-    "strategic": 0.12,
-    "confidence": 0.10,
-    "risk": 0.15,
-}
+def _load_default_weights() -> dict[str, float]:
+    settings = get_settings()
+    return {
+        "evidence_quality": settings.decision_weight_evidence_quality,
+        "validation": settings.decision_weight_validation,
+        "feasibility": settings.decision_weight_feasibility,
+        "impact": settings.decision_weight_impact,
+        "effort": settings.decision_weight_effort,
+        "strategic": settings.decision_weight_strategic,
+        "confidence": settings.decision_weight_confidence,
+        "risk": settings.decision_weight_risk,
+    }
+
+DEFAULT_WEIGHTS = _load_default_weights()
 WEIGHT_KEYS = set(DEFAULT_WEIGHTS)
 
 IMPACT_SCORE = {"low": 0.34, "medium": 0.67, "high": 1.0, "critical": 1.0}

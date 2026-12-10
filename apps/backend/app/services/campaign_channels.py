@@ -16,12 +16,15 @@ def _smtp_config() -> dict[str, Any] | None:
     host = os.environ.get("UGA_SMTP_HOST")
     if not host:
         return None
+    from_addr = os.environ.get("UGA_SMTP_FROM")
+    if not from_addr:
+        return None  # Fail safely — never send from localhost placeholder
     return {
         "host": host,
         "port": int(os.environ.get("UGA_SMTP_PORT", "587")),
         "user": os.environ.get("UGA_SMTP_USER"),
         "password": os.environ.get("UGA_SMTP_PASSWORD"),
-        "from": os.environ.get("UGA_SMTP_FROM") or "uga@localhost",
+        "from": from_addr,
         "tls": os.environ.get("UGA_SMTP_TLS", "1") != "0",
     }
 

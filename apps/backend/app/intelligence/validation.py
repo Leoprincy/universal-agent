@@ -140,7 +140,7 @@ def _extract_assumptions(opp: GrowthOpportunity) -> list[dict[str, Any]]:
 
 
 def _evidence_metrics(
-    records: list[ResearchRecord], now: datetime,
+    records: list[ResearchRecord], now: datetime, settings: Settings,
 ) -> dict[str, Any]:
     """Deterministic source-quality metrics for one opportunity."""
     keys = [_norm_key(r) for r in records]
@@ -156,11 +156,11 @@ def _evidence_metrics(
     dup_ratio = 1.0 - independence_ratio
     contra_ratio = len(contradictions) / n if n else 0.0
     quality = (
-        0.45 * credible_ratio
-        + 0.25 * fresh_ratio
-        + 0.30 * independence_ratio
-        - 0.20 * dup_ratio
-        - 0.35 * contra_ratio
+        settings.validation_weight_credible_ratio * credible_ratio
+        + settings.validation_weight_fresh_ratio * fresh_ratio
+        + settings.validation_weight_independence_ratio * independence_ratio
+        - settings.validation_weight_duplicate_penalty * dup_ratio
+        - settings.validation_weight_contradiction_penalty * contra_ratio
     )
     quality = round(max(0.0, min(1.0, quality)), 2)
     return {
@@ -303,7 +303,7 @@ async def run_validation(
             for opp in opps:
                 records = _linked_evidence(
                     session, opp.id, project.id)
-                metrics = _evidence_metrics(records, now)
+                metrics = _evidence_metrics(records, now, settings)
                 assumptions = _extract_assumptions(opp)
 
                 # Model supplies qualitative assessment only.
