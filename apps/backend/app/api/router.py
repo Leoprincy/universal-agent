@@ -5,6 +5,7 @@ from app.api.routes import (
     boundary,
     campaigns,
     constraints,
+    cross_product,
     growth,
     loops,
     crm,
@@ -194,3 +195,4 @@ api_router.include_router(orchestration.router, tags=["orchestration"])
 api_router.include_router(autonomy.router, tags=["autonomy"])
 api_router.include_router(boundary.router, tags=["boundary-intelligence"])
 api_router.include_router(learning.router, tags=["learning-engine"])
+api_router.include_router(cross_product.router, tags=["cross-product-learning"])
