@@ -13,6 +13,7 @@ from app.api.routes import (
     feasibility,
     health,
     intelligence,
+    learning,
     prospecting,
     integrations,
     jobs,
@@ -192,3 +193,4 @@ api_router.include_router(portfolio.router, tags=["portfolio"])
 api_router.include_router(orchestration.router, tags=["orchestration"])
 api_router.include_router(autonomy.router, tags=["autonomy"])
 api_router.include_router(boundary.router, tags=["boundary-intelligence"])
+api_router.include_router(learning.router, tags=["learning-engine"])
