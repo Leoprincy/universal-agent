@@ -189,20 +189,43 @@ def is_duplicate_title(candidate: str, existing_titles: Iterable[str],
 
 # ── deterministic opportunity scoring ────────────────────────────────────
 
-_IMPACT_SCORE = {"low": 0.30, "medium": 0.60, "high": 0.85, "critical": 1.00}
-_EFFORT_SCORE = {"low": 1.00, "medium": 0.60, "high": 0.30}
-_COST_SCORE = {"low": 0.90, "medium": 0.55, "high": 0.25}
-_VALIDATE_SCORE = {"days": 0.90, "weeks": 0.60, "months": 0.30}
+def _get_score_mappings(settings) -> dict[str, dict[str, float]]:
+    """Load score mappings from config."""
+    return {
+        "impact": {
+            "low": settings.research_impact_score_low,
+            "medium": settings.research_impact_score_medium,
+            "high": settings.research_impact_score_high,
+            "critical": settings.research_impact_score_critical,
+        },
+        "effort": {
+            "low": settings.research_effort_score_low,
+            "medium": settings.research_effort_score_medium,
+            "high": settings.research_effort_score_high,
+        },
+        "cost": {
+            "low": settings.research_cost_score_low,
+            "medium": settings.research_cost_score_medium,
+            "high": settings.research_cost_score_high,
+        },
+        "validate": {
+            "days": settings.research_validate_score_days,
+            "weeks": settings.research_validate_score_weeks,
+            "months": settings.research_validate_score_months,
+        },
+    }
 
-# factor -> (weight, how the sub-score is derived)
-_SCORE_WEIGHTS = {
-    "potential_impact": 0.25,
-    "evidence_strength": 0.25,
-    "feasibility": 0.15,
-    "cost_effort": 0.15,
-    "time_to_validate": 0.10,
-    "risk": 0.10,
-}
+
+def _get_score_weights(settings) -> dict[str, float]:
+    """Load score weights from config."""
+    return {
+        "potential_impact": settings.research_weight_potential_impact,
+        "evidence_strength": settings.research_weight_evidence_strength,
+        "feasibility": settings.research_weight_feasibility,
+        "cost_effort": settings.research_weight_cost_effort,
+        "time_to_validate": settings.research_weight_time_to_validate,
+        "risk": settings.research_weight_risk,
+    }
 
 
 def _risk_subscore(risks: list[str], assumptions: list[str]) -> float:
@@ -226,6 +249,7 @@ def score_opportunity(
     unsupported_assumptions: Optional[list[str]] = None,
     evidence_resolved: int = 0,
     evidence_refs_total: int = 0,
+    settings=None,
 ) -> dict[str, Any]:
     """Compute a transparent 0-100 opportunity score.
 
@@ -234,16 +258,23 @@ def score_opportunity(
     persisted source this run; unresolved refs score zero — the score can
     never be inflated by citations that do not exist.
     """
+    if settings is None:
+        from app.core.config import get_settings
+        settings = get_settings()
+
+    score_mappings = _get_score_mappings(settings)
+    score_weights = _get_score_weights(settings)
+
     risks = risks or []
     assumptions = unsupported_assumptions or []
 
-    impact = _IMPACT_SCORE.get(estimated_impact, 0.60)
+    impact = score_mappings["impact"].get(estimated_impact, 0.60)
     # Evidence strength: up to 3 resolved sources → full marks.
     evidence = min(max(evidence_resolved, 0), 3) / 3.0
-    feasibility = _EFFORT_SCORE.get(estimated_effort, 0.60)
-    cost = _COST_SCORE.get(
-        estimated_cost or "", _EFFORT_SCORE.get(estimated_effort, 0.60))
-    validate = _VALIDATE_SCORE.get(time_to_validate or "", 0.50)
+    feasibility = score_mappings["effort"].get(estimated_effort, 0.60)
+    cost = score_mappings["cost"].get(
+        estimated_cost or "", score_mappings["effort"].get(estimated_effort, 0.60))
+    validate = score_mappings["validate"].get(time_to_validate or "", 0.50)
     risk = _risk_subscore(risks, assumptions)
 
     subscores = {
@@ -255,17 +286,17 @@ def score_opportunity(
         "risk": risk,
     }
     score = round(
-        100.0 * sum(_SCORE_WEIGHTS[k] * subscores[k] for k in _SCORE_WEIGHTS),
+        100.0 * sum(score_weights[k] * subscores[k] for k in score_weights),
         1,
     )
     breakdown = {
         k: {
-            "weight": _SCORE_WEIGHTS[k],
+            "weight": score_weights[k],
             "subscore": round(subscores[k], 3),
             "contribution": round(
-                100.0 * _SCORE_WEIGHTS[k] * subscores[k], 1),
+                100.0 * score_weights[k] * subscores[k], 1),
         }
-        for k in _SCORE_WEIGHTS
+        for k in score_weights
     }
     breakdown["evidence_strength"]["resolved_refs"] = evidence_resolved
     breakdown["evidence_strength"]["declared_refs"] = evidence_refs_total

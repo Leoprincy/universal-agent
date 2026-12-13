@@ -117,6 +117,21 @@ class Settings(BaseSettings):
     research_cost_score_high: float = Field(default=0.25, ge=0.0, le=1.0)
     research_weight_potential_impact: float = Field(default=0.25, ge=0.0, le=1.0)
     research_weight_evidence_strength: float = Field(default=0.25, ge=0.0, le=1.0)
+    research_weight_feasibility: float = Field(default=0.15, ge=0.0, le=1.0)
+    research_weight_cost_effort: float = Field(default=0.15, ge=0.0, le=1.0)
+    research_weight_time_to_validate: float = Field(default=0.10, ge=0.0, le=1.0)
+    research_weight_risk: float = Field(default=0.10, ge=0.0, le=1.0)
+    # Research score mappings
+    research_impact_score_low: float = Field(default=0.30, ge=0.0, le=1.0)
+    research_impact_score_medium: float = Field(default=0.60, ge=0.0, le=1.0)
+    research_impact_score_high: float = Field(default=0.85, ge=0.0, le=1.0)
+    research_impact_score_critical: float = Field(default=1.00, ge=0.0, le=1.0)
+    research_effort_score_low: float = Field(default=1.00, ge=0.0, le=1.0)
+    research_effort_score_medium: float = Field(default=0.60, ge=0.0, le=1.0)
+    research_effort_score_high: float = Field(default=0.30, ge=0.0, le=1.0)
+    research_validate_score_days: float = Field(default=0.90, ge=0.0, le=1.0)
+    research_validate_score_weeks: float = Field(default=0.60, ge=0.0, le=1.0)
+    research_validate_score_months: float = Field(default=0.30, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
     def _require_api_key_outside_development(self):
