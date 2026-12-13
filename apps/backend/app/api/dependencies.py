@@ -62,6 +62,11 @@ def get_health_service(request: Request) -> HealthService:
     )
 
 
+def get_settings(request: Request):
+    """Get application settings."""
+    return request.app.state.settings
+
+
 def get_db_session(request: Request) -> Generator[Session, None, None]:
     database: DatabaseConnection = request.app.state.database
     session = database.get_session()

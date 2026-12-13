@@ -5689,3 +5689,265 @@ class ApprovalRequest(Base):
         Index("ix_approval_requests_decision", "decision_id"),
         Index("ix_approval_requests_expires", "expires_at"),
     )
+
+
+# ── Stage 17: Advanced Boundary & Loophole Intelligence ───────────────────
+
+
+class PolicyDocument(Base):
+    """Uploaded policy/contract/terms document for analysis."""
+
+    __tablename__ = "policy_documents"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Document metadata
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    document_type: Mapped[str] = mapped_column(
+        String(50), nullable=False,
+        default="policy")  # policy, contract, terms, technical_spec, usage_rules
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(1000), nullable=True)
+    source_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    # Content storage
+    content_text: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Analysis status
+    analysis_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending")
+    analysis_completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "document_type IN ('policy','contract','terms','technical_spec','usage_rules','permission_doc','operational_req')",
+            name="ck_policy_doc_type"),
+        CheckConstraint(
+            "analysis_status IN ('pending','analyzing','completed','failed')",
+            name="ck_policy_doc_status"),
+        Index("ix_policy_docs_project", "project_id", "created_at"),
+    )
+
+
+class ExtractedRule(Base):
+    """Rule/restriction/definition extracted from a policy document."""
+
+    __tablename__ = "extracted_rules"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_documents.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Rule classification
+    rule_type: Mapped[str] = mapped_column(
+        String(50), nullable=False)  # rule, restriction, definition, exception, condition, scope, dependency
+    # Content
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Context
+    section: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    paragraph: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Analysis
+    confidence: Mapped[float] = mapped_column(Numeric(3, 2), nullable=False)
+    ambiguity_score: Mapped[float] = mapped_column(Numeric(3, 2), nullable=False)
+    requires_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False)
+    # Relationships
+    related_rules_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "rule_type IN ('rule','restriction','definition','exception','condition','scope','dependency','permission_req')",
+            name="ck_extracted_rule_type"),
+        Index("ix_extracted_rules_doc", "document_id", "rule_type"),
+        Index("ix_extracted_rules_project", "project_id", "created_at"),
+    )
+
+
+class Capability(Base):
+    """Individual capability in the capability graph."""
+
+    __tablename__ = "capabilities"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Capability definition
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(50), nullable=False)
+    # Technical details
+    inputs_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    outputs_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    dependencies_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    preconditions_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    restrictions_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    permissions_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    resources_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    side_effects_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Status
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_capabilities_project", "project_id", "category"),
+        Index("ix_capabilities_active", "project_id", "is_active"),
+    )
+
+
+class CapabilityCombination(Base):
+    """Analyzed combination of capabilities."""
+
+    __tablename__ = "capability_combinations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Component capabilities
+    capability_ids_json: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False)
+    # Analysis results
+    combined_name: Mapped[str] = mapped_column(String(300), nullable=False)
+    combined_description: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_outcome: Mapped[str] = mapped_column(Text, nullable=False)
+    # Technical assessment
+    technical_feasible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False)
+    technical_limitations_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    required_conditions_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Authorization assessment
+    authorization_status: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="unclear")
+    applicable_rules_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    permission_requirements_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    requires_human_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True)
+    # Confidence and classification
+    confidence: Mapped[float] = mapped_column(Numeric(3, 2), nullable=False)
+    permission_level: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unclear")
+    # Status
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="analyzed")
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "authorization_status IN ('permitted','restricted','unclear','prohibited','requires_review')",
+            name="ck_combination_auth_status"),
+        CheckConstraint(
+            "permission_level IN ('explicitly_permitted','unclear','technically_possible_contrary','clearly_prohibited')",
+            name="ck_combination_perm_level"),
+        CheckConstraint(
+            "status IN ('analyzed','validated','rejected','needs_review')",
+            name="ck_combination_status"),
+        Index("ix_capability_combos_project", "project_id", "created_at"),
+    )
+
+
+class AdversarialAnalysis(Base):
+    """Adversarial reasoning analysis of rules and constraints."""
+
+    __tablename__ = "adversarial_analyses"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    document_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("policy_documents.id", ondelete="SET NULL"),
+        nullable=True)
+    constraint_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("business_constraints.id", ondelete="SET NULL"),
+        nullable=True)
+    # Analysis results
+    analysis_type: Mapped[str] = mapped_column(
+        String(50), nullable=False)
+    # Findings
+    findings_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False)
+    # Quality metrics
+    confidence: Mapped[float] = mapped_column(Numeric(3, 2), nullable=False)
+    evidence_refs_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    contradictions_found: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0)
+    ambiguities_found: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0)
+    # Status
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="completed")
+    requires_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "analysis_type IN ('alternative_interpretation','assumption_challenge','boundary_exploration','combination_analysis','contradiction_detection')",
+            name="ck_adversarial_type"),
+        Index("ix_adversarial_project", "project_id", "created_at"),
+    )
