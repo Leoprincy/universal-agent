@@ -39,6 +39,7 @@ from app.api.routes import (
     security_workflow,
     validation,
     research,
+    sales_agent,
     strategies,
     system,
 )
@@ -198,3 +199,4 @@ api_router.include_router(boundary.router, tags=["boundary-intelligence"])
 api_router.include_router(learning.router, tags=["learning-engine"])
 api_router.include_router(cross_product.router, tags=["cross-product-learning"])
 api_router.include_router(security_research.router, tags=["security-research"])
+api_router.include_router(sales_agent.router, tags=["sales-agent"])
