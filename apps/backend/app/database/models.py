@@ -5412,3 +5412,280 @@ class OrchestrationControl(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         server_default=func.now(), nullable=False)
+
+
+# ── Stage 16: Advanced Autonomy & Permission Intelligence ─────────────────
+
+
+class AutonomyConfig(Base):
+    """Project-level autonomy configuration.
+
+    Defines which autonomy levels are allowed for different action
+    categories. Most restrictive applicable permission wins.
+    """
+
+    __tablename__ = "autonomy_configs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Global autonomy level for this project (A/B/C)
+    global_level: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="A",
+        server_default="A")
+    # Action category -> autonomy level mapping
+    # e.g., {"research": "A", "analysis": "A", "external_action": "C"}
+    action_levels_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False,
+        default=dict)
+    # Individual action overrides
+    # e.g., {"send_email": "C", "publish_post": "C"}
+    action_overrides_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=False,
+        default=dict)
+    # Resource limits
+    daily_budget_usd: Mapped[Optional[float]] = mapped_column(
+        Numeric(12, 4), nullable=True)
+    monthly_budget_usd: Mapped[Optional[float]] = mapped_column(
+        Numeric(12, 4), nullable=True)
+    max_concurrent_actions: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=5, server_default="5")
+    max_actions_per_hour: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=100, server_default="100")
+    max_execution_time_seconds: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=3600, server_default="3600")
+    max_retries: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=3, server_default="3")
+    # Approval requirements
+    require_approval_for_external: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true")
+    require_approval_for_financial: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true")
+    require_approval_for_destructive: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true")
+    # Metadata
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("project_id", name="uq_autonomy_config_project"),
+        CheckConstraint(
+            "global_level IN ('A','B','C')",
+            name="ck_autonomy_config_level"),
+    )
+
+
+class AutonomyDecision(Base):
+    """Complete autonomous decision record.
+
+    Persists the full decision-making process for audit and learning.
+    """
+
+    __tablename__ = "autonomy_decisions"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    # Requesting agent/system
+    requesting_agent: Mapped[str] = mapped_column(
+        String(100), nullable=False)
+    # Requested action details
+    action_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    action_category: Mapped[str] = mapped_column(String(50), nullable=False)
+    action_description: Mapped[str] = mapped_column(Text, nullable=False)
+    action_payload_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Technical feasibility assessment
+    technical_feasible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True)
+    technical_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Authorization assessment
+    authorized: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False)
+    authorization_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    # Risk assessment
+    risk_score: Mapped[float] = mapped_column(
+        Numeric(5, 4), nullable=False, default=0.0)
+    risk_classification: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="low")
+    risk_factors_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Autonomy level applied
+    autonomy_level: Mapped[str] = mapped_column(
+        String(10), nullable=False)
+    # Approval reference (if required)
+    approval_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    approval_status: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    # Resource allocation
+    resource_reservation_id: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True)
+    estimated_cost: Mapped[Optional[float]] = mapped_column(
+        Numeric(12, 4), nullable=True)
+    actual_cost: Mapped[Optional[float]] = mapped_column(
+        Numeric(12, 4), nullable=True)
+    # Final decision
+    decision: Mapped[str] = mapped_column(
+        String(20), nullable=False)
+    decision_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    # Execution result
+    execution_status: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True)
+    execution_result_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    execution_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Timestamps
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    executed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    # Metadata
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "autonomy_level IN ('A','B','C')",
+            name="ck_autonomy_decision_level"),
+        CheckConstraint(
+            "decision IN ('approved','denied','pending_approval','executed','failed','cancelled')",
+            name="ck_autonomy_decision_status"),
+        CheckConstraint(
+            "risk_classification IN ('low','medium','high','critical')",
+            name="ck_autonomy_risk_class"),
+        Index("ix_autonomy_decisions_project", "project_id", "created_at"),
+        Index("ix_autonomy_decisions_status", "project_id", "decision"),
+        Index("ix_autonomy_decisions_agent", "requesting_agent"),
+    )
+
+
+class ResourceReservation(Base):
+    """Resource governor reservation for concurrency-safe resource allocation."""
+
+    __tablename__ = "resource_reservations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    decision_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("autonomy_decisions.id", ondelete="CASCADE"),
+        nullable=False)
+    # Resource types: budget, api_calls, concurrent_slots, execution_time
+    resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(12, 4), nullable=False)
+    unit: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Status: reserved, committed, released, expired
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="reserved")
+    # Idempotency
+    idempotency_key: Mapped[str] = mapped_column(
+        String(100), nullable=False)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    released_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_resource_res_idem"),
+        CheckConstraint(
+            "resource_type IN ('budget','api_calls','concurrent_slots','execution_time','rate_limit')",
+            name="ck_resource_type"),
+        CheckConstraint(
+            "status IN ('reserved','committed','released','expired')",
+            name="ck_resource_status"),
+        Index("ix_resource_res_project", "project_id", "status"),
+        Index("ix_resource_res_type", "resource_type", "status"),
+    )
+
+
+class ApprovalRequest(Base):
+    """Approval request for autonomous actions requiring human authorization."""
+
+    __tablename__ = "approval_requests"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    decision_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("autonomy_decisions.id", ondelete="CASCADE"),
+        nullable=False)
+    # Request details
+    action_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    action_description: Mapped[str] = mapped_column(Text, nullable=False)
+    risk_score: Mapped[float] = mapped_column(
+        Numeric(5, 4), nullable=False)
+    risk_classification: Mapped[str] = mapped_column(
+        String(20), nullable=False)
+    # Approval scope
+    approval_scope_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    # Status: pending, approved, rejected, expired, revoked
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending")
+    # Decision
+    decided_by: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Expiration
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    # Concurrent approval protection
+    approval_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1)
+    # Timestamps
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','approved','rejected','expired','revoked')",
+            name="ck_approval_status"),
+        CheckConstraint(
+            "risk_classification IN ('low','medium','high','critical')",
+            name="ck_approval_risk_class"),
+        Index("ix_approval_requests_project", "project_id", "status"),
+        Index("ix_approval_requests_decision", "decision_id"),
+        Index("ix_approval_requests_expires", "expires_at"),
+    )

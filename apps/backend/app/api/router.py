@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    autonomy,
     campaigns,
     constraints,
     growth,
@@ -188,3 +189,4 @@ api_router.include_router(
 )
 api_router.include_router(portfolio.router, tags=["portfolio"])
 api_router.include_router(orchestration.router, tags=["orchestration"])
+api_router.include_router(autonomy.router, tags=["autonomy"])
