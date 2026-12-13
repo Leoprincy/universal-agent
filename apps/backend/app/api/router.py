@@ -32,6 +32,7 @@ from app.api.routes import (
     security_config,
     security_inventory,
     security_monitor,
+    security_research,
     security_risk,
     security_threat,
     security_vuln,
@@ -196,3 +197,4 @@ api_router.include_router(autonomy.router, tags=["autonomy"])
 api_router.include_router(boundary.router, tags=["boundary-intelligence"])
 api_router.include_router(learning.router, tags=["learning-engine"])
 api_router.include_router(cross_product.router, tags=["cross-product-learning"])
+api_router.include_router(security_research.router, tags=["security-research"])
