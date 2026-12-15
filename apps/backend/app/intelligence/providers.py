@@ -27,7 +27,7 @@ from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CALL_TIMEOUT = 30.0
+DEFAULT_CALL_TIMEOUT = 300.0
 MAX_RESPONSE_CHARS = 32_000
 
 

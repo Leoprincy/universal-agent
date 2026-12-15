@@ -138,12 +138,12 @@ class IntelligenceService:
 
     # ── runs ─────────────────────────────────────────────────────────────
 
-    def create_run(self, project_id: str, objective: str,
-                   autonomy_level: int, actor: str,
-                   source_urls: list[str] | None = None,
-                   max_model_calls: int | None = None,
-                   parameters: dict[str, Any] | None = None
-                   ) -> IntelligenceRun:
+    async def create_run(self, project_id: str, objective: str,
+                       autonomy_level: int, actor: str,
+                       source_urls: list[str] | None = None,
+                       max_model_calls: int | None = None,
+                       parameters: dict[str, Any] | None = None
+                       ) -> IntelligenceRun:
         try:
             autonomy.validate_level(autonomy_level, self._settings.max_autonomy_level)
         except autonomy.AutonomyError as exc:
@@ -192,6 +192,10 @@ class IntelligenceService:
             project_id=project_id, actor=actor,
         )
         run.job_id = job.id
+        # Enqueue the job so it can be processed by workers
+        job = await JobService(self._session, self._queue).enqueue_job(
+            job.id, project_id, actor
+        )
         self._session.commit()
         self._session.refresh(run)
         return run

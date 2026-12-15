@@ -5,7 +5,15 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPOSITORY_ENV_FILE = Path(__file__).resolve().parents[4] / ".env"
+# Source checkout: apps/backend/app/core/config.py → repo root is parents[4].
+# In containers/installed packages the path is shallower, so parents[4]
+# overflows — walk up for the nearest .env instead, else fall back to a
+# nonexistent path so only real environment variables are used.
+_here = Path(__file__).resolve()
+REPOSITORY_ENV_FILE = next(
+    (p / ".env" for p in _here.parents if (p / ".env").is_file()),
+    _here.parents[-1] / ".env",
+)
 
 
 class Settings(BaseSettings):
@@ -50,7 +58,7 @@ class Settings(BaseSettings):
     max_autonomy_level: int = Field(default=2, ge=0, le=2)
     intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
     intelligence_max_run_seconds: int = Field(default=300, ge=10)
-    model_call_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
+    model_call_timeout_seconds: float = Field(default=300.0, gt=0, le=600)
     # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia |
     # brave. Live connectors are opt-in; default is fully offline.
     research_search_provider: Literal[

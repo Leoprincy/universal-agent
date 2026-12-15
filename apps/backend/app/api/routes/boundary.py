@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
@@ -469,6 +470,25 @@ def _capability_to_response(capability: Capability) -> CapabilityResponse:
     )
 
 
+def _coerce_json_dict(value: Any) -> Optional[dict[str, Any]]:
+    """Coerce stored JSON values (possibly strings from LLM output) to dict."""
+    if value is None or isinstance(value, dict):
+        return value
+    if isinstance(value, list):
+        return {"items": value}
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            if isinstance(parsed, dict):
+                return parsed
+            if isinstance(parsed, list):
+                return {"items": parsed}
+        except (ValueError, TypeError):
+            pass
+        return {"note": value[:2000]}
+    return {"value": str(value)[:2000]}
+
+
 def _combination_to_response(combination: CapabilityCombination) -> CapabilityCombinationResponse:
     """Convert combination model to response."""
     return CapabilityCombinationResponse(
@@ -479,11 +499,11 @@ def _combination_to_response(combination: CapabilityCombination) -> CapabilityCo
         combined_description=combination.combined_description,
         expected_outcome=combination.expected_outcome,
         technical_feasible=combination.technical_feasible,
-        technical_limitations=combination.technical_limitations_json,
-        required_conditions=combination.required_conditions_json,
+        technical_limitations=_coerce_json_dict(combination.technical_limitations_json),
+        required_conditions=_coerce_json_dict(combination.required_conditions_json),
         authorization_status=combination.authorization_status,
-        applicable_rules=combination.applicable_rules_json,
-        permission_requirements=combination.permission_requirements_json,
+        applicable_rules=_coerce_json_dict(combination.applicable_rules_json),
+        permission_requirements=_coerce_json_dict(combination.permission_requirements_json),
         requires_human_review=combination.requires_human_review,
         confidence=float(combination.confidence),
         permission_level=combination.permission_level,

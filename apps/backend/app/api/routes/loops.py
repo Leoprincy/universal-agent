@@ -184,30 +184,34 @@ def decide_action_approval(project_id_or_slug: str, aid: str,
     if a.approval_status != "pending":
         raise HTTPException(400, f"not pending: {a.approval_status}")
     a.approver = identity.owner
-    a.approval_status = "approved" if approve else "rejected"
     a.checks = dict(a.checks or {})
     a.checks["decided_at"] = __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc).isoformat()
     if not approve:
+        a.approval_status = "rejected"
         a.status = "cancelled"
         session.commit()
         return {"id": a.id, "approval_status": "rejected"}
-    # kill switch recheck at execution time
+    # kill switch recheck at execution time — before consuming the approval
+    # so a blocked action stays pending and can be decided again later
     disabled = growth_disabled(session, p.id)
     if disabled:
         a.status = "blocked"
         a.error = disabled
         session.commit()
         raise HTTPException(403, disabled)
+    a.approval_status = "approved"
     # dispatch real handler via existing job infra
     jtype = {"run_research": "intelligence.run",
-             "discover_prospects_full": "prospecting.run"}.get(
+             "discover_prospects_full": "prospecting.run",
+             "discover_prospects": "prospecting.run"}.get(
                  a.action_type)
     if not jtype:
-        a.status = "skipped"
-        a.error = "no handler"
+        a.status = "blocked"
+        a.error = f"no executor for action_type {a.action_type}"
         session.commit()
-        return {"id": a.id, "status": "skipped"}
+        return {"id": a.id, "approval_status": "approved",
+                "status": "blocked", "error": a.error}
     from app.schemas.job import JobCreate
     run_id = (a.params or {}).get("run_id")
     if jtype == "intelligence.run" and not run_id:

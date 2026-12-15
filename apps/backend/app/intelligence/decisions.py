@@ -41,6 +41,7 @@ from app.database.models import (
     FeasibilityAssessment,
     GrowthOpportunity,
     GrowthStrategy,
+    LearningRecord,
     OpportunityDecision,
     Project,
     ValidationAssessment,
@@ -191,6 +192,114 @@ def _factor_values(
         "confidence": _clamp(confidence),
         "risk": _clamp(risk),
     }
+
+
+# Learning influence: only VALIDATED learnings carrying an explicit
+# ``decision_directive`` in evidence_json may adjust a score. Candidate and
+# rejected records are never consumed. Each directive moves the score by at
+# most LEARNING_DIRECTIVE_CAP; the summed adjustment is additionally capped
+# at LEARNING_TOTAL_CAP. Every applied adjustment is recorded verbatim in
+# ``score_breakdown["learning_adjustment"]`` and ``metadata_json`` — the
+# influence is fully auditable and reproducible.
+LEARNING_DIRECTIVE_CAP = 0.15
+LEARNING_TOTAL_CAP = 0.25
+VALID_OPPORTUNITY_CATEGORIES = {
+    "acquisition", "activation", "retention", "referral", "revenue",
+    "experimentation",
+}
+
+
+def _validated_learning_directives(
+    session: Session, project_id: str,
+) -> list[tuple[LearningRecord, dict[str, Any]]]:
+    """Validated learnings with a well-formed decision directive."""
+    rows = session.scalars(
+        select(LearningRecord).where(
+            LearningRecord.project_id == project_id,
+            LearningRecord.status == "validated",
+        )
+    ).all()
+    out: list[tuple[LearningRecord, dict[str, Any]]] = []
+    for rec in rows:
+        ev = rec.evidence_json or {}
+        d = ev.get("decision_directive")
+        if not isinstance(d, dict):
+            continue
+        direction = d.get("direction")
+        if direction not in ("increase", "decrease"):
+            continue
+        try:
+            magnitude = float(d.get("magnitude"))
+        except (TypeError, ValueError):
+            continue
+        if not (0.0 < magnitude <= 1.0):
+            continue
+        scope = str(d.get("scope") or "project")[:120]
+        out.append((rec, {
+            "direction": direction,
+            "magnitude": min(magnitude, LEARNING_DIRECTIVE_CAP),
+            "scope": scope,
+        }))
+    return out
+
+
+def _directive_applies(scope: str, opp: GrowthOpportunity) -> bool:
+    if scope == "project":
+        return True
+    if scope.startswith("opportunity:"):
+        return scope.split(":", 1)[1] == opp.id
+    if scope.startswith("category:"):
+        return scope.split(":", 1)[1] == opp.category
+    # Bare category name shorthand
+    return scope in VALID_OPPORTUNITY_CATEGORIES and scope == opp.category
+
+
+def _apply_learning_adjustments(
+    score: float,
+    breakdown: dict[str, Any],
+    opp: GrowthOpportunity,
+    directives: list[tuple[LearningRecord, dict[str, Any]]],
+) -> tuple[float, list[str], dict[str, Any] | None]:
+    """Apply validated-learning directives to a base score.
+
+    Returns (adjusted_score, applied_learning_ids, breakdown_entry).
+    """
+    applied_ids: list[str] = []
+    details: list[dict[str, Any]] = []
+    delta = 0.0
+    for rec, d in directives:
+        if not _directive_applies(d["scope"], opp):
+            continue
+        sign = 1.0 if d["direction"] == "increase" else -1.0
+        step = sign * d["magnitude"]
+        # cap cumulative delta
+        new_delta = max(-LEARNING_TOTAL_CAP,
+                        min(LEARNING_TOTAL_CAP, delta + step))
+        step = new_delta - delta
+        delta = new_delta
+        if step == 0.0:
+            continue
+        applied_ids.append(rec.id)
+        details.append({
+            "learning_id": rec.id,
+            "learning_title": rec.title,
+            "direction": d["direction"],
+            "magnitude": d["magnitude"],
+            "scope": d["scope"],
+            "score_delta": round(step, 4),
+        })
+    if not details:
+        return score, applied_ids, None
+    adjusted = _clamp(score + delta)
+    entry = {
+        "value": round(delta, 4),
+        "applied": details,
+        "note": ("score adjustment from validated learning "
+                 "decision_directives; candidate/rejected learnings "
+                 "are never applied"),
+    }
+    breakdown["learning_adjustment"] = entry
+    return adjusted, applied_ids, entry
 
 
 def _score(
@@ -448,6 +557,8 @@ async def run_decisions(
 
         params = run.parameters_json or {}
         weights = _resolve_weights(params)
+        learning_directives = _validated_learning_directives(
+            session, project.id)
         opps = session.scalars(
             select(GrowthOpportunity)
             .where(GrowthOpportunity.project_id == project.id)
@@ -485,6 +596,8 @@ async def run_decisions(
             "opportunities_decided": 0, "decisions_created": 0,
             "decision_counts": {}, "experiment_proposals": 0,
             "decision_reversals_flagged": 0,
+            "learning_directives_available": len(learning_directives),
+            "learning_adjustments_applied": 0,
             "weights_used": weights,
             "constraints_considered": len(constraints),
         }
@@ -511,6 +624,9 @@ async def run_decisions(
                     opp, validation, feasibility, high_sev,
                     review_constraints, contradictions)
                 score, breakdown = _score(factors, weights)
+                score, learning_ids, learning_entry = (
+                    _apply_learning_adjustments(
+                        score, breakdown, opp, learning_directives))
 
                 decision, requires_review, prereq = _decide(
                     opp, validation, feasibility, score, high_sev,
@@ -554,6 +670,10 @@ async def run_decisions(
                 if contradictions:
                     reasoning_parts.append(
                         f"{contradictions} contradiction signal(s)")
+                if learning_ids:
+                    reasoning_parts.append(
+                        f"adjusted by {len(learning_ids)} validated "
+                        "learning directive(s)")
                 reasoning = "; ".join(reasoning_parts)[:2000]
 
                 session.execute(
@@ -601,6 +721,7 @@ async def run_decisions(
                         "system_recommendation": True,
                         "user_approved": False,
                         "weights": weights,
+                        "learning_ids_applied": learning_ids or None,
                     },
                 )
                 session.add(dec)
@@ -608,6 +729,8 @@ async def run_decisions(
                 decision_ids.append(dec.id)
                 stats["decisions_created"] += 1
                 stats["opportunities_decided"] += 1
+                if learning_ids:
+                    stats["learning_adjustments_applied"] += 1
                 stats["decision_counts"][decision] = (
                     stats["decision_counts"].get(decision, 0) + 1)
 

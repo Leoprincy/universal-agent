@@ -96,10 +96,10 @@ def _svc(session, settings=None):
 def _mk_run(sf, pid, level=1, **kw):
     s = sf()
     try:
-        return _svc(s).create_run(
+        return asyncio.run(_svc(s).create_run(
             pid, objective=kw.pop("objective", "Grow weekly active users"),
             autonomy_level=level, actor="tester", **kw,
-        )
+        ))
     finally:
         s.close()
 
@@ -122,8 +122,9 @@ def test_get_provider_mock_default():
 
 
 def test_get_provider_ollama_requires_config():
+    # Explicitly set ollama_model to None to test the error case
     with pytest.raises(ModelProviderError):
-        get_provider(_settings(model_provider="ollama"))
+        get_provider(_settings(model_provider="ollama", ollama_model=None))
 
 
 def test_get_provider_unknown_rejected():
@@ -347,7 +348,7 @@ def test_create_run_rejects_reserved_level(sf):
     s = factory()
     try:
         with pytest.raises(UnprocessableEntityError):
-            _svc(s).create_run(pid, "objective here", 3, actor="t")
+            asyncio.run(_svc(s).create_run(pid, "objective here", 3, actor="t"))
     finally:
         s.close()
 
@@ -357,8 +358,8 @@ def test_create_run_rejects_over_cap(sf):
     s = factory()
     try:
         with pytest.raises(UnprocessableEntityError):
-            _svc(s, _settings(max_autonomy_level=0)).create_run(
-                pid, "objective here", 1, actor="t")
+            asyncio.run(_svc(s, _settings(max_autonomy_level=0)).create_run(
+                pid, "objective here", 1, actor="t"))
     finally:
         s.close()
 

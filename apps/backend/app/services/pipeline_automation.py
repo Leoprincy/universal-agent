@@ -52,6 +52,14 @@ class PipelineAutomationService:
         evidence: Optional[dict[str, Any]] = None,
     ) -> PipelineStage:
         """Update a prospect's pipeline stage."""
+        valid_stages = {
+            "qualification", "contacted", "engaged", "opportunity",
+            "negotiation", "converted", "lost", "reopened",
+        }
+        if new_stage not in valid_stages:
+            raise ValueError(
+                f"Invalid pipeline stage '{new_stage}'. "
+                f"Valid: {sorted(valid_stages)}")
         # Get or create pipeline stage record
         stage = self.session.execute(
             select(PipelineStage).where(

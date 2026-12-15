@@ -17,6 +17,7 @@ from app.database.models import (
     StrategyAdaptation,
     StrategyTransfer,
     ReusableKnowledgeItem,
+    PortfolioSharePolicy,
     Project,
     Experiment,
 )
@@ -135,6 +136,7 @@ class StrategyAdaptationService:
         ).scalar_one_or_none()
 
         if knowledge:
+            self._assert_knowledge_shareable(knowledge, project_id)
             return {
                 "id": knowledge.id,
                 "type": "knowledge_item",
@@ -155,6 +157,11 @@ class StrategyAdaptationService:
         ).scalar_one_or_none()
 
         if transfer:
+            if transfer.status != "approved":
+                raise ValueError(
+                    f"Strategy transfer {transfer.id} is "
+                    f"'{transfer.status}'; only 'approved' transfers "
+                    "may seed an adaptation")
             return {
                 "id": transfer.id,
                 "type": "strategy_transfer",
@@ -167,7 +174,7 @@ class StrategyAdaptationService:
 
     def _get_original_knowledge(self, knowledge_id: str, project_id: str) -> Optional[ReusableKnowledgeItem]:
         """Get original knowledge item."""
-        return self.session.execute(
+        item = self.session.execute(
             select(ReusableKnowledgeItem).where(
                 and_(
                     ReusableKnowledgeItem.id == knowledge_id,
@@ -175,6 +182,40 @@ class StrategyAdaptationService:
                 )
             )
         ).scalar_one_or_none()
+        if item is not None:
+            self._assert_knowledge_shareable(item, project_id)
+        return item
+
+    def _assert_knowledge_shareable(
+        self, item: ReusableKnowledgeItem, source_project_id: str
+    ) -> None:
+        """Enforce the Stage 15.2 cross-project boundary on adapt sources.
+
+        Only 'validated' knowledge items whose SOURCE project's share
+        policy explicitly permits the item's kind may seed an adaptation —
+        the same gate ``KnowledgeService.discover`` applies. Proposed,
+        rejected or deprecated items, and kinds not covered by an enabled
+        share policy, never cross project boundaries.
+        """
+        if item.status != "validated":
+            raise ValueError(
+                f"Knowledge item {item.id} is '{item.status}'; only "
+                "'validated' knowledge may cross project boundaries")
+        from app.services.knowledge import _KIND_TO_SHARE
+        share_kind = _KIND_TO_SHARE.get(item.kind)
+        policy = self.session.scalar(
+            select(PortfolioSharePolicy).where(
+                PortfolioSharePolicy.project_id == source_project_id
+            )
+        )
+        if (
+            policy is None
+            or not policy.enabled
+            or share_kind not in (policy.share_kinds or [])
+        ):
+            raise ValueError(
+                f"Source project share policy does not permit sharing "
+                f"'{item.kind}' knowledge across projects")
 
     def _identify_similarities(self, comparison: ProductComparison) -> list[str]:
         """Identify similarities between products."""

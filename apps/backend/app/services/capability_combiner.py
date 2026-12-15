@@ -87,23 +87,44 @@ class CapabilityCombiner:
         # Perform LLM analysis
         analysis_result = await self._llm_combination_analysis(capabilities)
 
+        auth_status = self._normalize_enum(
+            analysis_result.get("authorization_status"),
+            {"permitted", "restricted", "unclear", "prohibited", "requires_review"},
+            "unclear")
+        perm_level = self._normalize_enum(
+            analysis_result.get("permission_level"),
+            {"explicitly_permitted", "unclear", "technically_possible_contrary",
+             "clearly_prohibited"},
+            "unclear")
+
         # Create combination record
         combination = CapabilityCombination(
             id=str(uuid.uuid4()),
             project_id=project_id,
             capability_ids_json=capability_ids,
-            combined_name=analysis_result.get("combined_name", " + ".join(capability_names)),
-            combined_description=analysis_result.get("combined_description", ""),
-            expected_outcome=analysis_result.get("expected_outcome", ""),
-            technical_feasible=analysis_result.get("technical_feasible", False),
-            technical_limitations_json=analysis_result.get("technical_limitations"),
-            required_conditions_json=analysis_result.get("required_conditions"),
-            authorization_status=analysis_result.get("authorization_status", "unclear"),
-            applicable_rules_json=analysis_result.get("applicable_rules"),
-            permission_requirements_json=analysis_result.get("permission_requirements"),
-            requires_human_review=analysis_result.get("requires_human_review", True),
-            confidence=analysis_result.get("confidence", 0.5),
-            permission_level=analysis_result.get("permission_level", "unclear"),
+            combined_name=str(
+                analysis_result.get("combined_name")
+                or " + ".join(capability_names))[:300],
+            combined_description=str(
+                analysis_result.get("combined_description") or "")[:10000],
+            expected_outcome=str(
+                analysis_result.get("expected_outcome") or "")[:10000],
+            technical_feasible=bool(
+                analysis_result.get("technical_feasible", False)),
+            technical_limitations_json=self._coerce_json(
+                analysis_result.get("technical_limitations")),
+            required_conditions_json=self._coerce_json(
+                analysis_result.get("required_conditions")),
+            authorization_status=auth_status,
+            applicable_rules_json=self._coerce_json(
+                analysis_result.get("applicable_rules")),
+            permission_requirements_json=self._coerce_json(
+                analysis_result.get("permission_requirements")),
+            requires_human_review=bool(
+                analysis_result.get("requires_human_review", True)),
+            confidence=max(0.0, min(1.0,
+                float(analysis_result.get("confidence", 0.5) or 0.5))),
+            permission_level=perm_level,
             status="analyzed",
         )
         self._session.add(combination)
@@ -183,6 +204,40 @@ What new possibilities does this combination enable? Is it technically feasible?
         except Exception as e:
             logger.error(f"Combination analysis error: {e}")
             return self._fallback_combination_analysis(capabilities)
+
+    @staticmethod
+    def _coerce_json(value: Any) -> Optional[dict[str, Any]]:
+        """Coerce LLM output into a dict for JSON columns."""
+        if value is None:
+            return None
+        if isinstance(value, dict):
+            return value
+        if isinstance(value, list):
+            return {"items": value}
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+                if isinstance(parsed, dict):
+                    return parsed
+                if isinstance(parsed, list):
+                    return {"items": parsed}
+            except (ValueError, TypeError):
+                pass
+            return {"note": value[:2000]}
+        return {"value": str(value)[:2000]}
+
+    @staticmethod
+    def _normalize_enum(value: Any, allowed: set[str], default: str) -> str:
+        """Map LLM free-text output onto the allowed enum values."""
+        if not isinstance(value, str):
+            return default
+        v = value.strip().lower().replace(" ", "_").replace("-", "_")
+        if v in allowed:
+            return v
+        for a in allowed:
+            if a in v or v in a:
+                return a
+        return default
 
     def _fallback_combination_analysis(
         self,

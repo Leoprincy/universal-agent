@@ -362,16 +362,30 @@ class WorkerEngine:
                 session.commit()
             except PermanentJobError as exc:
                 session.rollback()
+                logger.warning(
+                    "job %s (%s) permanently failed: %s",
+                    job.id, claimed["job_type"], exc,
+                )
                 await self._finish(job.id, "failed", str(exc))
                 self.jobs_failed += 1
                 return
             except asyncio.TimeoutError:
                 session.rollback()
+                logger.warning(
+                    "job %s (%s) timed out after %ss (attempt %d/%d)",
+                    job.id, claimed["job_type"], self.job_timeout,
+                    claimed["attempt"], claimed["max_attempts"],
+                )
                 await self._retry_or_fail(claimed, job.id, f"job timed out after {self.job_timeout}s")
                 self.jobs_failed += 1
                 return
             except Exception as exc:
                 session.rollback()
+                logger.warning(
+                    "job %s (%s) failed: %s: %s (attempt %d/%d)",
+                    job.id, claimed["job_type"], type(exc).__name__, exc,
+                    claimed["attempt"], claimed["max_attempts"],
+                )
                 await self._retry_or_fail(claimed, job.id, f"{type(exc).__name__}: {exc}")
                 self.jobs_failed += 1
                 return
@@ -420,6 +434,7 @@ class WorkerEngine:
                 count += 1
             if count:
                 session.commit()
+                logger.warning("recovered %d abandoned job lease(s)", count)
             return count
         except Exception:
             session.rollback()

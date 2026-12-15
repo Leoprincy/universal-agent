@@ -205,7 +205,7 @@ def delete_profile(
 
 @router.post("/discovery-runs", response_model=DiscoveryRunResponse,
              status_code=status.HTTP_201_CREATED)
-def create_discovery_run(
+async def create_discovery_run(
     project_id_or_slug: str, data: DiscoveryRunCreate,
     identity: AuthIdentity = Depends(get_current_identity),
     project_service: ProjectService = Depends(get_project_service),
@@ -215,7 +215,7 @@ def create_discovery_run(
     project = project_service.get_project(
         project_id_or_slug, owner=identity.owner)
     svc = DiscoveryService(session, queue=queue)
-    run = svc.create_run(project.id, data, actor=identity.owner)
+    run = await svc.create_run(project.id, data, actor=identity.owner)
     return _run_resp(run)
 
 

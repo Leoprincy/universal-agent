@@ -10,11 +10,24 @@ from pydantic import BaseModel, ConfigDict, Field
 LearningStatus = Literal["candidate", "validated", "rejected"]
 
 
+class LearningDecisionDirective(BaseModel):
+    """Optional machine-readable directive a VALIDATED learning applies to
+    decision scoring. Only consumed by the decision engine; ignored for
+    candidate/rejected records. ``scope`` is one of ``project`` (default),
+    ``category:<growth-opportunity-category>`` or ``opportunity:<id>``.
+    ``magnitude`` is clamped server-side regardless of the supplied value."""
+
+    direction: Literal["increase", "decrease"]
+    magnitude: float = Field(gt=0, le=1.0)
+    scope: str = Field(default="project", min_length=1, max_length=120)
+
+
 class LearningEvidence(BaseModel):
     """References to supporting records. All IDs are verified server-side."""
 
     outcome_ids: list[str] = Field(default_factory=list, max_length=100)
     evaluation_ids: list[str] = Field(default_factory=list, max_length=100)
+    decision_directive: LearningDecisionDirective | None = None
 
 
 class LearningCreate(BaseModel):

@@ -128,7 +128,9 @@ class SalesPersonalizationService:
             message_type=message_type,
             subject=message_content.get("subject"),
             body=message_content.get("body"),
-            personalization_factors=personalization_context.get("factors_used"),
+            personalization_factors={
+                "factors": personalization_context.get("factors_used") or []
+            },
             verification_status=verification_result["status"],
             verification_issues=verification_result.get("issues"),
             accuracy_score=verification_result.get("accuracy_score"),

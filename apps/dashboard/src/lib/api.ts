@@ -69,7 +69,13 @@ import type {
 
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 const apiBaseUrl = configuredBaseUrl.replace(/\/$/, "");
-const apiKey = import.meta.env.VITE_API_KEY as string | undefined;
+// VITE_API_KEY is only honored in dev builds. In production builds it is
+// ignored so the secret can never be embedded in the shipped bundle —
+// production deployments must inject the key server-side (e.g. reverse
+// proxy) or run same-origin without a key in development mode.
+const apiKey = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_KEY as string | undefined)
+  : undefined;
 
 const REQUEST_TIMEOUT_MS = 30_000;
 

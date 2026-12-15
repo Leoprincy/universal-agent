@@ -320,11 +320,11 @@ def _mk_run(sf, pid, level=1, **kw):
     s = sf()
     try:
         params = kw.pop("parameters", None)
-        return _svc(s).create_run(
+        return asyncio.run(_svc(s).create_run(
             pid, objective=kw.pop("objective", "Find growth opportunities"),
             autonomy_level=level, actor="tester",
             parameters=params, **kw,
-        )
+        ))
     finally:
         s.close()
 

@@ -92,9 +92,9 @@ def _svc(session, settings=None):
 def _mk_run(sf, pid, level=1, **kw):
     s = sf()
     try:
-        return _svc(s).create_run(
+        return asyncio.run(_svc(s).create_run(
             pid, objective=kw.pop("objective", "Grow weekly active users"),
-            autonomy_level=level, actor="tester", **kw)
+            autonomy_level=level, actor="tester", **kw))
     finally:
         s.close()
 
@@ -384,8 +384,8 @@ def test_duplicate_inflight_submission_returns_existing(sf):
     r1 = _mk_run(factory, pid, level=1, objective="Same objective text")
     s = factory()
     try:
-        r2 = _svc(s).create_run(
-            pid, "Same objective text", 1, actor="tester2")
+        r2 = asyncio.run(_svc(s).create_run(
+            pid, "Same objective text", 1, actor="tester2"))
         assert r2.id == r1.id
         # only one job exists for the pair
         from app.database.models import Job

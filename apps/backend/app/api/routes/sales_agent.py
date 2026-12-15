@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db_session, get_current_identity, get_project_service
@@ -108,6 +108,14 @@ class SalesMessageResponse(BaseModel):
     converted_at: Optional[datetime]
     created_by: str
     created_at: datetime
+
+    @field_validator("personalization_factors", mode="before")
+    @classmethod
+    def _coerce_factors(cls, v):
+        # Legacy rows stored a bare list of factor names; normalize to dict.
+        if isinstance(v, list):
+            return {"factors": v}
+        return v
 
     class Config:
         from_attributes = True

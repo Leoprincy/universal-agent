@@ -201,8 +201,8 @@ def test_discovery_run_creation_and_cancel(session):
     svc = TargetProfileService(session)
     prof = svc.create_profile(_profile(), project_id="p1")
     ds = DiscoveryService(session, queue=None)
-    run = ds.create_run("p1", DiscoveryRunCreate(
-        target_profile_id=prof.id, max_queries=2), actor="default")
+    run = asyncio.run(ds.create_run("p1", DiscoveryRunCreate(
+        target_profile_id=prof.id, max_queries=2), actor="default"))
     assert run.status == "pending" and run.job_id
     cancelled = ds.cancel_run(run.id, "p1", actor="default")
     assert cancelled.status == "cancelled"
@@ -217,11 +217,11 @@ def test_discovery_requires_active_profile(session):
     svc.set_active(prof.id, False, project_id="p1")
     ds = DiscoveryService(session, queue=None)
     with pytest.raises(ConflictError):
-        ds.create_run("p1", DiscoveryRunCreate(
-            target_profile_id=prof.id), actor="default")
+        asyncio.run(ds.create_run("p1", DiscoveryRunCreate(
+            target_profile_id=prof.id), actor="default"))
     with pytest.raises(NotFoundError):
-        ds.create_run("p1", DiscoveryRunCreate(
-            target_profile_id="nonexistent"), actor="default")
+        asyncio.run(ds.create_run("p1", DiscoveryRunCreate(
+            target_profile_id="nonexistent"), actor="default"))
 
 
 # ── engine: dedup + persistence (mocked connector/fetcher) ───────────────

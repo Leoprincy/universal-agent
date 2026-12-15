@@ -161,6 +161,20 @@ def _coerce_confidence(value: Any) -> float | None:
         return None
     if isinstance(value, str):
         text = value.strip().rstrip("%").strip()
+        # Handle qualitative confidence descriptors
+        qualitative_map = {
+            "low": 0.3, "low confidence": 0.3, "low_confidence": 0.3,
+            "medium": 0.5, "medium confidence": 0.5, "medium_confidence": 0.5,
+            "moderate": 0.5, "moderate confidence": 0.5,
+            "high": 0.7, "high confidence": 0.7, "high_confidence": 0.7,
+            "very high": 0.9, "very high confidence": 0.9,
+            "very_high": 0.9, "very_high_confidence": 0.9,
+            "low (0-30%)": 0.3, "medium (30-70%)": 0.5, "high (70-100%)": 0.7,
+        }
+        text_lower = text.lower()
+        if text_lower in qualitative_map:
+            return qualitative_map[text_lower]
+        # Try parsing as number
         try:
             value = float(text)
         except ValueError:
@@ -500,10 +514,18 @@ class _Orchestrator:
         for attempt in range(JSON_REPAIR_RETRIES + 1):
             self._check_deadline()
             started = time.monotonic()
+            # Use configured model call timeout, but respect remaining run deadline
+            # as an upper bound to ensure the run doesn't exceed its overall budget
+            call_timeout = getattr(
+                self._settings, "model_call_timeout_seconds", 30.0
+            )
+            remaining = self._remaining()
+            if remaining != float("inf"):
+                call_timeout = min(call_timeout, max(0.001, remaining))
             try:
                 resp = await self._provider.complete(
                     task=task, system=system, user=prompt, max_tokens=2048,
-                    timeout=self._op_timeout(),
+                    timeout=call_timeout,
                 )
             except Exception as exc:
                 duration_ms = int((time.monotonic() - started) * 1000)

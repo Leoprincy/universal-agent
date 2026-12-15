@@ -269,7 +269,7 @@ class DiscoveryService:
                 f"Discovery run '{run_id}' not found in this project")
         return r
 
-    def create_run(self, project_id: str, data: DiscoveryRunCreate,
+    async def create_run(self, project_id: str, data: DiscoveryRunCreate,
                    actor: str) -> ProspectDiscoveryRun:
         profile = self._session.scalar(
             select(TargetProfile).where(
@@ -295,6 +295,10 @@ class DiscoveryService:
             ),
             project_id=project_id, actor=actor)
         run.job_id = job.id
+        # Enqueue the job so it can be processed by workers
+        job = await JobService(self._session, self._queue).enqueue_job(
+            job.id, project_id, actor
+        )
         self._session.commit()
         self._session.refresh(run)
         return run

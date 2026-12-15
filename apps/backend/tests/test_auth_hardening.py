@@ -119,3 +119,24 @@ class TestRequestAuth:
             # cleanup
             c.delete(f"/api/v1/projects/{p1}", headers=h)
             c.delete(f"/api/v1/projects/{p2}", headers=h)
+
+
+class TestSecurityHeaders:
+    def test_security_headers_present(self):
+        settings = _settings(environment="development", database_url=None,
+                             redis_url=None)
+        with TestClient(create_app(settings)) as c:
+            r = c.get("/api/v1/health")
+            assert r.status_code == 200
+            assert r.headers["X-Content-Type-Options"] == "nosniff"
+            assert r.headers["X-Frame-Options"] == "DENY"
+            assert r.headers["Referrer-Policy"] == "no-referrer"
+            assert "camera=()" in r.headers["Permissions-Policy"]
+
+    def test_security_headers_on_error_responses(self):
+        settings = _settings(environment="development", database_url=None,
+                             redis_url=None, api_key="k" * 32)
+        with TestClient(create_app(settings)) as c:
+            r = c.get("/api/v1/projects")  # 401
+            assert r.status_code == 401
+            assert r.headers["X-Content-Type-Options"] == "nosniff"

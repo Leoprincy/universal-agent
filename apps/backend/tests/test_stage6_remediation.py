@@ -101,9 +101,9 @@ def _svc(session, settings=None):
 def _mk_run(sf, pid, level=1, **kw):
     s = sf()
     try:
-        return _svc(s).create_run(
+        return asyncio.run(_svc(s).create_run(
             pid, objective=kw.pop("objective", "Grow weekly active users"),
-            autonomy_level=level, actor="tester", **kw)
+            autonomy_level=level, actor="tester", **kw))
     finally:
         s.close()
 
@@ -275,7 +275,7 @@ def test_duplicate_cancel_is_idempotent(sf):
     factory, pid = sf
     s = factory()
     try:
-        run = _svc(s).create_run(pid, "obj", 1, actor="t")
+        run = asyncio.run(_svc(s).create_run(pid, "obj", 1, actor="t"))
         r1 = _svc(s).cancel_run(pid, run.id, "t")
         assert r1.status == "cancelled"
         r2 = _svc(s).cancel_run(pid, run.id, "t")  # must not raise

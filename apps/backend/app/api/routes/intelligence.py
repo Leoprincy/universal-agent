@@ -84,7 +84,7 @@ def list_runs(
 
 @router.post("", response_model=IntelligenceRunResponse, status_code=201,
              summary="Start a bounded intelligence run")
-def create_run(
+async def create_run(
     project_id_or_slug: str,
     data: IntelligenceRunCreate,
     identity: AuthIdentity = Depends(get_current_identity),
@@ -92,7 +92,7 @@ def create_run(
     service: IntelligenceService = Depends(get_intelligence_service),
 ) -> IntelligenceRunResponse:
     project = project_service.get_project(project_id_or_slug, owner=identity.owner)
-    run = service.create_run(
+    run = await service.create_run(
         project_id=project.id,
         objective=data.objective,
         autonomy_level=data.autonomy_level,

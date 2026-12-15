@@ -191,9 +191,9 @@ def decide(diagnoses: list[dict], mode: str) -> dict:
         "no_sends": "check_execution",
     }
     action = action_map.get(best["type"], "analyze")
-    # mode gates execution
-    exec_allowed = action in MODE_ACTIONS.get(mode, set()) or \
-        action in ("analyze", "recommend")
+    # mode gates execution — only actions explicitly allowed by the mode
+    # may run without approval; analyze/recommend are not universally safe
+    exec_allowed = action in MODE_ACTIONS.get(mode, set())
     return {
         "action": action, "diagnosis": best["type"],
         "reason": best["direction"], "evidence": best["evidence"],
@@ -353,6 +353,12 @@ def run_cycle(session, project_id, loop_id, source="manual") -> GrowthCycle:
         elif dec.get("requires_approval"):
             actions.append({"type": dec["action"], "status": "pending_approval",
                             "note": "requires human approval before execution"})
+            audit_action(session, project_id, loop_id, cyc.id,
+                         {"type": dec["action"], "reason": dec.get("reason")},
+                         source=source, status="planned",
+                         approval_status="pending",
+                         checks={"mode": lp.mode,
+                                 "kill_switch": growth_disabled(session, project_id)})
         # measurement: snapshot metrics for next-cycle comparison
         measurement = {"baseline": obs, "decision": dec["action"],
                        "measured_at": _now().isoformat(),

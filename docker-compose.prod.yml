@@ -1,0 +1,127 @@
+# UGA production stack. Requires a populated .env (see .env.example).
+# Usage: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# Secrets come ONLY from the environment/.env — nothing is baked into images.
+# Postgres/Redis reuse the existing named volumes from docker-compose.yml
+# conventions (prefix with project name to avoid clobbering dev data:
+#   docker compose -p uga-prod -f docker-compose.prod.yml ...)
+
+# Bounded container logs: json-file driver capped at 3 x 10MB per service so
+# stdout logging cannot fill the host disk. `docker logs` still works.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  migrate:
+    build: ./apps/backend
+    env_file: .env
+    environment:
+      UGA_DATABASE_URL: ${UGA_DATABASE_URL}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./apps/backend
+    env_file: .env
+    environment:
+      UGA_ENVIRONMENT: ${UGA_ENVIRONMENT:-production}
+      UGA_DATABASE_URL: ${UGA_DATABASE_URL}
+      UGA_REDIS_URL: ${UGA_REDIS_URL}
+      UGA_API_KEY: ${UGA_API_KEY:?Set UGA_API_KEY in .env}
+      UGA_CORS_ORIGINS: ${UGA_CORS_ORIGINS:-["http://localhost"]}
+      UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
+      UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
+      UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+      UGA_CREDENTIAL_ENCRYPTION_KEY: ${UGA_CREDENTIAL_ENCRYPTION_KEY:-}
+    ports:
+      - "127.0.0.1:${UGA_API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live').status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    build: ./apps/backend
+    env_file: .env
+    environment:
+      UGA_ENVIRONMENT: ${UGA_ENVIRONMENT:-production}
+      UGA_DATABASE_URL: ${UGA_DATABASE_URL}
+      UGA_REDIS_URL: ${UGA_REDIS_URL}
+      # Settings validation requires the key in production even though the
+      # worker never calls the API.
+      UGA_API_KEY: ${UGA_API_KEY:?Set UGA_API_KEY in .env}
+      UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
+      UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
+      UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+    command: ["python", "-m", "app.workers"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+
+  dashboard:
+    build:
+      context: ./apps/dashboard
+      args:
+        # Same-origin: browser calls /api/* which nginx proxies to api:8000
+        # and injects X-API-Key server-side. Leave empty.
+        VITE_API_BASE_URL: ""
+    environment:
+      UGA_API_KEY: ${UGA_API_KEY:?Set UGA_API_KEY in .env}
+    ports:
+      - "${UGA_DASH_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    logging: *default-logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  postgres_data:
+  redis_data:

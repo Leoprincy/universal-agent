@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 from app.database.models import (
     Base,
     Project,
+    PortfolioSharePolicy,
     ReusableKnowledgeItem,
     ProductComparison,
     StrategyAdaptation,
@@ -66,6 +67,11 @@ def sample_projects(db_session):
 def sample_knowledge(db_session, sample_projects):
     """Create sample knowledge item for testing."""
     src_project, _ = sample_projects
+
+    # Cross-project boundary: source project must share 'learning' kind
+    db_session.add(PortfolioSharePolicy(
+        project_id=src_project.id, enabled=True,
+        share_kinds=["learning"]))
 
     knowledge = ReusableKnowledgeItem(
         id="knowledge-1",
@@ -464,7 +470,11 @@ class TestCrossProductIntegration:
         src_project, dst_project = sample_projects
         service = StrategyAdaptationService(db_session)
 
-        # Create knowledge with low confidence
+        # Create knowledge with low confidence — must be 'validated' and
+        # covered by the source share policy to cross the boundary at all
+        db_session.add(PortfolioSharePolicy(
+            project_id=src_project.id, enabled=True,
+            share_kinds=["learning"]))
         knowledge = ReusableKnowledgeItem(
             id="low-conf-knowledge",
             source_project_id=src_project.id,
@@ -472,7 +482,7 @@ class TestCrossProductIntegration:
             title="Low confidence strategy",
             pattern="Uncertain pattern",
             context_tags=[],
-            status="proposed",
+            status="validated",
             confidence=0.3,
             dedup_key="low-conf-strategy",
             evidence_json={},

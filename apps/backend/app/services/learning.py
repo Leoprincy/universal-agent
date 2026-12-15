@@ -77,8 +77,17 @@ class LearningService:
         project_id: str,
     ) -> dict[str, Any] | None:
         """Verify every referenced record exists and belongs to this project."""
-        if evidence is None or (not evidence.outcome_ids and not evidence.evaluation_ids):
-            return None
+        directive = (
+            evidence.decision_directive.model_dump()
+            if evidence is not None and evidence.decision_directive is not None
+            else None
+        )
+        has_record_refs = bool(
+            evidence is not None
+            and (evidence.outcome_ids or evidence.evaluation_ids)
+        )
+        if not has_record_refs:
+            return {"decision_directive": directive} if directive else None
         if not experiment_id:
             raise UnprocessableEntityError(
                 "outcome/evaluation evidence requires a linked experiment_id",
@@ -116,7 +125,13 @@ class LearningService:
                 )
             evaluation_ids.append(row.id)
 
-        return {"outcome_ids": outcome_ids, "evaluation_ids": evaluation_ids}
+        result: dict[str, Any] = {
+            "outcome_ids": outcome_ids,
+            "evaluation_ids": evaluation_ids,
+        }
+        if directive is not None:
+            result["decision_directive"] = directive
+        return result
 
     def _resolve_links(
         self,
