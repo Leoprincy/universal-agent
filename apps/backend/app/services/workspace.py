@@ -597,9 +597,13 @@ def route(message: str) -> dict[str, Any]:
         calls = [{"tool": "list_approvals", "args": {}},
                  {"tool": "list_jobs",
                   "args": {"status": "failed"}}]
-    # file content questions → search + read
-    fm = re.search(r"(?:read|open|summarize|summarise)\s+(?:the\s+)?file\s+"
-                   r"[`'\"]?([^\s`'\"]+)", text, re.I)
+    # file content questions → read the named file. Matches both
+    # "read the file X" and bare "read X.csv" / "open notes.md".
+    fm = re.search(
+        r"(?:read|open|show|summari[sz]e|cat)\s+(?:the\s+)?"
+        r"(?:file\s+|workspace\s+file\s+)?[`'\"]?"
+        r"([^\s`'\"]+\.(?:csv|json|txt|md|py|ts|tsx|js|jsx|yaml|yml|"
+        r"html|css|sql|log|pdf|docx))", text, re.I)
     if fm:
         calls = [{"tool": "files_read",
                   "args": {"path": fm.group(1).strip("./")}}]

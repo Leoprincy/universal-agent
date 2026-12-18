@@ -44,6 +44,9 @@ services:
       UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
       UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
       UGA_CREDENTIAL_ENCRYPTION_KEY: ${UGA_CREDENTIAL_ENCRYPTION_KEY:-}
+      UGA_WORKSPACE_DIR: ${UGA_WORKSPACE_DIR:-}
+    volumes:
+      - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
     ports:
       - "127.0.0.1:${UGA_API_PORT:-8000}:8000"
     depends_on:
@@ -78,6 +81,9 @@ services:
       UGA_BRAVE_SEARCH_API_KEY: ${UGA_BRAVE_SEARCH_API_KEY:-}
       UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
       UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
+      UGA_WORKSPACE_DIR: ${UGA_WORKSPACE_DIR:-}
+    volumes:
+      - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
     command: ["python", "-m", "app.workers"]
     depends_on:
       migrate:
@@ -154,7 +160,7 @@ services:
       GREENMAIL_OPTS: "-Dgreenmail.setup.test.all
         -Dgreenmail.hostname=0.0.0.0
         -Dgreenmail.auth.disabled
-        -Dgreenmail.users=test"
+        -Dgreenmail.users=test:test@localhost"
     ports:
       - "3025:3025"   # SMTP
       - "3143:3143"   # IMAP (STARTTLS on 3993)

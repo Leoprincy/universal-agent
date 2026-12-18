@@ -40,3 +40,6 @@ desktop.ini
 
 # Local backup artifacts
 backups/
+
+# Local agent-workspace demo files (mounted via UGA_WORKSPACE_HOST_DIR)
+/workspace/

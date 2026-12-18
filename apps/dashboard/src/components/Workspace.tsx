@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
+import { workspaceApi } from "../lib/api";
 import type { Project } from "../types";
-
-const base = (p: string) => `/api/v1/projects/${p}/workspace`;
 
 type Conv = { id: string; title: string };
 type Msg = {
@@ -32,8 +30,8 @@ export function Workspace({ project }: { project: Project }) {
   const load = useCallback(async () => {
     try {
       const [c, m] = await Promise.all([
-        api.get<{ conversations: Conv[] }>(`${base(pid)}/conversations`),
-        api.get<{ memory: Mem[] }>(`${base(pid)}/memory`),
+        workspaceApi.conversations(pid),
+        workspaceApi.memory(pid),
       ]);
       setConvs(c.conversations ?? []);
       setMemory(m.memory ?? []);
@@ -45,9 +43,8 @@ export function Workspace({ project }: { project: Project }) {
 
   const loadMsgs = useCallback(async (id: string) => {
     if (!id) { setMsgs([]); return; }
-    const r = await api.get<{ messages: Msg[] }>(
-      `${base(pid)}/conversations/${id}/messages`);
-    setMsgs(r.messages ?? []);
+    const r = await workspaceApi.messages(pid, id);
+    setMsgs((r.messages ?? []) as Msg[]);
   }, [pid]);
 
   useEffect(() => { void loadMsgs(convId); }, [convId, loadMsgs]);
@@ -60,10 +57,7 @@ export function Workspace({ project }: { project: Project }) {
     // optimistic user message
     setMsgs(ms => [...ms, { id: `tmp-${Date.now()}`, role: "user", content: text }]);
     try {
-      const r = await api.post<{
-        reply: string; steps: Msg["steps"]; results: Record<string, unknown>[];
-        conversation_id: string;
-      }>(`${base(pid)}/chat`, { message: text, conversation_id: convId || null });
+      const r = await workspaceApi.chat(pid, { message: text, conversation_id: convId || null });
       setConvId(r.conversation_id);
       setMsgs(ms => [...ms, {
         id: `a-${Date.now()}`, role: "assistant", content: r.reply,
@@ -78,15 +72,14 @@ export function Workspace({ project }: { project: Project }) {
   };
 
   const newChat = async () => {
-    const r = await api.post<{ conversation: Conv }>(
-      `${base(pid)}/conversations`, {});
+    const r = await workspaceApi.newConversation(pid);
     setConvId(r.conversation.id);
     setMsgs([]); setResults([]);
     void load();
   };
 
   const forget = async (id: string) => {
-    await api.post(`${base(pid)}/memory/forget`, { memory_id: id });
+    await workspaceApi.forgetMemory(pid, id);
     void load();
   };
 
@@ -168,7 +161,7 @@ export function Workspace({ project }: { project: Project }) {
         <div className="text-xs text-neutral-500 uppercase">Results</div>
         {err && <div className="text-sm text-red-400">{err}</div>}
         {results.map((r, i) => (
-          <ResultCard key={i} r={r} pid={pid} />
+          <ResultCard key={i} r={r} />
         ))}
         {!results.length && <div className="text-sm text-neutral-600">Tool results appear here.</div>}
       </div>
@@ -176,7 +169,7 @@ export function Workspace({ project }: { project: Project }) {
   );
 }
 
-function ResultCard({ r, pid }: { r: Record<string, unknown>; pid: string }) {
+function ResultCard({ r }: { r: Record<string, unknown>; pid?: string }) {
   const tool = String(r.tool ?? "");
   const res = (r.result ?? {}) as Record<string, unknown>;
   const [pinned, setPinned] = useState(false);
@@ -210,12 +203,12 @@ function ResultCard({ r, pid }: { r: Record<string, unknown>; pid: string }) {
           <button onClick={exportCsv} className="text-xs text-neutral-500">CSV</button>
         </span>
       </div>
-      <ResultBody res={res} pid={pid} />
+      <ResultBody res={res} />
     </div>
   );
 }
 
-function ResultBody({ res, pid }: { res: Record<string, unknown>; pid: string }) {
+function ResultBody({ res }: { res: Record<string, unknown> }) {
   const prospects = res.prospects as Record<string, unknown>[] | undefined;
   if (prospects) {
     return (

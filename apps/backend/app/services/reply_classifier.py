@@ -63,9 +63,14 @@ _AUTO_LIST_RE = re.compile(
     re.IGNORECASE)
 _COMPLAINT_RE = re.compile(
     r"(lawyer|attorney|sue|legal action|fraud|scam|"
-    r"report (you|this|it) to|better business bureau|\bbb\b|"
-    r"cease and desist|harassment|this is (a )?(scam|fraud)|"
+    r"report (you|this|it) to|reporting (you|this|it)|"
+    r"this is (a )?(spam|scam|fraud)|marked? (this |it )?as spam|"
+    r"you('re| are) spam|spam (email|mail|message)|"
+    r"unsolicited (email|mail|message)|"
+    r"better business bureau|\bbb\b|ftc\b|"
+    r"cease and desist|harassment|"
     r"i will (report|sue|contact my lawyer)|"
+    r"i'?m (going to |gonna )?report|"
     r"unacceptable|ridiculous|disgusting|appalling)",
     re.IGNORECASE)
 _WRONG_PERSON_RE = re.compile(
@@ -76,7 +81,9 @@ _WRONG_PERSON_RE = re.compile(
     r"i('m| am) not the (right|person|one)|"
     r"this (isn'?t|is not) (for|the) (me|person)|"
     r"forward(ed|ing)? (this|it) to|"
-    r"you should (contact|reach out to|speak (with|to)))",
+    r"you should (contact|reach out to|speak (with|to))|"
+    r"i don'?t handle|not my (department|job|role|area)|"
+    r"wrong (department|team|division))",
     re.IGNORECASE)
 _NOT_NOW_RE = re.compile(
     r"(not (right )?now|not at this time|maybe later|"
@@ -87,7 +94,10 @@ _NOT_NOW_RE = re.compile(
     r"touch base (in|later|again)|revisit (this|it) later|"
     r"call me (back )?(in|later)|call (us )?(back )?(in|later)|"
     r"get back to (me|us) (in|later)|"
-    r"reach out (again )?(in|next|later))",
+    r"reach out (again )?(in|next|later)|"
+    r"too busy|all set for now|swamped|heads? down|underwater|"
+    r"not interested (right )?now|not right now|"
+    r"we'?re? (all )?set (for now)?|pass for now)",
     re.IGNORECASE)
 _INTERESTED_RE = re.compile(
     r"(\binterested\b|\byes\b|sounds good|let'?s talk|"
@@ -101,7 +111,13 @@ _INTERESTED_RE = re.compile(
     r"this is (exactly|precisely) what|"
     r"we (are|'re) (looking|interested)|"
     r"please (do )?(send|share|tell)|"
-    r"can you tell me more|more information please)",
+    r"can you tell me more|more information please|"
+    r"can we talk|can we (chat|meet|connect)|"
+    r"i'?d love (a |to )?(demo|see|hear|learn)|love a demo|"
+    r"send (me )?pricing|send pricing|pricing (info|details)|"
+    r"i'?ll decide|we'?re in\b|count us in|"
+    r"sounds (great|good|useful|perfect)|"
+    r"this (is|looks) (great|useful|interesting|exactly))",
     re.IGNORECASE)
 _QUESTION_RE = re.compile(r"\?|^(what|how|when|where|which|who|why|can|could|"
                           r"does|do|is|are|will|would)\b", re.IGNORECASE)
@@ -214,11 +230,18 @@ def classify_reply(email: ParsedEmail) -> Classification:
         return Classification("wrong_person", Decimal("0.85"),
                               "wrong-person redirect", flags)
 
-    # 7. Not now — deferral, timing, "call me later".
+    # 7. Not now — deferral, timing, "call me later". Strong interest
+    #    language without decline words wins over a timing phrase
+    #    ("I'd love a demo next week" is interest, not deferral).
     if _NOT_NOW_RE.search(combined):
+        if _INTERESTED_RE.search(combined) and not \
+                _NEGATIVE_DECLINE_RE.search(combined):
+            pass  # fall through to the interested check below
         # A decline that also asks for later contact stays not_now.
-        if _NEGATIVE_DECLINE_RE.search(combined) and not re.search(
-                r"(later|again|next|soon|quarter|month|call me)",
+        elif _NEGATIVE_DECLINE_RE.search(combined) and not re.search(
+                r"(later|again|next|soon|quarter|month|call me|now|"
+                r"currently|at the moment|this (week|month|quarter)|"
+                r"for now|right now)",
                 combined, re.IGNORECASE):
             pass  # hard decline without deferral → falls to 'other'
         else:

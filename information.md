@@ -80,6 +80,24 @@ UGA_IMAP_PASSWORD=test UGA_IMAP_USE_SSL=0 UGA_IMAP_FOLDER=INBOX`.
   facts produce a "we'll check and get back to you" human handoff, never
   invented claims.
 
+### Verification (run against the prod stack + GreenMail)
+
+- `tests/test_conversations.py`: **28/28 pass** on real PostgreSQL
+  (unsubscribe, bounce, OOO, injection, per-thread cap, project isolation,
+  kill switch, missing-facts, oversized/malformed mail, send limits).
+- GreenMail E2E (`scripts/e2e_greenmail.py`): 10 scripted outbound emails →
+  10 injected replies → one poll fetched/processed/matched all 10 →
+  suppressions recorded (unsubscribe, complaint, bounce) → 2 auto-approved
+  replies sent with correct `In-Reply-To`/`References`/`Message-ID`
+  threading headers visible in the test inbox.
+- Classification accuracy (`scripts/accuracy_30.py`, 31 samples incl. hard
+  cases): **28/31 = 90%**. Known misses: ambiguous sarcasm/"call me maybe?"
+  phrasing, lukewarm "interesting but not sure" replies, and a message
+  containing the literal word "unsubscribe" mid-sentence (classified
+  unsubscribe — the safe direction).
+- `python-multipart` added to backend deps; `pip install .` produces an API
+  that starts and serves `/api/v1/health` = 200.
+
 ## Stage 23: Agent Workspace (branch `feature/agent-workspace`)
 
 A chat front-end over existing UGA services — ask in plain language, get
@@ -123,4 +141,20 @@ tables/cards back, stop clicking through 40 tabs.
 - Write tools are approval-payload only; they don't deep-link into the
   approval UI yet.
 - PDF/DOCX read is best-effort text extraction.
-- Playwright browser test + 20-sample request evaluation not yet run.
+- File-content routing requires an explicit filename with a known
+  extension ("read X.csv"); "summarize the CSV in my folder" falls back to
+  a clarifying question.
+
+### Verification (prod stack, real PostgreSQL)
+
+- `tests/test_workspace.py`: **17/17 pass**; combined with stage 22 suite
+  **45/45 pass**.
+- Browser-driven run (Playwright, screenshots in
+  `apps/dashboard/workspace-shots/`): 12 real requests through the UI —
+  slash commands, score-filtered prospects, file list/read, memory write,
+  approvals/jobs queries, summary, and an error state. All returned real
+  tool results; two routing misses found and fixed (bare "read X.csv"
+  phrasing now routes to `files_read`).
+- `UGA_WORKSPACE_DIR=/data/workspace` mounted read-write into api/worker
+  via `docker-compose.prod.yml` (`UGA_WORKSPACE_HOST_DIR` overrides the
+  host path, default `./workspace`).
