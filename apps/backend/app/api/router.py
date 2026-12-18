@@ -5,6 +5,7 @@ from app.api.routes import (
     boundary,
     campaigns,
     constraints,
+    conversations,
     cross_product,
     growth,
     loops,
@@ -186,6 +187,11 @@ api_router.include_router(
     prospecting.router,
     prefix="/projects/{project_id_or_slug}/prospecting",
     tags=["prospecting"],
+)
+api_router.include_router(
+    conversations.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["conversations"],
 )
 api_router.include_router(
     crm.router,

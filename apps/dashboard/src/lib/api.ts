@@ -2319,3 +2319,17 @@ export function getOrchestrationRuns(): Promise<Record<string, unknown>> {
 export function getOrchestrationControl(): Promise<Record<string, unknown>> {
   return getJson("/api/v1/orchestration/control");
 }
+
+export const conversationsApi = {
+  threads: (p:string,status?:string)=>api.get<{threads:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/threads${status?`?status=${status}`:''}`),
+  thread: (p:string,id:string)=>api.get<{thread:Record<string,unknown>;messages:Record<string,unknown>[]}>(`${base(p)}/conversations/threads/${id}`),
+  unmatched: (p:string)=>api.get<{messages:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/unmatched`),
+  drafts: (p:string)=>api.get<{drafts:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/reply-drafts`),
+  editDraft: (p:string,id:string,d:{body:string;subject?:string})=>api.patch(`${base(p)}/conversations/reply-drafts/${id}`,d),
+  approveDraft: (p:string,id:string)=>api.post(`${base(p)}/conversations/reply-drafts/${id}/approve`,{}),
+  rejectDraft: (p:string,id:string)=>api.post(`${base(p)}/conversations/reply-drafts/${id}/reject`,{}),
+  settings: (p:string)=>api.get<{settings:Record<string,unknown>}>(`${base(p)}/conversations/settings`),
+  setReplyMode: (p:string,mode:string)=>api.patch(`${base(p)}/conversations/settings/reply-mode`,{reply_mode:mode}),
+  inbox: (p:string)=>api.get<Record<string,unknown>>(`${base(p)}/conversations/inbox`),
+  pollNow: (p:string)=>api.post<{job_id:string;status:string}>(`${base(p)}/conversations/inbox/poll`,{}),
+};

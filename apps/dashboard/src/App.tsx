@@ -28,6 +28,7 @@ import {
   Users,
   Workflow,
   Megaphone,
+  MessageSquare,
   TrendingUp,
   Repeat,
   Trash2,
@@ -44,6 +45,7 @@ import { IntelligenceConsole } from "./components/IntelligenceConsole";
 import { LeadIntelligence } from "./components/LeadIntelligence";
 import { CrmConsole } from "./components/CrmConsole";
 import { CampaignsConsole } from "./components/CampaignsConsole";
+import { ConversationsConsole } from "./components/ConversationsConsole";
 import { JobsConsole } from "./components/JobsConsole";
 import { LearningsConsole } from "./components/LearningsConsole";
 import { ResearchVault } from "./components/ResearchVault";
@@ -67,7 +69,7 @@ import type {
   SystemInfo,
 } from "./types";
 
-type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Constraints" | "Decisions" | "Pipeline" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Lead Intelligence" | "CRM" | "Campaigns" | "Growth Intel" | "Growth Loops" | "Security" | "Portfolio" | "Settings";
+type Page = "Admin" | "Projects" | "Research Vault" | "Opportunities" | "Constraints" | "Decisions" | "Pipeline" | "Strategy & Goals" | "Experiments" | "Learnings" | "Jobs" | "Integrations" | "Intelligence" | "Lead Intelligence" | "CRM" | "Campaigns" | "Conversations" | "Growth Intel" | "Growth Loops" | "Security" | "Portfolio" | "Settings";
 type Connection =
   | { state: "loading" }
   | { state: "offline"; checkedAt: Date }
@@ -90,6 +92,7 @@ const navigation: { label: Page; icon: LucideIcon }[] = [
   { label: "Lead Intelligence", icon: Target },
   { label: "CRM", icon: Users },
   { label: "Campaigns", icon: Megaphone },
+  { label: "Conversations", icon: MessageSquare },
   { label: "Growth Intel", icon: TrendingUp },
   { label: "Growth Loops", icon: Repeat },
   { label: "Security", icon: ShieldCheck },
@@ -375,6 +378,12 @@ function App() {
             (() => {
               const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
               return proj ? <CampaignsConsole project={proj} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
+            })()
+          )}
+          {page === "Conversations" && (
+            (() => {
+              const proj = projects.find(p => p.id === (activeProjectId || projects[0]?.id));
+              return proj ? <ConversationsConsole project={proj} /> : <div className="text-sm text-neutral-500">Select a project first.</div>;
             })()
           )}
           {page === "Growth Intel" && (

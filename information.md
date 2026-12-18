@@ -1,0 +1,81 @@
+# UGA — Project Information
+
+## Stage 22: Conversational Outreach (branch `feature/conversational-outreach`)
+
+UGA can now send outreach email, read replies over IMAP, classify them, and
+draft or auto-send guarded replies — all project-scoped, behind the existing
+approval, kill-switch, suppression and isolation machinery.
+
+### What it does
+
+- **Sending**: every outbound email gets a unique RFC `Message-ID`,
+  `List-Unsubscribe` header and an unsubscribe footer. Per-project send
+  limits (per hour / per day / per recipient domain) plus randomized
+  spacing are enforced before each send. Campaign sends are recorded into
+  conversation threads so replies can be matched.
+- **Reply reading**: `imaplib`-based reader polls a dedicated IMAP folder
+  for UNSEEN messages only, marks them processed, never deletes. Runs as a
+  scheduled worker job (`outreach.poll_inbox`) with advisory-lock
+  single-ownership, exponential backoff on connection errors, and a clear
+  `not_configured` status when IMAP env vars are absent.
+- **Matching**: replies match threads by `In-Reply-To`/`References` against
+  stored Message-IDs, then by sender address → CRM contact. Unmatched mail
+  lands in an unmatched queue the agent never answers.
+- **Classification**: deterministic rules first (unsubscribe phrases, DSN
+  bounces, Auto-Submitted/OOO headers, complaints, wrong-person), model
+  fallback only for the remainder, with confidence + reason stored.
+- **Automatic actions**: unsubscribe/complaint/bounce → immediate
+  `CampaignSuppression` + thread suppressed + no reply. OOO/auto-generated
+  → no action, no engagement credit. wrong_person → brief human-approved
+  thank-you draft + follow-ups suppressed.
+- **Auto-reply**: drafts are grounded ONLY in the project's approved
+  product facts (`knowledge` records marked verified/user-provided), thread
+  history and templates; facts used are stored on the draft. Per-project
+  `reply_mode`: `draft_only` (default — everything waits for human
+  approval), `auto_low_risk` (auto-sends only simple factual questions and
+  not_now acknowledgements above a confidence threshold), `off`.
+- **Hard limits**: max 3 auto replies/thread, minimum delay between replies,
+  never replies twice to the same message, never when the kill switch is
+  on, never to suppressed/no-reply/mailing-list addresses, loop guard
+  against other auto-responders. Pricing, discounts, promises, legal,
+  complaints, negative sentiment, money, and buy/book intent ALWAYS require
+  a human.
+- **API/dashboard**: project-scoped routes under
+  `/projects/{id}/conversations/*` (threads, thread view, unmatched queue,
+  reply drafts approve/edit/reject, reply_mode + limits settings, inbox
+  status, manual poll) and a dashboard "Conversations" screen.
+
+### Configuration (env only — no code changes needed for real credentials)
+
+`UGA_IMAP_HOST/PORT/USER/PASSWORD/USE_SSL/MAILBOX/FOLDER/POLL_INTERVAL_SECONDS/TIMEOUT_SECONDS`,
+`UGA_OUTREACH_MAX_MESSAGE_BYTES`, `UGA_OUTREACH_MAX_BODY_CHARS`,
+`UGA_OUTREACH_MAX_SENDS_PER_HOUR/PER_DAY/PER_DOMAIN_PER_DAY`,
+`UGA_OUTREACH_SEND_SPACING_SECONDS/JITTER_SECONDS`,
+`UGA_OUTREACH_MAX_AUTO_REPLIES/MIN_REPLY_DELAY_SECONDS/AUTO_CONFIDENCE_THRESHOLD`,
+`UGA_SMS_SENDER_ID/TEMPLATE_ID/ENTITY_ID/API_URL/API_KEY` (DLT schema; SMS
+adapter is a stub that fails closed `not_configured` — no provider yet).
+
+### Local test environment
+
+`docker-compose.prod.yml` profile `mailtest` runs GreenMail (SMTP :3025,
+IMAP :3143). One command:
+
+```
+docker compose -p uga-prod -f docker-compose.prod.yml \
+  --env-file .env.production --profile mailtest up -d greenmail
+```
+
+Then set `UGA_SMTP_HOST=greenmail UGA_SMTP_PORT=3025 UGA_SMTP_FROM=test@localhost`
+and `UGA_IMAP_HOST=greenmail UGA_IMAP_PORT=3143 UGA_IMAP_USER=test
+UGA_IMAP_PASSWORD=test UGA_IMAP_USE_SSL=0 UGA_IMAP_FOLDER=INBOX`.
+
+### Limits / honest gaps
+
+- SMS is schema-only (DLT fields); no provider implemented.
+- WhatsApp intentionally not implemented — extension point documented in
+  `campaign_channels.py`.
+- Reply classification is deterministic-rules-first; the model fallback is
+  only invoked for ambiguous cases and low confidence goes to a human.
+- Auto-reply quality depends entirely on the approved-facts store; missing
+  facts produce a "we'll check and get back to you" human handoff, never
+  invented claims.

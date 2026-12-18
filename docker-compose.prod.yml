@@ -142,6 +142,24 @@ services:
       retries: 5
       start_period: 5s
 
+  # Local mail sink for Stage 22 conversational outreach testing.
+  # SMTP :3025, IMAP :3143 (user "test", any password). Start with:
+  #   docker compose -p uga-prod -f docker-compose.prod.yml \
+  #     --env-file .env.production --profile mailtest up -d greenmail
+  greenmail:
+    image: greenmail/standalone:2.1.2
+    profiles: ["mailtest"]
+    restart: unless-stopped
+    environment:
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all
+        -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.auth.disabled
+        -Dgreenmail.users=test"
+    ports:
+      - "3025:3025"   # SMTP
+      - "3143:3143"   # IMAP (STARTTLS on 3993)
+    logging: *default-logging
+
 volumes:
   postgres_data:
   redis_data:
