@@ -141,6 +141,15 @@ class Settings(BaseSettings):
     sms_api_url: str | None = None
     sms_api_key: SecretStr | None = None
 
+    # Stage 23 Agent Workspace: local file sandbox. Read-only mount by
+    # default; a writable "outputs" subfolder holds agent-generated files.
+    workspace_dir: str | None = None
+    workspace_max_file_bytes: int = Field(default=2_000_000, ge=1024)
+    workspace_max_read_chars: int = Field(default=50_000, ge=1000)
+    workspace_allowed_extensions: str = (
+        ".txt,.md,.csv,.json,.pdf,.docx,.py,.ts,.tsx,.js,.jsx,.yaml,.yml,"
+        ".html,.css,.sql,.log")
+
     # ── Stage 15: Portfolio & transfer constants ──────────────────────
     # Pattern clustering similarity threshold (Jaccard).
     pattern_similarity_threshold: float = Field(default=0.25, ge=0.0, le=1.0)

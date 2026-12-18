@@ -7822,3 +7822,91 @@ class OutreachInboxState(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         server_default=func.now(), nullable=False)
+
+
+# ── Stage 23: Agent Workspace ─────────────────────────────────────────────
+
+class WorkspaceConversation(Base):
+    """A chat conversation inside the Agent Workspace (per project)."""
+
+    __tablename__ = "workspace_conversations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False,
+                                     server_default="New chat")
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_workspace_conv_project", "project_id", "updated_at"),
+    )
+
+
+class WorkspaceMessage(Base):
+    """One chat message: user, assistant, or tool result payload."""
+
+    __tablename__ = "workspace_messages"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    conversation_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("workspace_conversations.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False,
+                                         server_default="")
+    tool_calls: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    results: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    steps: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('user','assistant','tool','system')",
+            name="ck_workspace_message_role"),
+        Index("ix_workspace_msg_conv", "conversation_id", "created_at"),
+    )
+
+
+class WorkspaceMemory(Base):
+    """Per-project durable notes the agent may use ("/remember")."""
+
+    __tablename__ = "workspace_memory"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)

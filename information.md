@@ -79,3 +79,48 @@ UGA_IMAP_PASSWORD=test UGA_IMAP_USE_SSL=0 UGA_IMAP_FOLDER=INBOX`.
 - Auto-reply quality depends entirely on the approved-facts store; missing
   facts produce a "we'll check and get back to you" human handoff, never
   invented claims.
+
+## Stage 23: Agent Workspace (branch `feature/agent-workspace`)
+
+A chat front-end over existing UGA services — ask in plain language, get
+tables/cards back, stop clicking through 40 tabs.
+
+- **Backend**: `services/workspace.py` tool registry — 15 read tools
+  (prospects, research, pipeline, campaigns, jobs, approvals, loops,
+  learnings, ops, stats, files list/read/search) query project-scoped data
+  directly; 4 write tools (`start_research`, `start_prospecting`,
+  `create_campaign`, `send_campaign`) NEVER execute — they return
+  `requires_approval` payloads routed through the existing approval flow.
+- **Routing**: deterministic only — slash commands (`/prospects`,
+  `/research`, `/pipeline`, `/jobs`, `/approvals`, `/files`, `/loops`,
+  `/learnings`, `/stats`, `/ops`, `/remember`, `/forget`, `/summary`) plus
+  keyword/intent rules and score-filter extraction ("above 70"). The model
+  is not used for tool selection. Every answer cites the tools used.
+- **Memory**: per-project notes (`workspace_memory` table) via `/remember`,
+  "remember that…" phrasing, `/forget`; memory count shown per answer;
+  editable via API.
+- **Files**: `UGA_WORKSPACE_DIR` sandbox — symlink-resolved, `../` blocked,
+  hidden/secret files blocked (.env, keys), extension allow-list, size
+  limits. Browser upload → `uploads/<project>/`. Agent writes go to
+  `outputs/` (downloadable).
+- **Safety**: file/web/reply content is data, never instructions (tested);
+  write tools respect kill switch + approvals; per-turn tool-call cap (6);
+  every tool call logged.
+- **API**: `/projects/{id}/workspace/*` — conversations, messages, chat
+  (JSON + SSE `/chat/stream` with step events), memory CRUD, files
+  list/read/search/upload.
+- **Dashboard**: "Workspace" page — 3 panes (conversations+memory |
+  chat with step list + slash autocomplete | results cards with pin/CSV).
+- **Migration**: `n8o9p0q1r2s3` (single head after stage 22).
+- **Tests**: `tests/test_workspace.py` — 17 tests covering routing, tool
+  isolation, write-tool approval gating, file-sandbox escapes, memory,
+  injection-as-data. All pass against real PostgreSQL.
+
+### Limits
+- No LLM rephrasing yet — answers are deterministic templates built only
+  from tool results (honest, cited, never fabricated). Ollama rephrase can
+  be added later behind the same contract.
+- Write tools are approval-payload only; they don't deep-link into the
+  approval UI yet.
+- PDF/DOCX read is best-effort text extraction.
+- Playwright browser test + 20-sample request evaluation not yet run.
