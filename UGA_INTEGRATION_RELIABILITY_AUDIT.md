@@ -48,3 +48,17 @@ Date: 2026-12-14. Scope: Ollama provider, model timeouts/malformed output, searc
 2. **Single retry only** for JSON repair and Brave 429/5xx — deliberate boundedness; transient Ollama slowness relies on the 300s timeout rather than retry.
 3. **No fallback provider chain** — `UGA_MODEL_PROVIDER` selects one provider; if Ollama is down, runs degrade to deterministic results (by design, honestly labelled) rather than failing over. Preserved per requirements.
 4. Ollama host dependency (`host.docker.internal`) breaks if Ollama isn't running — surfaced clearly via `model_health_note`, not silently.
+
+## Addendum 2026-12-18 — SearXNG deployed as self-hosted search (replaces Brave as configured path)
+
+Per owner direction, Brave Search was replaced by a **self-hosted SearXNG** instance — no API key required.
+
+- **Connector:** pre-existing `searxng` connector in `app/intelligence/connectors.py` (~line 485) using `UGA_SEARXNG_BASE_URL`, JSON format (`format=json`).
+- **Config:** `searxng_base_url` setting added in `app/core/config.py`; `.env.production` sets `UGA_RESEARCH_SEARCH_PROVIDER=searxng`, `UGA_PROSPECTING_SEARCH_PROVIDERS=searxng,nominatim,hn_algolia`, `UGA_SEARXNG_BASE_URL=http://searxng:8080`.
+- **Deployment:** `searxng` service added to `docker-compose.prod.yml` (`searxng/searxng:latest`, internal-only, port not published to host).
+- **Verified live:** JSON API returned 200 with 29 results; discovery run `ea30b676` executed queries across `searxng+nominatim+hn_algolia` — 46 results, 6 pages fetched, 0 provider errors (`stats_json.providers` per-provider breakdown in DB).
+- **Prospect yield caveat (honest):** two live discovery runs persisted **0 prospects** despite healthy search:
+  - `ea30b676` (max_queries=4): 46 results / 6 pages / 40 candidates — all `unidentified`/`article_only`.
+  - `bfcff4e0` (max_queries=8, includes keyword queries "part-time jobs US", "student employment US"): 60+ results across all 3 providers, 0 errors — still 0 persisted; candidates were Wikipedia categories, Statista/IBISWorld directories, HN discussions, map POIs, and job postings.
+  - Notable near-miss: "Retail | Fujitsu United States" (a real company page, fujitsu.com) was classified `unidentified` — the org-extraction classifier is too strict for generic B2B queries. Generic "industry + country" searches return directories/articles, not company homepages; yield requires either richer query terms, `use_model_enrichment` (LLM extraction — untested, Ollama availability dependent), or a structured company data source. Connector itself is fully verified: 0 provider errors, per-provider stats recorded.
+- **Brave connector retained** in code (fail-closed without key) — not removed, per "do not remove existing integrations".

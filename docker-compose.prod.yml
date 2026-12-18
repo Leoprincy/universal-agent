@@ -38,6 +38,11 @@ services:
       UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
       UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
       UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+      UGA_RESEARCH_SEARCH_PROVIDER: ${UGA_RESEARCH_SEARCH_PROVIDER:-none}
+      UGA_PROSPECTING_SEARCH_PROVIDERS: ${UGA_PROSPECTING_SEARCH_PROVIDERS:-}
+      UGA_BRAVE_SEARCH_API_KEY: ${UGA_BRAVE_SEARCH_API_KEY:-}
+      UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
+      UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
       UGA_CREDENTIAL_ENCRYPTION_KEY: ${UGA_CREDENTIAL_ENCRYPTION_KEY:-}
     ports:
       - "127.0.0.1:${UGA_API_PORT:-8000}:8000"
@@ -68,6 +73,11 @@ services:
       UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
       UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
       UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+      UGA_RESEARCH_SEARCH_PROVIDER: ${UGA_RESEARCH_SEARCH_PROVIDER:-none}
+      UGA_PROSPECTING_SEARCH_PROVIDERS: ${UGA_PROSPECTING_SEARCH_PROVIDERS:-}
+      UGA_BRAVE_SEARCH_API_KEY: ${UGA_BRAVE_SEARCH_API_KEY:-}
+      UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
+      UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
     command: ["python", "-m", "app.workers"]
     depends_on:
       migrate:
@@ -92,6 +102,16 @@ services:
       - api
     restart: unless-stopped
     logging: *default-logging
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+    logging: *default-logging
+    # No host port published — reachable only inside the compose network.
 
   postgres:
     image: postgres:16-alpine

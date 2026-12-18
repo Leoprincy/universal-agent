@@ -283,23 +283,27 @@ Return JSON format:
         organization = context.get("organization", {})
         project_info = context.get("project", {})
 
+        def _v(d: dict, key: str, default: str = "Unknown") -> str:
+            val = d.get(key)
+            return str(val) if val not in (None, "") else default
+
         prompt = f"""Generate a {message_type} message with the following context:
 
 Recipient Information:
-- Name: {contact.get('name', 'Unknown')}
-- Role: {contact.get('role', 'Unknown')}
-- Organization: {organization.get('name', 'Unknown')}
-- Industry: {prospect.get('industry', 'Unknown')}
-- Location: {prospect.get('geography', 'Unknown')}
+- Name: {_v(contact, 'name')}
+- Role: {_v(contact, 'role')}
+- Organization: {_v(organization, 'name')}
+- Industry: {_v(prospect, 'industry')}
+- Location: {_v(prospect, 'geography')}
 
 Company Information:
-- Product/Service: {project_info.get('name', 'Unknown')}
-- Description: {project_info.get('description', 'Unknown')}
+- Product/Service: {_v(project_info, 'name')}
+- Description: {_v(project_info, 'description')}
 
 Prospect Context:
-- Description: {prospect.get('description', 'Unknown')}
-- Qualification Score: {prospect.get('qualification_score', 'Unknown')}
-- Lifecycle Stage: {prospect.get('lifecycle_status', 'Unknown')}
+- Description: {_v(prospect, 'description')}
+- Qualification Score: {_v(prospect, 'qualification_score')}
+- Lifecycle Stage: {_v(prospect, 'lifecycle_status')}
 
 Personalization Factors Available: {', '.join(context.get('factors_used', []))}
 
@@ -347,19 +351,27 @@ Please generate a personalized message that:
         organization = context.get("organization", {})
         project_info = context.get("project", {})
 
-        # Get recipient name
-        recipient_name = contact.get("name", "there")
-        if recipient_name and " " in recipient_name:
+        # Get recipient name (context values may be present-but-None)
+        recipient_name = contact.get("name") or "there"
+        if " " in recipient_name:
             recipient_name = recipient_name.split()[0]
 
-        # Get organization name
-        org_name = organization.get("name", "your organization")
+        # Get organization name, falling back to the prospect itself
+        org_name = (
+            organization.get("name")
+            or prospect.get("name")
+            or "your organization"
+        )
 
         # Get product name
-        product_name = project_info.get("name", "our product")
+        product_name = project_info.get("name") or "our product"
 
         # Get industry
-        industry = prospect.get("industry", "your industry")
+        industry = (
+            prospect.get("industry")
+            or prospect.get("geography")
+            or "your industry"
+        )
 
         templates = {
             "initial_outreach": {

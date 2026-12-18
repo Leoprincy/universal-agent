@@ -62,8 +62,11 @@ class Settings(BaseSettings):
     # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia |
     # brave. Live connectors are opt-in; default is fully offline.
     research_search_provider: Literal[
-        "none", "mock_search", "duckduckgo_lite", "hn_algolia", "brave"
+        "none", "mock_search", "duckduckgo_lite", "hn_algolia", "brave",
+        "searxng",
     ] = "none"
+    # Self-hosted SearXNG instance (JSON API enabled). No credential needed.
+    searxng_base_url: str | None = None
     research_max_results: int = Field(default=3, ge=1, le=10)
     # Multi-query research mission controls.
     research_max_queries: int = Field(default=4, ge=1, le=8)

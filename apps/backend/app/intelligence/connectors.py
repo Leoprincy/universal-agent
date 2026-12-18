@@ -480,3 +480,84 @@ class NominatimConnector:
                 },
             ))
         return out
+
+
+@register_connector("searxng")
+class SearxngConnector:
+    """Self-hosted SearXNG metasearch — JSON API, no API key required.
+
+    Calls ``{UGA_SEARXNG_BASE_URL}/search`` with ``format=json`` and maps
+    organic results to SourceResult. The instance is operator-run (local
+    Docker service); it aggregates public engines server-side, so UGA
+    never talks to third-party search APIs directly. Fails closed (empty
+    list + warning) on any error — never fabricates results.
+    """
+
+    name = "searxng"
+    simulated = False
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _base(self) -> str | None:
+        base = getattr(self._settings, "searxng_base_url", None)
+        if not base:
+            return None
+        return str(base).rstrip("/")
+
+    async def search(self, query: str, *,
+                     max_results: int = MAX_CONNECTOR_RESULTS,
+                     timeout: float | None = None
+                     ) -> list[SourceResult]:
+        import urllib.parse
+        import httpx
+
+        base = self._base()
+        if not base:
+            logger.warning("searxng connector selected but "
+                           "UGA_SEARXNG_BASE_URL is not configured")
+            return []
+        params = urllib.parse.urlencode({
+            "q": query[:400], "format": "json",
+        })
+        eff_timeout = min(float(timeout or CONNECTOR_TIMEOUT), 20.0)
+        try:
+            async with httpx.AsyncClient(
+                timeout=eff_timeout, trust_env=False,
+            ) as client:
+                resp = await client.get(f"{base}/search?{params}")
+        except httpx.HTTPError as exc:
+            logger.warning("searxng request failed: %s",
+                           type(exc).__name__)
+            return []
+        if resp.status_code != 200:
+            logger.warning("searxng returned HTTP %s", resp.status_code)
+            return []
+        try:
+            data = resp.json()
+            hits = data.get("results") or []
+        except (ValueError, AttributeError):
+            logger.warning("searxng returned non-JSON payload")
+            return []
+        results: list[SourceResult] = []
+        for i, hit in enumerate(hits[:max_results]):
+            if not isinstance(hit, dict):
+                continue
+            href = (hit.get("url") or "").strip()
+            if not href:
+                continue
+            results.append(SourceResult(
+                type="search_result",
+                ref=href,
+                title=(hit.get("title") or "(untitled)")[:300],
+                url=href,
+                content=(hit.get("content") or "")[:2000],
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "query": query[:300],
+                    "rank": i + 1,
+                    "engine": hit.get("engine"),
+                },
+            ))
+        return results
