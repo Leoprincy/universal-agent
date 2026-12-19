@@ -43,3 +43,10 @@ backups/
 
 # Local agent-workspace demo files (mounted via UGA_WORKSPACE_HOST_DIR)
 /workspace/
+
+# Screenshots, demo recordings and audit artifacts — local only, never commit.
+# Keep them under apps/audit-shots/ or apps/dashboard/workspace-shots/ on your
+# machine; they are ignored here. See README "Local artifacts".
+apps/audit-shots/
+apps/dashboard/workspace-shots/
+apps/dashboard/visual-check.png

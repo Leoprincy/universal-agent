@@ -229,3 +229,11 @@ Stop local infrastructure with `docker compose down`. Named volumes keep the dat
 Backend settings are read from `UGA_`-prefixed environment variables. See `.env.example`. CORS origins are a JSON array. `UGA_DATABASE_URL` and `UGA_REDIS_URL` are optional; an unconfigured or unreachable service is reported honestly as `not_configured` or `unavailable`, and the aggregate health state becomes `degraded`.
 
 See [docs/MASTER_ARCHITECTURE.md](docs/MASTER_ARCHITECTURE.md), [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md), and [docs/TECH_STACK.md](docs/TECH_STACK.md) for architecture and upgrade guidance.
+
+## Local artifacts
+
+Screenshots, Playwright recordings (`*.webm`), trace zips and audit dumps are
+local-only evidence. Store them under `apps/audit-shots/` or
+`apps/dashboard/workspace-shots/` (or any path matched by `.gitignore`) and
+never commit them — `.gitignore` excludes those directories. When sharing
+results, attach files out-of-band instead of adding them to git.
