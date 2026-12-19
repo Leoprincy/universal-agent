@@ -262,6 +262,11 @@ def _is_suppressed(session, project_id, channel, address):
         address.strip().lower())).first() is not None
 
 
+def is_address_suppressed(session, project_id, channel, address) -> bool:
+    """Public suppression check for sibling services (conversations)."""
+    return _is_suppressed(session, project_id, channel, address)
+
+
 def build_recipients(session, project_id, cid, actor="system"):
     """Snapshot eligible audience into campaign_recipients.
 
@@ -554,17 +559,61 @@ def execute_campaign(session, project_id, cid, actor="api"):
             r.eligibility_reason = "no_valid_approval"
             failed += 1
             continue
+        # Stage 22: per-project outreach send limits + spacing
+        if c.channel == "email":
+            from app.services import conversations as _convo
+            reason = _convo.check_send_limits(
+                session, project_id,
+                r.channel_address or "")
+            if reason:
+                r.state = "pending"
+                r.eligibility_reason = f"outreach_limit_{reason}"
+                deferred = True
+                continue
         r.state = "sending"
         r.attempts += 1
         try:
             from app.services import campaign_channels as channels
-            res = channels.send(session, project_id, c, r)
+            extra_headers = None
+            suffix = ""
+            msg_id = None
+            if c.channel == "email":
+                from app.services import conversations as _convo
+                suffix = _convo._unsubscribe_footer(
+                    getattr(c, "reply_to", None))
+                extra_headers = {
+                    "List-Unsubscribe":
+                        f"<mailto:{getattr(c, 'reply_to', '') or ''}?subject=unsubscribe>",
+                }
+            res = channels.send(session, project_id, c, r,
+                                extra_headers=extra_headers,
+                                body_suffix=suffix)
             r.state = "sent" if res.get("ok") else "failed"
             r.provider_message_id = res.get("provider_message_id")
             r.last_error = res.get("error")
             if res.get("ok"):
                 r.sent_at = datetime.now(timezone.utc)
                 sent += 1
+                # Stage 22: persist outbound into conversation thread so
+                # replies can be matched by Message-ID / References.
+                if c.channel == "email":
+                    try:
+                        from app.services import conversations as _convo
+                        _convo.record_outbound(
+                            session, project_id,
+                            prospect_id=getattr(r, "prospect_id", None),
+                            contact_id=getattr(r, "contact_id", None),
+                            channel_address=r.channel_address or "",
+                            subject=(c.content or {}).get("subject")
+                                    or c.name,
+                            body=(c.content or {}).get("body") or "",
+                            channel="email",
+                            rfc_message_id=res.get("message_id"),
+                            auto_generated=False)
+                    except Exception:
+                        logger.warning("thread record failed for "
+                                       "recipient %s", r.id,
+                                       exc_info=True)
             else:
                 failed += 1
         except Exception as exc:

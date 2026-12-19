@@ -2319,3 +2319,26 @@ export function getOrchestrationRuns(): Promise<Record<string, unknown>> {
 export function getOrchestrationControl(): Promise<Record<string, unknown>> {
   return getJson("/api/v1/orchestration/control");
 }
+
+export const conversationsApi = {
+  threads: (p:string,status?:string)=>api.get<{threads:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/threads${status?`?status=${status}`:''}`).then(r=>r.data),
+  thread: (p:string,id:string)=>api.get<{thread:Record<string,unknown>;messages:Record<string,unknown>[]}>(`${base(p)}/conversations/threads/${id}`).then(r=>r.data),
+  unmatched: (p:string)=>api.get<{messages:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/unmatched`).then(r=>r.data),
+  drafts: (p:string)=>api.get<{drafts:Record<string,unknown>[];total:number}>(`${base(p)}/conversations/reply-drafts`).then(r=>r.data),
+  editDraft: (p:string,id:string,d:{body:string;subject?:string})=>api.patch(`${base(p)}/conversations/reply-drafts/${id}`,d).then(r=>r.data),
+  approveDraft: (p:string,id:string)=>api.post(`${base(p)}/conversations/reply-drafts/${id}/approve`,{}).then(r=>r.data),
+  rejectDraft: (p:string,id:string)=>api.post(`${base(p)}/conversations/reply-drafts/${id}/reject`,{}).then(r=>r.data),
+  settings: (p:string)=>api.get<{settings:Record<string,unknown>}>(`${base(p)}/conversations/settings`).then(r=>r.data),
+  setReplyMode: (p:string,mode:string)=>api.patch(`${base(p)}/conversations/settings/reply-mode`,{reply_mode:mode}).then(r=>r.data),
+  inbox: (p:string)=>api.get<Record<string,unknown>>(`${base(p)}/conversations/inbox`).then(r=>r.data),
+  pollNow: (p:string)=>api.post<{job_id:string;status:string}>(`${base(p)}/conversations/inbox/poll`,{}).then(r=>r.data),
+};
+
+export const workspaceApi = {
+  conversations: (p:string)=>api.get<{conversations:{id:string;title:string}[]}>(`${base(p)}/workspace/conversations`).then(r=>r.data),
+  newConversation: (p:string)=>api.post<{conversation:{id:string;title:string}}>(`${base(p)}/workspace/conversations`,{}).then(r=>r.data),
+  messages: (p:string,id:string)=>api.get<{messages:Record<string,unknown>[]}>(`${base(p)}/workspace/conversations/${id}/messages`).then(r=>r.data),
+  chat: (p:string,d:{message:string;conversation_id?:string|null})=>api.post<{reply:string;steps:{tool:string;status:string;count?:number;error?:string}[];results:Record<string,unknown>[];conversation_id:string}>(`${base(p)}/workspace/chat`,d).then(r=>r.data),
+  memory: (p:string)=>api.get<{memory:{id:string;note:string}[]}>(`${base(p)}/workspace/memory`).then(r=>r.data),
+  forgetMemory: (p:string,id:string)=>api.post<{forgotten:number}>(`${base(p)}/workspace/memory/forget`,{memory_id:id}).then(r=>r.data),
+};

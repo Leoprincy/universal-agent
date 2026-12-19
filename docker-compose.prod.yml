@@ -38,7 +38,15 @@ services:
       UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
       UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
       UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+      UGA_RESEARCH_SEARCH_PROVIDER: ${UGA_RESEARCH_SEARCH_PROVIDER:-none}
+      UGA_PROSPECTING_SEARCH_PROVIDERS: ${UGA_PROSPECTING_SEARCH_PROVIDERS:-}
+      UGA_BRAVE_SEARCH_API_KEY: ${UGA_BRAVE_SEARCH_API_KEY:-}
+      UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
+      UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
       UGA_CREDENTIAL_ENCRYPTION_KEY: ${UGA_CREDENTIAL_ENCRYPTION_KEY:-}
+      UGA_WORKSPACE_DIR: ${UGA_WORKSPACE_DIR:-}
+    volumes:
+      - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
     ports:
       - "127.0.0.1:${UGA_API_PORT:-8000}:8000"
     depends_on:
@@ -68,6 +76,14 @@ services:
       UGA_MODEL_PROVIDER: ${UGA_MODEL_PROVIDER:-ollama}
       UGA_OLLAMA_URL: ${UGA_OLLAMA_URL:-http://host.docker.internal:11434}
       UGA_OLLAMA_MODEL: ${UGA_OLLAMA_MODEL:-}
+      UGA_RESEARCH_SEARCH_PROVIDER: ${UGA_RESEARCH_SEARCH_PROVIDER:-none}
+      UGA_PROSPECTING_SEARCH_PROVIDERS: ${UGA_PROSPECTING_SEARCH_PROVIDERS:-}
+      UGA_BRAVE_SEARCH_API_KEY: ${UGA_BRAVE_SEARCH_API_KEY:-}
+      UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
+      UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
+      UGA_WORKSPACE_DIR: ${UGA_WORKSPACE_DIR:-}
+    volumes:
+      - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
     command: ["python", "-m", "app.workers"]
     depends_on:
       migrate:
@@ -92,6 +108,16 @@ services:
       - api
     restart: unless-stopped
     logging: *default-logging
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+    logging: *default-logging
+    # No host port published — reachable only inside the compose network.
 
   postgres:
     image: postgres:16-alpine
@@ -121,6 +147,24 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+
+  # Local mail sink for Stage 22 conversational outreach testing.
+  # SMTP :3025, IMAP :3143 (user "test", any password). Start with:
+  #   docker compose -p uga-prod -f docker-compose.prod.yml \
+  #     --env-file .env.production --profile mailtest up -d greenmail
+  greenmail:
+    image: greenmail/standalone:2.1.2
+    profiles: ["mailtest"]
+    restart: unless-stopped
+    environment:
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all
+        -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.auth.disabled
+        -Dgreenmail.users=test:test@localhost"
+    ports:
+      - "3025:3025"   # SMTP
+      - "3143:3143"   # IMAP (STARTTLS on 3993)
+    logging: *default-logging
 
 volumes:
   postgres_data:

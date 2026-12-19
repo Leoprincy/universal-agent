@@ -214,7 +214,8 @@ async def _llm_enrich(candidates: list[dict[str, Any]],
         batch = EnrichmentBatch.model_validate(
             _repair_payload(EnrichmentBatch, data))
     except Exception as exc:
-        stats["enrichment"] = f"failed:{type(exc).__name__}"
+        stats["enrichment"] = (
+            f"failed:{type(exc).__name__}:{str(exc)[:200]}")
         return
     from app.prospecting.entities import VALID_ROLES, VALID_SOURCE_TYPES
     by_url = {s.source_url: s for s in batch.sources}

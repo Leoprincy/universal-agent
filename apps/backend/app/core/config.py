@@ -62,8 +62,11 @@ class Settings(BaseSettings):
     # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia |
     # brave. Live connectors are opt-in; default is fully offline.
     research_search_provider: Literal[
-        "none", "mock_search", "duckduckgo_lite", "hn_algolia", "brave"
+        "none", "mock_search", "duckduckgo_lite", "hn_algolia", "brave",
+        "searxng",
     ] = "none"
+    # Self-hosted SearXNG instance (JSON API enabled). No credential needed.
+    searxng_base_url: str | None = None
     research_max_results: int = Field(default=3, ge=1, le=10)
     # Multi-query research mission controls.
     research_max_queries: int = Field(default=4, ge=1, le=8)
@@ -96,6 +99,56 @@ class Settings(BaseSettings):
     # abuse.ch API key (URLhaus/ThreatFox). Optional — feeds that need
     # it are skipped honestly when unset. Read from UGA_URLHAUS_API_KEY.
     urlhaus_api_key: SecretStr | None = None
+
+    # ── Stage 22: Conversational Outreach ──────────────────────────────
+    # IMAP inbox polling for reply reading. All optional — when unset the
+    # poll job reports "not_configured" and does nothing. Credentials are
+    # SecretStr, env-only, never logged.
+    imap_host: str | None = None
+    imap_port: int = Field(default=993, ge=1, le=65535)
+    imap_user: str | None = None
+    imap_password: SecretStr | None = None
+    imap_use_ssl: bool = True
+    imap_mailbox: str = "INBOX"
+    # Dedicated folder polled for replies (created/selected if present).
+    imap_folder: str = "UGA"
+    imap_poll_interval_seconds: int = Field(default=300, ge=30, le=86400)
+    imap_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    # Max raw message size accepted for parsing (bytes).
+    outreach_max_message_bytes: int = Field(default=512_000, ge=1024)
+    # Max extracted plain-text body kept (chars).
+    outreach_max_body_chars: int = Field(default=100_000, ge=1000)
+    # Per-project outbound reply send limits (defaults; overridable per
+    # project via metadata.outreach.limits).
+    outreach_max_sends_per_hour: int = Field(default=20, ge=1, le=10000)
+    outreach_max_sends_per_day: int = Field(default=100, ge=1, le=100000)
+    outreach_max_sends_per_domain_per_day: int = Field(default=10, ge=1, le=10000)
+    # Minimum seconds between automated outbound sends per project, plus
+    # random jitter up to this many extra seconds.
+    outreach_send_spacing_seconds: float = Field(default=5.0, ge=0, le=3600)
+    outreach_send_jitter_seconds: float = Field(default=5.0, ge=0, le=3600)
+    # Auto-reply policy defaults (per-project metadata.outreach may
+    # override): max automatic replies per thread, minimum delay between
+    # automatic replies, and the confidence needed for auto_low_risk sends.
+    outreach_max_auto_replies: int = Field(default=3, ge=1, le=20)
+    outreach_min_reply_delay_seconds: int = Field(default=300, ge=0, le=86400)
+    outreach_auto_confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
+    # SMS channel stub — config schema only (India DLT fields). No
+    # provider is implemented; sends fail closed with "not_configured".
+    sms_sender_id: str | None = None
+    sms_template_id: str | None = None
+    sms_entity_id: str | None = None
+    sms_api_url: str | None = None
+    sms_api_key: SecretStr | None = None
+
+    # Stage 23 Agent Workspace: local file sandbox. Read-only mount by
+    # default; a writable "outputs" subfolder holds agent-generated files.
+    workspace_dir: str | None = None
+    workspace_max_file_bytes: int = Field(default=2_000_000, ge=1024)
+    workspace_max_read_chars: int = Field(default=50_000, ge=1000)
+    workspace_allowed_extensions: str = (
+        ".txt,.md,.csv,.json,.pdf,.docx,.py,.ts,.tsx,.js,.jsx,.yaml,.yml,"
+        ".html,.css,.sql,.log")
 
     # ── Stage 15: Portfolio & transfer constants ──────────────────────
     # Pattern clustering similarity threshold (Jaccard).

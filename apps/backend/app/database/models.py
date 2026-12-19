@@ -7642,3 +7642,271 @@ class SalesOutcome(Base):
         Index("ix_sales_outcomes_project_outcome", "project_id", "outcome_type"),
         Index("ix_sales_outcomes_project_prospect", "project_id", "prospect_id"),
     )
+
+
+# ── Stage 22: Conversational Outreach ─────────────────────────────────────
+
+
+class ConversationThread(Base):
+    """One outreach conversation thread per prospect per channel.
+
+    Threads group inbound replies and outbound replies/drafts in order.
+    ``reply_mode`` lives on the project's metadata (outreach settings);
+    per-thread state tracks automation counters and status only.
+    """
+
+    __tablename__ = "conversation_threads"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    contact_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("crm_contacts.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    channel: Mapped[str] = mapped_column(
+        String(30), default="email", server_default="email", nullable=False)
+    prospect_address: Mapped[str] = mapped_column(
+        String(300), nullable=False)
+    our_address: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    subject: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(30), default="open", server_default="open", nullable=False)
+    auto_reply_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False)
+    last_inbound_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    last_outbound_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open','closed','suppressed')",
+            name="ck_conversation_thread_status"),
+        Index("ix_conversation_threads_project_prospect",
+              "project_id", "prospect_id"),
+        Index("ix_conversation_threads_project_address",
+              "project_id", "prospect_address"),
+    )
+
+
+class ThreadMessage(Base):
+    """A single inbound or outbound message inside (or outside) a thread.
+
+    ``thread_id`` NULL + ``matched=False`` rows form the unmatched queue —
+    mail that could not be tied to a known conversation. The agent never
+    answers unmatched mail.
+    """
+
+    __tablename__ = "thread_messages"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    thread_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("conversation_threads.id",
+                               ondelete="CASCADE"),
+        nullable=True, index=True)
+    prospect_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("prospects.id", ondelete="SET NULL"),
+        nullable=True, index=True)
+    direction: Mapped[str] = mapped_column(
+        String(10), nullable=False)
+    channel: Mapped[str] = mapped_column(
+        String(30), default="email", server_default="email", nullable=False)
+    from_address: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    to_address: Mapped[Optional[str]] = mapped_column(
+        String(300), nullable=True)
+    subject: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    body_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # RFC 5322 threading headers
+    rfc_message_id: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True)
+    in_reply_to: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True)
+    references: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Reply classification (inbound) / draft state (outbound)
+    classification: Mapped[Optional[str]] = mapped_column(
+        String(40), nullable=True)
+    confidence: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(5, 4), nullable=True)
+    classification_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    classification_flags: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    facts_used: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    requires_human: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False)
+    human_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    matched: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False)
+    auto_generated: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(30), nullable=False)
+    provider_message_id: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    raw_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    received_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "direction IN ('inbound','outbound')",
+            name="ck_thread_message_direction"),
+        CheckConstraint(
+            "status IN ('received','classified','actioned','unmatched',"
+            "'draft_pending','approved','auto_approved','queued','sent',"
+            "'failed','rejected','suppressed')",
+            name="ck_thread_message_status"),
+        Index("ix_thread_messages_thread", "thread_id", "created_at"),
+        Index("ix_thread_messages_project_status",
+              "project_id", "status"),
+        Index("ix_thread_messages_unmatched",
+              "project_id", "matched"),
+    )
+
+
+class OutreachInboxState(Base):
+    """Per-project IMAP inbox polling state — status, last poll, backoff."""
+
+    __tablename__ = "outreach_inbox_state"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        primary_key=True)
+    last_poll_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    last_status: Mapped[Optional[str]] = mapped_column(
+        String(40), nullable=True)
+    last_error: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True)
+    messages_fetched: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False)
+    consecutive_failures: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False)
+    next_retry_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+
+# ── Stage 23: Agent Workspace ─────────────────────────────────────────────
+
+class WorkspaceConversation(Base):
+    """A chat conversation inside the Agent Workspace (per project)."""
+
+    __tablename__ = "workspace_conversations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False,
+                                     server_default="New chat")
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_workspace_conv_project", "project_id", "updated_at"),
+    )
+
+
+class WorkspaceMessage(Base):
+    """One chat message: user, assistant, or tool result payload."""
+
+    __tablename__ = "workspace_messages"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    conversation_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("workspace_conversations.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False,
+                                         server_default="")
+    tool_calls: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    results: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    steps: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('user','assistant','tool','system')",
+            name="ck_workspace_message_role"),
+        Index("ix_workspace_msg_conv", "conversation_id", "created_at"),
+    )
+
+
+class WorkspaceMemory(Base):
+    """Per-project durable notes the agent may use ("/remember")."""
+
+    __tablename__ = "workspace_memory"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)

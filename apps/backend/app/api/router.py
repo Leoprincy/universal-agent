@@ -5,6 +5,7 @@ from app.api.routes import (
     boundary,
     campaigns,
     constraints,
+    conversations,
     cross_product,
     growth,
     loops,
@@ -38,6 +39,7 @@ from app.api.routes import (
     security_vuln,
     security_workflow,
     validation,
+    workspace,
     research,
     sales_agent,
     strategies,
@@ -186,6 +188,16 @@ api_router.include_router(
     prospecting.router,
     prefix="/projects/{project_id_or_slug}/prospecting",
     tags=["prospecting"],
+)
+api_router.include_router(
+    workspace.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["workspace"],
+)
+api_router.include_router(
+    conversations.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["conversations"],
 )
 api_router.include_router(
     crm.router,
