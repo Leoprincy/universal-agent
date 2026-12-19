@@ -133,6 +133,11 @@ class Settings(BaseSettings):
     outreach_max_auto_replies: int = Field(default=3, ge=1, le=20)
     outreach_min_reply_delay_seconds: int = Field(default=300, ge=0, le=86400)
     outreach_auto_confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
+    # Supervised live-test guard: comma-separated recipient addresses that
+    # are the ONLY allowed outbound targets while set. Empty = no
+    # restriction. Enforced in check_send_limits for both campaign sends
+    # and conversation replies.
+    outreach_test_allowlist: str = ""
     # SMS channel stub — config schema only (India DLT fields). No
     # provider is implemented; sends fail closed with "not_configured".
     sms_sender_id: str | None = None

@@ -398,3 +398,39 @@ def test_draft_approve_reject(session, project):
     m, err = convo.decide_reply_draft(session, project.id, d.id,
                                       approve=False, actor="tester")
     assert err is None and m.status == "rejected"
+
+
+# ── Supervised live-test allow-list ───────────────────────────────────────
+
+def test_send_allowlist_blocks_unlisted(session, project, monkeypatch):
+    """UGA_OUTREACH_TEST_ALLOWLIST restricts ALL outbound email to the
+    listed addresses — covers campaign sends and reply sends because both
+    go through check_send_limits."""
+    monkeypatch.setenv("UGA_OUTREACH_TEST_ALLOWLIST",
+                       "Allowed@Test.com, second@x.io")
+    convo.get_settings.cache_clear()
+    try:
+        # Unlisted recipient is refused.
+        assert convo.check_send_limits(
+            session, project.id, "stranger@evil.com") == "not_allowlisted"
+        # Case/whitespace-insensitive match on listed addresses.
+        assert convo.check_send_limits(
+            session, project.id, "  allowed@test.com ") is None
+        assert convo.check_send_limits(
+            session, project.id, "SECOND@x.io") is None
+        # Substring/domain tricks must not bypass.
+        assert convo.check_send_limits(
+            session, project.id, "allowed@test.com.evil.com") \
+            == "not_allowlisted"
+    finally:
+        convo.get_settings.cache_clear()
+
+
+def test_send_allowlist_disabled_when_empty(session, project, monkeypatch):
+    monkeypatch.setenv("UGA_OUTREACH_TEST_ALLOWLIST", "")
+    convo.get_settings.cache_clear()
+    try:
+        assert convo.check_send_limits(
+            session, project.id, "anyone@anywhere.com") is None
+    finally:
+        convo.get_settings.cache_clear()

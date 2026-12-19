@@ -777,9 +777,21 @@ def _domain_of(address: Optional[str]) -> str:
     return address.rsplit("@", 1)[1].strip().lower()
 
 
+def _test_allowlist() -> set[str]:
+    """Addresses allowed to receive outreach while UGA_OUTREACH_TEST_ALLOWLIST
+    is set. Empty set = feature disabled (no restriction)."""
+    raw = (get_settings().outreach_test_allowlist or "").strip()
+    if not raw:
+        return set()
+    return {a.strip().lower() for a in raw.split(",") if a.strip()}
+
+
 def check_send_limits(session: Session, project_id: str,
                       to_address: str) -> Optional[str]:
     """Return a denial reason or None when within per-project limits."""
+    allowlist = _test_allowlist()
+    if allowlist and (to_address or "").strip().lower() not in allowlist:
+        return "not_allowlisted"
     limits = outreach_settings(session, project_id)["limits"]
     now = _utcnow()
     hour_ago = now - timedelta(hours=1)
