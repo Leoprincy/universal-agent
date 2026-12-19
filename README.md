@@ -1,5 +1,8 @@
 # Universal Autonomous Growth Agent
 
+> **Agents/Devin: read `READMEDEVIN.md` first** — it is the maintained handoff
+> document with environment setup, current state, conventions, and pending work.
+
 A self-hosted foundation and project workspace for a modular growth platform. The current implementation provides a FastAPI backend, a React dashboard, local PostgreSQL and Redis infrastructure, and full project management capabilities (SQLAlchemy domain model, Alembic migrations, paginated CRUD APIs, and dashboard integration). It does not yet include campaign execution, AI providers, or background task queues (planned for future phases).
 
 ## Requirements
