@@ -1,10 +1,13 @@
-"""Optional local-model refinement for unclassified replies.
+"""Optional model-based refinement for unclassified replies.
 
 Deterministic rules in ``reply_classifier.py`` always run first and stay
 authoritative for machine signals (bounces, auto-submitted mail, lists)
 and unambiguous keyword matches. When they fall through to the honest
-``other`` fallback, this module asks the configured local model to
-re-classify the message using a fixed few-shot prompt.
+``other`` fallback, this module asks the configured model provider to
+re-classify the message using a fixed few-shot prompt. Supported
+providers: ``ollama`` (local) and ``openai_compatible`` (any
+OpenAI-style endpoint, including the Devin CLI bridge in
+``scripts/devin_bridge.py`` which makes Devin the brain).
 
 "Training" is the labelled example set in ``_EXAMPLES`` below — when a
 real reply is misclassified, the fix is adding/correcting an example
@@ -40,7 +43,10 @@ from app.services.reply_classifier import CLASSES, Classification
 
 logger = logging.getLogger(__name__)
 
-_TIMEOUT_SECONDS = 20.0
+# Per-call timeout: an agent-backed provider (Devin bridge) can take
+# minutes; a local model should answer in seconds. Use the configured
+# model-call timeout, capped so a stuck provider cannot hang a poll job
+# forever.
 _MAX_INPUT_CHARS = 4000
 # Hard cap on model-reported confidence. The auto_low_risk threshold
 # defaults to 0.80, so only a confident model verdict can auto-send —
@@ -113,14 +119,33 @@ def _few_shot_block() -> str:
     return "\n\n".join(lines)
 
 
-def _endpoint(settings) -> Optional[str]:
+def _endpoint(settings) -> Optional[tuple[str, dict[str, str]]]:
+    """(chat-completions URL, headers) for the configured provider.
+
+    Supports ``ollama`` (local, /v1/chat/completions) and
+    ``openai_compatible`` (any OpenAI-style endpoint — including the
+    Devin CLI bridge in scripts/devin_bridge.py). ``mock`` and anything
+    else returns None → deterministic classification only.
+    """
     if not getattr(settings, "outreach_reply_model_enabled", True):
         return None
-    if settings.model_provider != "ollama":
-        return None
-    if not settings.ollama_url or not settings.ollama_model:
-        return None
-    return f"{settings.ollama_url.rstrip('/')}/v1/chat/completions"
+    if settings.model_provider == "ollama":
+        if not settings.ollama_url or not settings.ollama_model:
+            return None
+        return (f"{settings.ollama_url.rstrip('/')}/v1/chat/completions",
+                {})
+    if settings.model_provider == "openai_compatible":
+        if not settings.openai_compatible_base_url or \
+                not settings.openai_compatible_model:
+            return None
+        headers = {"Content-Type": "application/json"}
+        key = settings.openai_compatible_api_key
+        if key:
+            headers["Authorization"] = \
+                f"Bearer {key.get_secret_value()}"
+        return (f"{settings.openai_compatible_base_url.rstrip('/')}"
+                "/chat/completions", headers)
+    return None
 
 
 def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
@@ -130,9 +155,13 @@ def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
     model is unavailable, disabled, slow, or returns unusable output.
     """
     settings = get_settings()
-    url = _endpoint(settings)
-    if url is None:
+    endpoint = _endpoint(settings)
+    if endpoint is None:
         return None
+    url, headers = endpoint
+    model_name = (settings.ollama_model
+                  if settings.model_provider == "ollama"
+                  else settings.openai_compatible_model)
 
     subject = (parsed.subject or "")[:500]
     body = (parsed.body_text or "")[:_MAX_INPUT_CHARS]
@@ -143,7 +172,7 @@ def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
             f"{_few_shot_block()}\n\n"
             "Now classify the message above. Reply with JSON only.")
     payload = {
-        "model": settings.ollama_model,
+        "model": model_name,
         "messages": [
             {"role": "system", "content": _SYSTEM},
             {"role": "user", "content": user},
@@ -154,7 +183,10 @@ def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
         "response_format": {"type": "json_object"},
     }
     try:
-        resp = httpx.post(url, json=payload, timeout=_TIMEOUT_SECONDS)
+        timeout = min(float(getattr(
+            settings, "model_call_timeout_seconds", 300.0)), 300.0)
+        resp = httpx.post(url, json=payload, headers=headers,
+                          timeout=timeout)
         resp.raise_for_status()
         data = resp.json()
         text = data["choices"][0]["message"]["content"]
@@ -173,7 +205,7 @@ def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
     conf = min(max(conf, 0.0), 1.0)
     capped = min(Decimal(str(conf)), _CONFIDENCE_CAP)
     flags = {"model_refined": True,
-             "model": f"{settings.model_provider}:{settings.ollama_model}"}
+             "model": f"{settings.model_provider}:{model_name}"}
     # 'other' always requires human regardless of reported confidence.
     if klass == "other":
         capped = min(capped, Decimal("0.40"))
