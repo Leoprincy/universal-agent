@@ -127,8 +127,6 @@ def _endpoint(settings) -> Optional[tuple[str, dict[str, str]]]:
     Devin CLI bridge in scripts/devin_bridge.py). ``mock`` and anything
     else returns None → deterministic classification only.
     """
-    if not getattr(settings, "outreach_reply_model_enabled", True):
-        return None
     if settings.model_provider == "ollama":
         if not settings.ollama_url or not settings.ollama_model:
             return None
@@ -155,6 +153,8 @@ def refine_classification(parsed: ParsedEmail) -> Optional[Classification]:
     model is unavailable, disabled, slow, or returns unusable output.
     """
     settings = get_settings()
+    if not getattr(settings, "outreach_reply_model_enabled", True):
+        return None
     endpoint = _endpoint(settings)
     if endpoint is None:
         return None

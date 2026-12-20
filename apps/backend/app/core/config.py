@@ -142,6 +142,10 @@ class Settings(BaseSettings):
     # shot). Deterministic rules always run first; the model only
     # re-classifies the honest fallback. Disabled in tests.
     outreach_reply_model_enabled: bool = True
+    # Optional humanizer pass: system-composed reply drafts get a second
+    # model rewrite to remove AI/template tells. Fails open to the
+    # deterministic draft on any error or unsafe rewrite.
+    outreach_humanize: bool = False
     # SMS channel stub — config schema only (India DLT fields). No
     # provider is implemented; sends fail closed with "not_configured".
     sms_sender_id: str | None = None

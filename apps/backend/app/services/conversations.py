@@ -373,7 +373,7 @@ def compose_reply(session: Session, project_id: str,
             facts, f"{inbound.subject or ''}\n{inbound.body_text or ''}")
         if relevant:
             lines = [greeting, "",
-                     "Thanks for your question — here is what I can "
+                     "Thanks for your question. Here is what I can "
                      "share from our product information:", ""]
             for f in relevant:
                 content = re.sub(r"\s+", " ", f["content"]).strip()
@@ -388,8 +388,8 @@ def compose_reply(session: Session, project_id: str,
                     "requires_human": False, "human_reason": None}
         # Missing-facts fallback: honest deferral + human review.
         return {"subject": subject,
-                "body": (f"{greeting}\n\nThanks for your question — "
-                         "let me check the details with the team and "
+                "body": (f"{greeting}\n\nThanks for your question. "
+                         "Let me check the details with the team and "
                          "get back to you shortly.\n\n"
                          f"Best regards,\nThe {pname} Team"),
                 "facts_used": [],
@@ -397,7 +397,7 @@ def compose_reply(session: Session, project_id: str,
                 "human_reason": "no_approved_facts_for_question"}
     if klass == "not_now":
         return {"subject": subject,
-                "body": (f"{greeting}\n\nNo problem at all — thanks "
+                "body": (f"{greeting}\n\nNo problem at all. Thanks "
                          "for letting me know. I'll check back at a "
                          "better time.\n\n"
                          f"Best regards,\nThe {pname} Team"),
@@ -405,7 +405,7 @@ def compose_reply(session: Session, project_id: str,
                 "requires_human": False, "human_reason": None}
     if klass == "wrong_person":
         return {"subject": subject,
-                "body": (f"{greeting}\n\nThanks for letting me know — "
+                "body": (f"{greeting}\n\nThanks for letting me know. "
                          "I've passed your note to the right person "
                          "internally.\n\n"
                          f"Best regards,\nThe {pname} Team"),
@@ -420,11 +420,20 @@ def compose_reply(session: Session, project_id: str,
         if fact_bits:
             detail = ("\n\nA quick snapshot of what we do: "
                       + " ".join(fact_bits))
+        # Optional booking link from project outreach settings — gives
+        # the prospect a concrete next step instead of an open-ended ask.
+        booking = ""
+        p = session.get(Project, project_id)
+        bl = (((p.metadata_json or {}).get("outreach") or {})
+              .get("booking_link") if p else None)
+        if bl:
+            booking = (f"\n\nIf it's easier, you can pick a time "
+                       f"directly here: {bl}")
         return {"subject": subject,
-                "body": (f"{greeting}\n\nGreat to hear — thanks for "
-                         "your interest! I'd be happy to share more "
+                "body": (f"{greeting}\n\nGreat to hear. Thanks for "
+                         "your interest. I'd be happy to share more "
                          "details or set up a quick call whenever "
-                         f"works for you.{detail}\n\n"
+                         f"works for you.{detail}{booking}\n\n"
                          f"Best regards,\nThe {pname} Team"),
                 "facts_used": facts[:2],
                 "requires_human": True,
@@ -432,7 +441,7 @@ def compose_reply(session: Session, project_id: str,
     # 'other' / anything else → human handles it; still produce a
     # neutral acknowledgement draft so a human can edit/send.
     return {"subject": subject,
-            "body": (f"{greeting}\n\nThanks for your reply — I've "
+            "body": (f"{greeting}\n\nThanks for your reply. I've "
                      "noted it and will follow up personally.\n\n"
                      f"Best regards,\nThe {pname} Team"),
             "facts_used": [],
@@ -646,6 +655,15 @@ def process_inbound(session: Session, project_id: str,
     facts = approved_facts(session, project_id)
     draft = compose_reply(session, project_id, thread, inbound,
                           classification, facts)
+    # Style pass: typography tidy always; optional model humanize.
+    from app.services import email_style
+    draft["subject"] = email_style.tidy(draft.get("subject") or "")
+    draft["body"] = email_style.tidy(draft.get("body") or "")
+    if get_settings().outreach_humanize:
+        from app.services import draft_humanizer
+        hb = draft_humanizer.humanize_draft(draft["body"])
+        if hb:
+            draft["body"] = hb
     trigger = _human_required_trigger(inbound)
     requires_human = bool(draft["requires_human"] or trigger
                           or classification.requires_human)
@@ -920,7 +938,9 @@ def send_reply(session: Session, project_id: str, message_id: str,
         headers["In-Reply-To"] = in_reply_to_hdr
     if references:
         headers["References"] = references
-    body = (msg.body_text or "") + _unsubscribe_footer(our_from)
+    from app.services import email_style
+    body = (email_style.tidy(msg.body_text or "")
+            + _unsubscribe_footer(our_from))
     adapter = channels.get_adapter("email")
     res = adapter.send(to=to_addr, subject=msg.subject or "",
                        body=body, extra_headers=headers)

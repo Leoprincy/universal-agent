@@ -562,6 +562,16 @@ def execute_campaign(session, project_id, cid, actor="api"):
         # Stage 22: per-project outreach send limits + spacing
         if c.channel == "email":
             from app.services import conversations as _convo
+            # Send window: defer cold sends outside configured business
+            # hours (project metadata outreach.send_window). Replies are
+            # never window-gated — only campaign sends.
+            from app.services import send_window as _window
+            pmeta_now = (_project(session, project_id).metadata_json or {})
+            if _window.outside_window(pmeta_now):
+                r.state = "pending"
+                r.eligibility_reason = "send_window_deferred"
+                deferred = True
+                continue
             reason = _convo.check_send_limits(
                 session, project_id,
                 r.channel_address or "")

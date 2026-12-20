@@ -194,6 +194,9 @@ def send(session, project_id: str, campaign, recipient,
         return {"ok": False, "error": "no_adapter"}
     content = campaign.content or {}
     body = (content.get("body") or "") + body_suffix
+    # Typography tidy — safe normalisation, never rewrites wording.
+    from app.services import email_style
+    body = email_style.tidy(body)
     return adapter.send(
         to=recipient.channel_address or "",
         subject=content.get("subject") or campaign.name,
