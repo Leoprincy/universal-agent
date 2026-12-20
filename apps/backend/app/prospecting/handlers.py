@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import sessionmaker
@@ -41,4 +41,47 @@ register_handler(
     "prospecting.run",
     prospecting_run_handler,
     payload_model=ProspectingRunPayload,
+)
+
+
+class MapsScrapePayload(BaseModel):
+    queries: list[str] = Field(min_length=1, max_length=50)
+    email: bool = False
+    depth: int = Field(default=1, ge=1, le=10)
+    target_profile_id: Optional[str] = Field(default=None, max_length=36)
+
+
+async def maps_scrape_handler(payload: dict[str, Any],
+                              ctx: JobContext) -> dict:
+    """Google Maps scrape → prospect import (external CLI tool)."""
+    from app.intelligence.loop import growth_disabled
+    dis = growth_disabled(ctx.session, ctx.project_id)
+    if dis:
+        from app.workers.handlers import PermanentJobError
+        raise PermanentJobError(f"growth_disabled:{dis}")
+    data = MapsScrapePayload.model_validate(payload)
+    bind = ctx.session.get_bind()
+    sf = sessionmaker(bind=bind)
+    from app.services import maps_scraper
+    result = await _run_maps_scrape(sf, data, ctx.project_id)
+    return {"job": "maps_scrape", "result": result}
+
+
+async def _run_maps_scrape(sf, data: "MapsScrapePayload",
+                           project_id: str) -> dict:
+    import asyncio
+    return await asyncio.to_thread(
+        maps_scraper.scrape_and_import,
+        sf, get_settings(),
+        project_id=project_id,
+        queries=data.queries,
+        target_profile_id=data.target_profile_id,
+        email=data.email,
+        depth=data.depth)
+
+
+register_handler(
+    "prospecting.maps_scrape",
+    maps_scrape_handler,
+    payload_model=MapsScrapePayload,
 )

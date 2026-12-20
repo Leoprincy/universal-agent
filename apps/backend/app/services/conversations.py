@@ -44,7 +44,7 @@ from app.services.reply_classifier import Classification, classify_reply
 logger = logging.getLogger(__name__)
 
 REPLY_MODES = {"draft_only", "auto_low_risk", "off"}
-AUTO_REPLY_CLASSES = {"question", "not_now"}
+AUTO_REPLY_CLASSES = {"question", "not_now", "objection"}
 NO_ENGAGE_CLASSES = {"unsubscribe", "complaint", "bounce",
                      "out_of_office"}
 
@@ -411,6 +411,52 @@ def compose_reply(session: Session, project_id: str,
                          f"Best regards,\nThe {pname} Team"),
                 "facts_used": [],
                 "requires_human": False, "human_reason": None}
+    if klass == "objection":
+        # LAARC-lite: Listen/Acknowledge → Answer with one proof point
+        # → Redirect to value → Confirm with one question. Subtype-aware
+        # acknowledgement; facts come only from approved product context.
+        otype = (classification.flags or {}).get("objection_type") \
+            or "general"
+        acks = {
+            "competitor": ("That's a fair point. A lot of teams we "
+                           "talk to say the same thing."),
+            "complexity": ("Totally understand — setup effort is a "
+                           "real concern."),
+            "fit": ("Fair enough — fit matters more than features."),
+            "trust": ("Reasonable to ask before committing to anything."),
+            "need": ("That's a fair challenge — worth answering "
+                     "directly."),
+            "general": ("That's a fair point, and worth taking "
+                        "seriously."),
+        }
+        relevant = select_facts_for_question(
+            facts, f"{inbound.subject or ''}\n{inbound.body_text or ''}")
+        proof = ""
+        if relevant:
+            content = re.sub(r"\s+", " ", relevant[0]["content"]).strip()
+            if len(content) > 300:
+                content = content[:300].rstrip() + "…"
+            proof = ("\n\nOne thing that might be relevant: " + content)
+        closes = {
+            "competitor": ("What would need to be true for switching "
+                           "to be worth it for you?"),
+            "complexity": ("What's the biggest friction point in how "
+                           "you handle this today?"),
+            "fit": ("What's your current situation — size, stage, "
+                    "what you're juggling?"),
+            "trust": ("Happy to share a concrete example of how this "
+                      "works in practice — would that help?"),
+            "need": ("What would 'worth it' look like for your team "
+                     "in a quarter?"),
+            "general": ("What's the main concern on your side right "
+                        "now?"),
+        }
+        return {"subject": subject,
+                "body": (f"{greeting}\n\n{acks.get(otype, acks['general'])}"
+                         f"{proof}\n\n{closes.get(otype, closes['general'])}"
+                         f"\n\nBest regards,\nThe {pname} Team"),
+                "facts_used": relevant[:1],
+                "requires_human": False, "human_reason": None}
     if klass == "interested":
         fact_bits = []
         for f in facts[:2]:
@@ -505,6 +551,8 @@ def _apply_classification_actions(session: Session, project_id: str,
         actions.append("wrong_person_draft")
     elif klass == "not_now":
         actions.append("not_now_ack")
+    elif klass == "objection":
+        actions.append("objection_ack")
     elif klass == "interested":
         actions.append("interest_flagged_for_human")
     session.commit()

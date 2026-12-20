@@ -116,6 +116,19 @@ class DiscoveryRunListResponse(BaseModel):
     offset: int
 
 
+class MapsScrapeCreate(BaseModel):
+    """Google Maps scrape request — one query per line semantics."""
+    queries: list[str] = Field(min_length=1, max_length=50)
+    email: bool = False
+    depth: int = Field(default=1, ge=1, le=10)
+    target_profile_id: Optional[str] = Field(default=None, max_length=36)
+
+
+class MapsScrapeResponse(BaseModel):
+    job_id: str
+    status: str
+
+
 class ProspectEvidenceResponse(BaseModel):
     id: str
     prospect_id: str

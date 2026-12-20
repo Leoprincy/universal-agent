@@ -1,7 +1,7 @@
 """Deterministic reply classification for conversational outreach.
 
 Classes: interested, question, not_now, wrong_person, unsubscribe,
-out_of_office, bounce, complaint, other.
+out_of_office, bounce, complaint, objection, other.
 
 Rules run first and always win for unambiguous machine signals (DSN
 bounces, Auto-Submitted headers, list mail). Keyword rules cover the
@@ -20,7 +20,7 @@ from app.services.email_parse import ParsedEmail
 
 CLASSES = {
     "interested", "question", "not_now", "wrong_person", "unsubscribe",
-    "out_of_office", "bounce", "complaint", "other",
+    "out_of_office", "bounce", "complaint", "objection", "other",
 }
 
 # Confidence below this always routes to a human.
@@ -141,6 +141,80 @@ _SARCASTIC_POSITIVE_RE = re.compile(
     r"brilliant,? (sarcasm|not))",
     re.IGNORECASE)
 
+# Objections — concerns about fit, incumbents, complexity, trust.
+# Deliberately excludes money terms (price/budget/cost) and hard
+# declines: those stay with the human-required path downstream.
+_OBJECTION_RES: dict[str, re.Pattern] = {
+    "competitor": re.compile(
+        r"(already (use|have|work with|pay for)|we use [\w .&'-]+|"
+        r"current (provider|vendor|tool|solution|agency)|"
+        r"incumbent|switching (cost|is|would)|migration|"
+        r"contract (with|until)|locked (in|into)|"
+        r"happy with (our|the|what we have))",
+        re.IGNORECASE),
+    "complexity": re.compile(
+        r"(too complicated|complicated|complex|difficult to (use|learn|set ?up)|"
+        r"learning curve|no time to (learn|implement|set ?up)|"
+        r"implementation (is |looks )?(hard|complex|long)|"
+        r"won'?t have time|bandwidth|"
+        r"does it integrate|integration (with|into)|"
+        r"works with (our|we use))",
+        re.IGNORECASE),
+    "fit": re.compile(
+        r"(not (a )?(good )?fit|doesn'?t fit|not for us|"
+        r"not something we|wrong (industry|market|stage)|"
+        r"too (small|big|early|early-stage)|we'?re too|"
+        r"different (business|model|needs))",
+        re.IGNORECASE),
+    "trust": re.compile(
+        r"(who are you|are you (legit|real|trusted)|scam\?|"
+        r"how do i know|prove (it|yourself)|references|"
+        r"case stud|testimonial|guarantee|"
+        r"not sure (i|we) (trust|believe))",
+        re.IGNORECASE),
+    "need": re.compile(
+        r"(don'?t see the (need|value|point)|"
+        r"why would we|what'?s in it for|"
+        r"not sure (it|this) (helps|works) for us|"
+        r"convince me|make the case|"
+        r"is this (really |actually )?(for|relevant to) us)",
+        re.IGNORECASE),
+}
+
+# Hard declines must never be softened into an objection reply.
+_OBJECTION_BLOCK_RE = re.compile(
+    r"(not interested|no thanks|no thank you|we'?re? (all )?set|"
+    r"pass on this|unsubscribe|opt out|remove me|"
+    r"don'?t contact|do not contact|stop (emailing|sending))",
+    re.IGNORECASE)
+
+# Money-adjacent objections still route to a human (price is sensitive).
+_OBJECTION_MONEY_RE = re.compile(
+    r"(price|pricing|cost|expensive|cheap|afford|budget|"
+    r"how much|\$|€|£|₹|discount|cheaper|free\b)",
+    re.IGNORECASE)
+
+
+def _objection_type(text: str) -> Optional[str]:
+    """Sub-classify an objection for tailored handling."""
+    for name, rx in _OBJECTION_RES.items():
+        if rx.search(text):
+            return name
+    return "general"
+
+
+def _is_objection(combined: str) -> Optional[str]:
+    """Return objection subtype when the text is a genuine objection."""
+    if _OBJECTION_BLOCK_RE.search(combined):
+        return None
+    if _OBJECTION_MONEY_RE.search(combined):
+        return None  # money objections stay human-required downstream
+    for rx in _OBJECTION_RES.values():
+        if rx.search(combined):
+            return _objection_type(combined)
+    return None
+
+
 # Auto-responders / bulk mail markers (loop guard + do-not-engage).
 _BULK_PRECEDENCE_RE = re.compile(r"(bulk|list|junk)", re.IGNORECASE)
 
@@ -248,28 +322,37 @@ def classify_reply(email: ParsedEmail) -> Classification:
             return Classification("not_now", Decimal("0.80"),
                                   "deferral/timing language", flags)
 
-    # 8. Hard declines without deferral or opt-out words → other
+    # 8. Objections — concerns about fit/incumbent/complexity/trust.
+    #    Checked before the decline fallback because objection phrasing
+    #    often overlaps decline vocabulary ("we already use X").
+    obj = _is_objection(combined)
+    if obj:
+        return Classification("objection", Decimal("0.80"),
+                              f"objection:{obj}",
+                              {**flags, "objection_type": obj})
+
+    # 9. Hard declines without deferral or opt-out words → other
     #    (negative sentiment is still routed to a human downstream).
     if _NEGATIVE_DECLINE_RE.search(combined):
         return Classification("other", Decimal("0.60"),
                               "decline language — human review", flags)
 
-    # 9. Sarcasm guard — 'yeah right', 'oh great' must not read as
+    # 10. Sarcasm guard — 'yeah right', 'oh great' must not read as
     #    positive interest even when they contain 'great'.
     if _SARCASTIC_POSITIVE_RE.search(combined):
         return Classification("other", Decimal("0.55"),
                               "possible sarcasm — human review", flags)
 
-    # 10. Interested.
+    # 11. Interested.
     if _INTERESTED_RE.search(combined):
         return Classification("interested", Decimal("0.85"),
                               "interest language", flags)
 
-    # 11. Questions — explicit '?' or leading question words.
+    # 12. Questions — explicit '?' or leading question words.
     if _QUESTION_RE.search(combined.strip()):
         return Classification("question", Decimal("0.75"),
                               "question form", flags)
 
-    # 12. Fallback — honest 'other', low confidence → human.
+    # 13. Fallback — honest 'other', low confidence → human.
     return Classification("other", Decimal("0.40"),
                           "no deterministic rule matched", flags)

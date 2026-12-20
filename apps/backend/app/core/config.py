@@ -154,6 +154,19 @@ class Settings(BaseSettings):
     sms_api_url: str | None = None
     sms_api_key: SecretStr | None = None
 
+    # Google Maps prospect discovery — shells out to the external
+    # gosom/google-maps-scraper tool (MIT). auto = docker when the CLI
+    # is reachable else a local binary; off disables entirely.
+    maps_scraper_mode: str = "auto"
+    maps_scraper_bin: str | None = None
+    maps_scraper_image: str = "gosom/google-maps-scraper:latest"
+    maps_scraper_workdir: str | None = None
+    # Named docker volume shared between the worker and spawned scraper
+    # containers (mounted at /work on both sides).
+    maps_scraper_docker_volume: str = "uga-maps-work"
+    maps_scraper_timeout_seconds: int = Field(default=900, ge=60, le=7200)
+    maps_scraper_max_queries: int = Field(default=10, ge=1, le=50)
+
     # Stage 23 Agent Workspace: local file sandbox. Read-only mount by
     # default; a writable "outputs" subfolder holds agent-generated files.
     workspace_dir: str | None = None

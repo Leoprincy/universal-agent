@@ -66,6 +66,8 @@ Choose exactly one class:
 - unsubscribe: asks to stop emails, opt out, be removed
 - out_of_office: away/vacation/auto-responder text
 - complaint: threats, legal action, fraud accusations, anger
+- objection: raises a concern about fit, an incumbent/vendor, complexity,
+  trust, or need — NOT a flat refusal and NOT a money question
 - other: bare greeting, unclear, off-topic, or anything you cannot place
 
 Reply ONLY with JSON: {"class": "<class>", "confidence": <0.0-1.0>}
@@ -73,6 +75,9 @@ Rules:
 - Price/cost questions are still "question" — a human reviews them anyway.
 - "tell me more", "know more about this", "how does it work" → question.
 - A bare greeting with no real content → other.
+- "We already use X" / "how are you different" / "why would we switch"
+  → objection (not other, not interested).
+- Price/cost/budget concerns → question (a human reviews them anyway).
 - If unsure, answer "other" with confidence <= 0.5.
 """
 
@@ -104,7 +109,13 @@ _EXAMPLES = [
     ("Re: Partnership opportunity",
      "Hello", "other", 0.4),
     ("Re: Partnership opportunity",
-     "We already have a vendor for this, no need.", "not_now", 0.7),
+     "We already have a vendor for this, no need.", "objection", 0.7),
+    ("Re: Partnership opportunity",
+     "Interesting, but how is this different from what we already pay for?",
+     "objection", 0.8),
+    ("Re: Partnership opportunity",
+     "Sounds complex — we don't have time to implement anything new.",
+     "objection", 0.75),
     ("Re: Partnership opportunity",
      "What integrations do you support?", "question", 0.85),
 ]
