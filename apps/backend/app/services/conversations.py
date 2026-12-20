@@ -600,6 +600,13 @@ def process_inbound(session: Session, project_id: str,
                 "duplicate": True}
 
     classification = classify_reply(parsed)
+    # Deterministic 'other' fallback → optional local-model refinement.
+    # Only 'other' is refined; every deterministic class stands as-is.
+    if classification.klass == "other":
+        from app.services import reply_model
+        refined = reply_model.refine_classification(parsed)
+        if refined is not None:
+            classification = refined
     inbound.classification = classification.klass
     inbound.confidence = classification.confidence
     inbound.classification_reason = classification.reason

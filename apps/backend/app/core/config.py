@@ -138,6 +138,10 @@ class Settings(BaseSettings):
     # restriction. Enforced in check_send_limits for both campaign sends
     # and conversation replies.
     outreach_test_allowlist: str = ""
+    # Local-model refinement of 'other'-classified replies (Ollama few-
+    # shot). Deterministic rules always run first; the model only
+    # re-classifies the honest fallback. Disabled in tests.
+    outreach_reply_model_enabled: bool = True
     # SMS channel stub — config schema only (India DLT fields). No
     # provider is implemented; sends fail closed with "not_configured".
     sms_sender_id: str | None = None

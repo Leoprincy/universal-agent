@@ -434,3 +434,79 @@ def test_send_allowlist_disabled_when_empty(session, project, monkeypatch):
             session, project.id, "anyone@anywhere.com") is None
     finally:
         convo.get_settings.cache_clear()
+
+
+# ── Model refinement of 'other' replies ──────────────────────────────────
+
+def test_reply_model_skips_when_disabled(monkeypatch):
+    """UGA_OUTREACH_REPLY_MODEL_ENABLED=false (test default) → no call."""
+    from app.services import reply_model
+    monkeypatch.setenv("UGA_OUTREACH_REPLY_MODEL_ENABLED", "false")
+    monkeypatch.setenv("UGA_MODEL_PROVIDER", "ollama")
+    monkeypatch.setenv("UGA_OLLAMA_URL", "http://ollama.test:11434")
+    monkeypatch.setenv("UGA_OLLAMA_MODEL", "test-model")
+    reply_model.get_settings.cache_clear()
+    try:
+        p = email_parse.parse_raw_message(
+            _raw(body="Can I know more about this?"))
+        assert reply_model.refine_classification(p) is None
+    finally:
+        reply_model.get_settings.cache_clear()
+
+
+def test_reply_model_refines_other(monkeypatch):
+    """A valid model verdict re-classifies 'other' with capped confidence."""
+    from app.services import reply_model
+
+    monkeypatch.setenv("UGA_OUTREACH_REPLY_MODEL_ENABLED", "true")
+    monkeypatch.setenv("UGA_MODEL_PROVIDER", "ollama")
+    monkeypatch.setenv("UGA_OLLAMA_URL", "http://ollama.test:11434")
+    monkeypatch.setenv("UGA_OLLAMA_MODEL", "test-model")
+    reply_model.get_settings.cache_clear()
+
+    class _Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content":
+                    '{"class": "question", "confidence": 0.95}'}}]}
+
+    monkeypatch.setattr(reply_model.httpx, "post",
+                        lambda *a, **k: _Resp())
+    try:
+        p = email_parse.parse_raw_message(
+            _raw(body="Can I know more about this?"))
+        c = reply_model.refine_classification(p)
+        assert c is not None
+        assert c.klass == "question"
+        assert c.confidence <= Decimal("0.85")
+        assert c.flags.get("model_refined") is True
+    finally:
+        reply_model.get_settings.cache_clear()
+
+
+def test_reply_model_rejects_invalid_output(monkeypatch):
+    from app.services import reply_model
+
+    monkeypatch.setenv("UGA_OUTREACH_REPLY_MODEL_ENABLED", "true")
+    monkeypatch.setenv("UGA_MODEL_PROVIDER", "ollama")
+    monkeypatch.setenv("UGA_OLLAMA_URL", "http://ollama.test:11434")
+    monkeypatch.setenv("UGA_OLLAMA_MODEL", "test-model")
+    reply_model.get_settings.cache_clear()
+
+    class _Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content":
+                    '{"class": "send_money", "confidence": 0.9}'}}]}
+
+    monkeypatch.setattr(reply_model.httpx, "post",
+                        lambda *a, **k: _Resp())
+    try:
+        p = email_parse.parse_raw_message(_raw(body="hello there"))
+        assert reply_model.refine_classification(p) is None
+    finally:
+        reply_model.get_settings.cache_clear()

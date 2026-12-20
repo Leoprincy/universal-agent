@@ -39,5 +39,10 @@ def setup_test_environment():
     # Ensure test environment doesn't use production Ollama settings
     # Tests should use mock provider by default
     os.environ.setdefault("UGA_MODEL_PROVIDER", "mock")
+    # Reply classification refinement must never call a live model in
+    # tests — deterministic rules only.
+    os.environ["UGA_OUTREACH_REPLY_MODEL_ENABLED"] = "false"
+    # The supervised live-test allow-list must not restrict test sends.
+    os.environ["UGA_OUTREACH_TEST_ALLOWLIST"] = ""
 
     yield
