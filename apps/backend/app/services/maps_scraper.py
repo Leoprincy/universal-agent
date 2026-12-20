@@ -104,7 +104,9 @@ def _docker_api(method: str, path: str, *, body: Optional[dict] = None,
 
 
 def _docker_run_detached(image: str, args: list[str],
-                         volume: str, timeout: int) -> tuple[bool, str]:
+                         volume: str, timeout: int,
+                         playwright_volume: str = "uga-maps-playwright"
+                         ) -> tuple[bool, str]:
     """Create+start a sibling container via the Engine API. The caller
     mounts ``volume`` at /work; args are the container argv (after image).
     Returns (ok, error)."""
@@ -113,7 +115,7 @@ def _docker_run_detached(image: str, args: list[str],
         "Cmd": args,
         "HostConfig": {
             "Binds": [f"{volume}:/work",
-                      "uga-maps-playwright:/opt"],
+                      f"{playwright_volume}:/opt"],
             "AutoRemove": False,
         },
         "Labels": {"uga.maps_scraper": "1"},
@@ -121,10 +123,20 @@ def _docker_run_detached(image: str, args: list[str],
     created = _docker_api("POST", "/containers/create", body=spec,
                           timeout=30)
     if not created or "Id" not in created:
-        # Image may not be pulled yet — try once, then retry create.
-        _docker_api("POST",
-                    f"/images/create?fromImage={image}",
-                    body={}, timeout=60)
+        # Image may not be pulled yet — pull (streamed progress; we only
+        # need completion) then retry create once.
+        try:
+            from urllib.parse import quote
+            name, _, tag = image.rpartition(":")
+            if not name:
+                name, tag = image, "latest"
+            _docker_api(
+                "POST",
+                "/images/create?fromImage="
+                f"{quote(name, safe='')}&tag={quote(tag, safe='')}",
+                body={}, timeout=600)
+        except Exception as exc:
+            logger.warning("maps_scraper image pull failed: %s", exc)
         created = _docker_api("POST", "/containers/create", body=spec,
                               timeout=30)
         if not created or "Id" not in created:
@@ -231,8 +243,12 @@ def run_scrape(queries: Sequence[str], *,
         logger.info("maps_scrape start mode=%s queries=%d", mode,
                     len(clean))
         if mode == "docker":
+            pw_volume = (getattr(
+                settings, "maps_scraper_playwright_volume", "")
+                or "uga-maps-playwright")
             ok_run, docker_err = _docker_run_detached(
-                image, argv, docker_volume, timeout)
+                image, argv, docker_volume, timeout,
+                playwright_volume=pw_volume)
             rc = 0 if ok_run else 1
         else:
             try:

@@ -164,6 +164,8 @@ class Settings(BaseSettings):
     # Named docker volume shared between the worker and spawned scraper
     # containers (mounted at /work on both sides).
     maps_scraper_docker_volume: str = "uga-maps-work"
+    # Named volume caching Playwright/Chromium for spawned scrapers.
+    maps_scraper_playwright_volume: str = "uga-maps-playwright"
     maps_scraper_timeout_seconds: int = Field(default=900, ge=60, le=7200)
     maps_scraper_max_queries: int = Field(default=10, ge=1, le=50)
 

@@ -62,7 +62,6 @@ async def maps_scrape_handler(payload: dict[str, Any],
     data = MapsScrapePayload.model_validate(payload)
     bind = ctx.session.get_bind()
     sf = sessionmaker(bind=bind)
-    from app.services import maps_scraper
     result = await _run_maps_scrape(sf, data, ctx.project_id)
     return {"job": "maps_scrape", "result": result}
 
@@ -70,6 +69,7 @@ async def maps_scrape_handler(payload: dict[str, Any],
 async def _run_maps_scrape(sf, data: "MapsScrapePayload",
                            project_id: str) -> dict:
     import asyncio
+    from app.services import maps_scraper
     return await asyncio.to_thread(
         maps_scraper.scrape_and_import,
         sf, get_settings(),

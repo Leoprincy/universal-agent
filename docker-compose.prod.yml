@@ -95,9 +95,15 @@ services:
       UGA_MAPS_SCRAPER_MODE: ${UGA_MAPS_SCRAPER_MODE:-auto}
       UGA_MAPS_SCRAPER_BIN: ${UGA_MAPS_SCRAPER_BIN:-}
       UGA_MAPS_SCRAPER_IMAGE: ${UGA_MAPS_SCRAPER_IMAGE:-gosom/google-maps-scraper:latest}
-      UGA_MAPS_SCRAPER_DOCKER_VOLUME: ${UGA_MAPS_SCRAPER_DOCKER_VOLUME:-uga-maps-work}
+      UGA_MAPS_SCRAPER_DOCKER_VOLUME: ${UGA_MAPS_SCRAPER_DOCKER_VOLUME:-${COMPOSE_PROJECT_NAME:-uga-prod}_uga-maps-work}
+      UGA_MAPS_SCRAPER_PLAYWRIGHT_VOLUME: ${UGA_MAPS_SCRAPER_PLAYWRIGHT_VOLUME:-${COMPOSE_PROJECT_NAME:-uga-prod}_uga-maps-playwright}
       UGA_MAPS_SCRAPER_TIMEOUT_SECONDS: ${UGA_MAPS_SCRAPER_TIMEOUT_SECONDS:-900}
       UGA_MAPS_SCRAPER_MAX_QUERIES: ${UGA_MAPS_SCRAPER_MAX_QUERIES:-10}
+    group_add:
+      # docker.sock is root:root 0660 — gid 0 lets the worker spawn
+      # sibling scraper containers (docker-root-equivalent; personal
+      # single-user deployment only).
+      - "0"
     volumes:
       - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
       # Lets the worker spawn sibling google-maps-scraper containers.
