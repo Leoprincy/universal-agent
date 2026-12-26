@@ -7910,3 +7910,132 @@ class WorkspaceMemory(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         server_default=func.now(), nullable=False)
+
+
+class RagDocument(Base):
+    """One indexable source document (evidence, prospect, file, ...)."""
+
+    __tablename__ = "rag_documents"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    source_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(2048), nullable=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False,
+                                       server_default="")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("project_id", "source_type", "source_id",
+                         name="uq_rag_doc_source"),
+        Index("ix_rag_doc_project_type", "project_id", "source_type"),
+    )
+
+
+class RagChunk(Base):
+    """One text chunk of a rag_document with its embedding.
+
+    ``embedding`` is written/read via raw SQL only: it is a pgvector
+    ``vector`` column when the extension exists, plain ``text`` otherwise.
+    """
+
+    __tablename__ = "rag_chunks"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("rag_documents.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    source_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    source_url: Mapped[Optional[str]] = mapped_column(
+        String(2048), nullable=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False,
+                                       server_default="")
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False,
+                                             server_default="0")
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    embedding_model: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True)
+    embedding_dim: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    metadata_json: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        "metadata_json", JSON().with_variant(JSONB, "postgresql"),
+        nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_rag_chunk_project_type", "project_id", "source_type"),
+        Index("ix_rag_chunk_doc", "document_id", "chunk_index"),
+    )
+
+
+class RagIndexRun(Base):
+    """One ingestion/backfill run — powers index status reporting."""
+
+    __tablename__ = "rag_index_runs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False,
+                                        server_default="running")
+    trigger: Mapped[str] = mapped_column(String(30), nullable=False,
+                                         server_default="manual")
+    source_types: Mapped[Optional[list]] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    documents_seen: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
+    documents_written: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
+    chunks_written: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
+    chunks_deleted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
+    errors: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
+    error_detail: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(), nullable=False)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True)
