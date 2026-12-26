@@ -122,7 +122,7 @@ def _ollama_url(settings: Settings) -> str:
 
 
 def _model_name(settings: Settings) -> str:
-    return settings.ollama_model or DEFAULT_MODEL
+    return settings.rag_model or settings.ollama_model or DEFAULT_MODEL
 
 
 def answer_question(session: Session, project_id: str, question: str,

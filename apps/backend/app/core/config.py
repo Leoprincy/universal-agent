@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     # Master switch for retrieval-augmented chat answers. Per-project
     # override lives in project.metadata_json["rag"]["enabled"].
     rag_enabled: bool = True
+    # Chat model used ONLY for RAG answering (/rag/ask + chat RAG path).
+    # The workspace tool brain keeps using UGA_OLLAMA_MODEL.
+    rag_model: str = "gemma3:4b"
     # Ollama embedding model + expected dimension. The DB column is
     # vector(UGA_EMBED_DIM) — changing the model's dimension requires a
     # matching UGA_EMBED_DIM at migration time and a re-embed.
