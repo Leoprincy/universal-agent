@@ -624,6 +624,44 @@ def route(message: str) -> dict[str, Any]:
                         "Project summary", "List files"]}
 
 
+# ── RAG integration (Stage 24) ────────────────────────────────────────────
+
+_QUESTION_RE = re.compile(
+    r"\?\s*$|^(what|which|why|how|did|do|does|are|is|was|were|can|could|"
+    r"should|tell|explain|describe|summari[sz]e|analyz|compare|find|search|"
+    r"show me|give me|list)\b", re.I)
+_RAG_TOPIC_RE = re.compile(
+    r"objection|notes?|research|learn|feedback|repl(?:y|ies)|response|said|"
+    r"found|data|document|campaign copy|conversation|thread|customer|"
+    r"interview|survey|review|happen", re.I)
+
+
+def _looks_like_question(text: str) -> bool:
+    return bool(_QUESTION_RE.search((text or "").strip()))
+
+
+def _wants_rag(text: str) -> bool:
+    """True when a tool-routed message also has an open research angle."""
+    t = (text or "").strip()
+    return bool(t) and _looks_like_question(t) and bool(
+        _RAG_TOPIC_RE.search(t))
+
+
+def _rag_lookup(session: Session, project_id: str,
+                question: str) -> Optional[dict]:
+    """Grounded RAG answer; None when disabled or on any failure."""
+    try:
+        from app.rag.ask import answer_question, rag_enabled_for_project
+        settings = get_settings()
+        if not question or not rag_enabled_for_project(
+                session, project_id, settings):
+            return None
+        return answer_question(session, project_id, question, settings)
+    except Exception:  # noqa: BLE001 — chat must never break on RAG
+        logger.warning("rag lookup failed", exc_info=True)
+        return None
+
+
 # ── Answer composition (deterministic — model only rephrases) ─────────────
 
 def compose_answer(session: Session, project_id: str,
@@ -762,6 +800,10 @@ def chat(session: Session, project_id: str, conversation_id: str,
     add_message(session, conv, "user", message)
 
     route_result = route(message)
+    # "/ask ..." forces a grounded RAG answer regardless of intent rules.
+    if message.strip().lower().startswith("/ask "):
+        route_result = {"type": "rag",
+                        "question": message.strip()[5:].strip()}
     memory = list_memory(session, project_id)
     memory_count = len(memory)
 
@@ -799,6 +841,36 @@ def chat(session: Session, project_id: str, conversation_id: str,
         add_message(session, conv, "assistant", reply)
         return {"reply": reply, "steps": [], "results": [],
                 "conversation_id": conv.id}
+    # Open questions → grounded RAG answer (Stage 24). Falls back to the
+    # deterministic clarify prompt when RAG is off, weak, or errors.
+    if route_result["type"] in ("clarify", "rag"):
+        rag_q = (route_result.get("question")
+                 if route_result["type"] == "rag" else message)
+        if route_result["type"] == "clarify" and not _looks_like_question(
+                message):
+            rag_res = None
+        else:
+            rag_res = _rag_lookup(session, project_id, rag_q or message)
+        if rag_res is not None:
+            status = rag_res.get("status") or "error"
+            reply = (rag_res.get("answer")
+                     or "I don't have that in the data.")
+            steps = [{"tool": "rag_ask", "status": status}]
+            results = [{"rag": rag_res}]
+            add_message(session, conv, "assistant", reply, steps=steps,
+                        results=results)
+            return {"reply": reply, "steps": steps, "results": results,
+                    "memory_count": memory_count,
+                    "conversation_id": conv.id}
+        if route_result["type"] == "rag":
+            reply = "I don't have that in the data."
+            add_message(session, conv, "assistant", reply,
+                        steps=[{"tool": "rag_ask", "status": "unavailable"}])
+            return {"reply": reply,
+                    "steps": [{"tool": "rag_ask", "status": "unavailable"}],
+                    "results": [], "memory_count": memory_count,
+                    "conversation_id": conv.id}
+
     if route_result["type"] == "clarify":
         reply = route_result["question"]
         opts = route_result.get("options")
@@ -823,6 +895,20 @@ def chat(session: Session, project_id: str, conversation_id: str,
 
     reply, final_steps = compose_answer(
         session, project_id, conv, message, tool_results, memory_count)
+
+    # Hybrid case: structured tool matched AND the question has an open
+    # research/data angle — run RAG too and show both, with citations.
+    if _wants_rag(message):
+        rag_res = _rag_lookup(session, project_id, message)
+        if rag_res is not None and rag_res.get("status") == "answered":
+            reply += ("\n\n**From project data (RAG):**\n"
+                      + rag_res["answer"])
+            tool_results.append(
+                {"tool": "rag_ask", "args": {},
+                 "result": {"rag": rag_res,
+                            "count": rag_res.get("chunks_used")}})
+            final_steps.append({"tool": "rag_ask", "status": "ok"})
+
     add_message(session, conv, "assistant", reply, steps=final_steps,
                 results=tool_results)
     return {"reply": reply, "steps": final_steps,

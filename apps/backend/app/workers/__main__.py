@@ -37,6 +37,7 @@ import app.security.monitor_handlers  # noqa: F401
 import app.security.workflow_handlers  # noqa: F401
 import app.orchestration_handlers  # noqa: F401
 import app.outreach.handlers  # noqa: F401
+import app.rag.handlers  # noqa: F401
 
 logging.basicConfig(
     level=logging.INFO,

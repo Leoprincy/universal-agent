@@ -29,6 +29,7 @@ from app.api.routes import (
     pipeline,
     portfolio,
     projects,
+    rag,
     security,
     security_config,
     security_inventory,
@@ -193,6 +194,11 @@ api_router.include_router(
     workspace.router,
     prefix="/projects/{project_id_or_slug}",
     tags=["workspace"],
+)
+api_router.include_router(
+    rag.router,
+    prefix="/projects/{project_id_or_slug}",
+    tags=["rag"],
 )
 api_router.include_router(
     conversations.router,

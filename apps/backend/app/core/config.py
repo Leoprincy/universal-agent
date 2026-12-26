@@ -58,6 +58,29 @@ class Settings(BaseSettings):
     max_autonomy_level: int = Field(default=2, ge=0, le=2)
     intelligence_max_model_calls: int = Field(default=6, ge=1, le=50)
     intelligence_max_run_seconds: int = Field(default=300, ge=10)
+
+    # ── Stage 24 RAG ─────────────────────────────────────────────────
+    # Master switch for retrieval-augmented chat answers. Per-project
+    # override lives in project.metadata_json["rag"]["enabled"].
+    rag_enabled: bool = True
+    # Chat model used ONLY for RAG answering (/rag/ask + chat RAG path).
+    # The workspace tool brain keeps using UGA_OLLAMA_MODEL.
+    rag_model: str = "gemma3:4b"
+    # Ollama embedding model + expected dimension. The DB column is
+    # vector(UGA_EMBED_DIM) — changing the model's dimension requires a
+    # matching UGA_EMBED_DIM at migration time and a re-embed.
+    rag_embed_model: str = "nomic-embed-text"
+    rag_embed_dim: int = Field(default=768, ge=8, le=4096)
+    rag_embed_timeout_seconds: float = Field(default=60.0, gt=0, le=300)
+    rag_embed_batch: int = Field(default=16, ge=1, le=64)
+    rag_top_k: int = Field(default=8, ge=1, le=20)
+    # Cosine-similarity floor for vector candidates (0 disables).
+    rag_min_vector_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Full-text score floor is handled by ts_rank normalization instead.
+    rag_max_docs_per_run: int = Field(default=500, ge=1, le=10000)
+    rag_max_file_bytes: int = Field(default=2_000_000, ge=1024, le=50_000_000)
+    rag_chunk_chars: int = Field(default=1600, ge=200, le=20000)
+    rag_chunk_overlap: int = Field(default=400, ge=0, le=5000)
     model_call_timeout_seconds: float = Field(default=300.0, gt=0, le=600)
     # Research connectors: none | mock_search | duckduckgo_lite | hn_algolia |
     # brave. Live connectors are opt-in; default is fully offline.
