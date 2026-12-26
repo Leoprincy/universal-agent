@@ -406,6 +406,8 @@ def test_embed_texts_fail_closed(monkeypatch):
 def test_embed_dim_mismatch_reembeds(session, project, settings,
                                      monkeypatch):
     """Chunks embedded under a different model get re-embedded."""
+    if not store.vector_capable(session):
+        pytest.skip("pgvector extension not available")
     _index_one(session, project, settings)
     session.execute(sql_text(
         "UPDATE rag_chunks SET embedding_model='old-model' "

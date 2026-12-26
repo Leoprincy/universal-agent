@@ -131,6 +131,8 @@ def main():
     ap.add_argument("--questions", required=True)
     ap.add_argument("--out", default="scripts/rag_eval_results.json")
     ap.add_argument("--skip-index", action="store_true")
+    ap.add_argument("--retrieval-only", action="store_true",
+                    help="measure recall/latency only, skip LLM answers")
     args = ap.parse_args()
 
     questions = json.loads(Path(args.questions).read_text(
@@ -177,6 +179,18 @@ def main():
         row["hybrid_ms"] = int((time.monotonic() - t0) * 1000)
 
         # grounded answer (+ retrieval chunks for the grounding check)
+        if args.retrieval_only:
+            row["answer_ms"] = 0
+            row["status"] = "skipped"
+            row["refused"] = None
+            row["grounded"] = None
+            row["citations"] = 0
+            row["answer_preview"] = ""
+            results.append(row)
+            print(f"[{i:2d}/40] {question[:60]!r:62} "
+                  f"vec={row['vec_recall']} fts={row['fts_recall']} "
+                  f"hyb={row['hybrid_recall']} (retrieval only)")
+            continue
         t0 = time.monotonic()
         chunks_for_grounding = retrieve.retrieve(
             session, project.id, question, settings,
@@ -214,10 +228,13 @@ def main():
         },
         "answerable": len(answerable),
         "refuse_expected": len(refusable),
-        "answered_ok": sum(1 for r in answerable
-                           if r["status"] == "answered"),
-        "grounded_ok": sum(1 for r in answerable if r["grounded"]),
-        "refusals_ok": sum(1 for r in refusable if r["refused"]),
+        "answered_ok": (None if args.retrieval_only else
+                        sum(1 for r in answerable
+                            if r["status"] == "answered")),
+        "grounded_ok": (None if args.retrieval_only else
+                        sum(1 for r in answerable if r["grounded"])),
+        "refusals_ok": (None if args.retrieval_only else
+                        sum(1 for r in refusable if r["refused"])),
         "latency_ms": {
             "retrieve_p50": int(statistics.median(
                 [r["hybrid_ms"] for r in results])),

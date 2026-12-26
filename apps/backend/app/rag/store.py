@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.database.models import RagDocument, RagIndexRun
-from app.rag.chunking import chunk_text
+from app.rag.chunking import CHUNKER_VERSION, chunk_text
 from app.rag.embeddings import EmbedError, embed_texts, embedding_dim, \
     embedding_literal
 from app.rag.sources import SourceDocument
@@ -139,12 +139,24 @@ def chunks_need_rebuild(session: Session, document_id: str,
     if existing == 0:
         return True
     if not vector_capable(session):
-        return False
+        vers = session.execute(sql_text(
+            "SELECT DISTINCT metadata_json->>'_chunker' "
+            "FROM rag_chunks WHERE document_id = :d "
+            "AND deleted_at IS NULL"),
+            {"d": document_id}).scalars().all()
+        return any(v != CHUNKER_VERSION for v in vers)
     models = session.execute(sql_text(
         "SELECT DISTINCT embedding_model FROM rag_chunks "
         "WHERE document_id = :d AND deleted_at IS NULL"),
         {"d": document_id}).scalars().all()
-    return any(m != settings.rag_embed_model for m in models)
+    if any(m != settings.rag_embed_model for m in models):
+        return True
+    vers = session.execute(sql_text(
+        "SELECT DISTINCT metadata_json->>'_chunker' "
+        "FROM rag_chunks WHERE document_id = :d "
+        "AND deleted_at IS NULL"),
+        {"d": document_id}).scalars().all()
+    return any(v != CHUNKER_VERSION for v in vers)
 
 
 def write_chunks(session: Session, document: RagDocument,
@@ -207,7 +219,8 @@ def write_chunks(session: Session, document: RagDocument,
              "ci": idx, "text": text, "emb": emb_lit,
              "em": model if embeddings else None, "ed": emb_dim,
              "ch": _chunk_hash(text),
-             "meta": json.dumps(doc.metadata or {})})
+             "meta": json.dumps({**(doc.metadata or {}),
+                                 "_chunker": CHUNKER_VERSION})})
         written += 1
     return written, embed_failures
 
