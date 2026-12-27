@@ -75,7 +75,24 @@ content is app-gated).
 - Crazy Corner: open resume/CV submission for unusual profiles —
   /crazy-corner
 
-## Inferred ICP (OUR assumption — needs your confirmation)
+## Owner-confirmed corrections (2026-12-27)
+
+1. **Region: Hyderabad, India only.** Site says "select cities" without
+   naming them; no other live cities are confirmed. Do not claim
+   availability elsewhere.
+2. **ICP: CONFIRMED as written below, Posters only.** Phase 1 targets
+   businesses that post tasks. Do NOT discover or collect individual
+   people's data for the Doer side; Doer growth comes later via opt-in
+   sign-up links.
+3. **Facts:** nothing added. Items marked unverified stay "do not state
+   in outreach" (commission/markup, posting fee, city list).
+4. **Tasks beyond food: ALLOWED as platform capability** — the FAQ
+   publicly lists cleaning, gardening, plumbing, electrician work,
+   tutoring, pet care. Outreach copy stays food/hospitality-first;
+   broader tasks may be mentioned only as "the app also supports…"
+   Never imply Frenvi is food-only.
+
+## Inferred ICP (owner-confirmed 2026-12-27)
 
 **Who Frenvi sells to (Posters):**
 - Businesses that need hourly / short-term / event manpower and don't
@@ -102,9 +119,9 @@ content is app-gated).
 - Reachable via an organisation-level contact: role address
   (info@/contact form) on their own domain. No personal-data harvesting.
 
-**Region:** Hyderabad, India (inferred from prior sessions' Safilguda
-focus + Indian phone/contact details; NOT stated on frenvi.co).
-**Language:** English + Telugu likely; English-first outreach.
+**Region:** Hyderabad, India — CONFIRMED by owner (only live city;
+site says "select cities" without naming them).
+**Language:** English-first; Telugu likely secondary.
 
 **Explicitly NOT prospects:** news sites, blogs, forums (HN/Reddit),
 Wikipedia, job boards, directories-as-sources (Justdial/Zomato listing
