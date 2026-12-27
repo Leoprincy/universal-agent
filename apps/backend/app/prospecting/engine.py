@@ -93,8 +93,20 @@ _DIR_TITLE_RE = re.compile(
 _GENERIC_ANCHOR_RE = re.compile(
     r"(?i)^(read more|learn more|website|official site|book now|"
     r"order (now|online)|view menu|menu|click here|sign up|log in|"
-    r"home|about|contact|share|follow|all rights reserved|privacy|"
-    r"terms|next|previous|page \d+|show more|see more|download|app)$")
+    r"sign in|home|about|contact|share|follow|all rights reserved|"
+    r"privacy|terms|next|previous|page \d+|show more|see more|"
+    r"download|app|open app|manage booking|manage bookings|"
+    r"list your restaurant|investor relations|newsletters?|blogs?|"
+    r"careers?|jobs?|hiring|reserve|booking|book a table|"
+    r"explore|discover|offers?|deals?|gallery|videos?|press|"
+    r"sustainability|responsible dining|our story|locations?)$")
+
+
+def _base_domain(host: str) -> str:
+    """Naive registrable domain (last two labels) — good enough for
+    filtering same-site nav links on common TLDs."""
+    parts = [p for p in (host or "").split(".") if p]
+    return ".".join(parts[-2:]) if len(parts) >= 2 else (parts[0] if parts else "")
 _MAX_EXTRACT_PER_PAGE = 12
 _MAX_EXTRACT_TOTAL = 40
 
@@ -151,6 +163,10 @@ def extract_org_links(raw_html: str, page_url: str,
         if not host or host == page_host:
             continue
         host = host[4:] if host.startswith("www.") else host
+        # Same-site nav links (blog.X.com, investors.X.com on an X.com
+        # directory page) are the SAME organisation, not prospects.
+        if _base_domain(host) == _base_domain(page_host):
+            continue
         if _is_hard_reject_host(host):
             continue
         if host in seen_domains:
@@ -466,6 +482,12 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
         for c in candidates[:max_candidates]:
             if fetched >= max_pages or run.status == "cancelled":
                 break
+            # OSM node/way pages are map records, never org homepages —
+            # don't spend fetch budget on them (gate rejects them anyway).
+            if "openstreetmap.org" in (c.get("url") or ""):
+                c["verified_fetch"] = False
+                c["fetch_error"] = "map_record_no_fetch"
+                continue
             try:
                 page = await fetch_public_url(
                     c["url"], include_raw=True,

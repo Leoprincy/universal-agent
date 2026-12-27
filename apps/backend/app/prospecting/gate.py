@@ -65,6 +65,11 @@ _BAD_ORG_NAMES = {
     "cafe", "cafes", "food", "services", "solutions", "business",
     "businesses", "company", "companies", "shop", "store", "stores",
     "place", "local business", "listing", "directory", "results",
+    "manage booking", "manage bookings", "open app", "list your restaurant",
+    "investor relations", "newsletters", "newsletter", "blogs", "blog",
+    "reserve", "booking", "book a table", "explore", "discover",
+    "offers", "deals", "gallery", "videos", "press", "locations",
+    "our story", "sustainability", "responsible dining",
 }
 
 _PDF_RE = re.compile(r"\.(pdf|docx?|xlsx?|pptx?|csv)(\?|#|$)", re.I)
