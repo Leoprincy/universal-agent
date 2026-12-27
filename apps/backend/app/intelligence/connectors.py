@@ -643,11 +643,21 @@ class OverpassConnector:
         import httpx
 
         q = (query or "").strip()
-        m = re.search(r"\bin\s+(.+)$", q, re.I)
-        area = (m.group(1) if m else q).strip()
-        industry_part = q[:m.start()].strip() if m else q
+        # Split industry words from the area: queries look like
+        # "restaurant Hyderabad, India" or "cafe". Nominatim must get a
+        # PLACE, not the whole phrase — otherwise it resolves a random
+        # venue and the bbox covers one building.
+        area = q
+        for word in sorted(_INDUSTRY_OSM_TAGS, key=len, reverse=True):
+            area = re.sub(rf"(?i)\b{re.escape(word)}\b", " ", area)
+        for extra in ("cloud kitchen", "food service", "fast food",
+                      "restaurant", "cafe", "catering", "bakery"):
+            area = re.sub(rf"(?i)\b{re.escape(extra)}\b", " ", area)
+        area = re.sub(r"\s+", " ", area).strip(" ,-")
         if not area:
-            return []
+            return []  # no geography → Overpass can't scope; skip
+        m = re.search(r"\bin\s+(.+)$", q, re.I)
+        industry_part = q[:m.start()].strip() if m else q
         tags = _osm_query_for(industry_part)
         eff_timeout = min(float(timeout or CONNECTOR_TIMEOUT), 30.0)
 
