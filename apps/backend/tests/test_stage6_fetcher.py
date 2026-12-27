@@ -194,6 +194,7 @@ class _FakeClient:
     """Stands in for httpx.AsyncClient; captures requests, replays responses."""
 
     instances = []
+    auto_robots_404 = True  # robots-specific tests set False to queue them
 
     def __init__(self, *a, responses=None, **kw):
         self._responses = list(responses or [])
@@ -213,6 +214,14 @@ class _FakeClient:
                 "extensions": extensions or {}}
 
     async def send(self, request, stream=False):
+        url = request.get("url", "") if isinstance(request, dict) \
+            else getattr(request, "url", "")
+        # robots.txt is fetched before every page — answer it with a
+        # canned 404 (allowed per RFC 9309) without consuming the
+        # test's response queue. Robots-specific tests override this.
+        if (_FakeClient.auto_robots_404
+                and url.split("?")[0].endswith("/robots.txt")):
+            return _FakeResponse(404)
         if not self._responses:
             raise AssertionError("unexpected extra request")
         return self._responses.pop(0)
@@ -281,7 +290,9 @@ def test_redirect_to_public_followed_and_revalidated(monkeypatch):
     ])
     res = _run(fetch_public_url("http://example.com/start"))
     assert res["status"] == 200 and "done" in res["text"]
-    assert len(_FakeClient.instances[0].requests) == 2
+    page_reqs = [r for r in _FakeClient.instances[0].requests
+                 if not r["url"].endswith("/robots.txt")]
+    assert len(page_reqs) == 2
 
 
 def test_redirect_loop_bounded(monkeypatch):
@@ -291,7 +302,9 @@ def test_redirect_loop_bounded(monkeypatch):
     ] * 10)
     res = _run(fetch_public_url("https://example.com/loop"))
     assert res["error"] == "too_many_redirects"
-    assert len(_FakeClient.instances[0].requests) == fetcher.MAX_REDIRECTS + 1
+    page_reqs = [r for r in _FakeClient.instances[0].requests
+                 if not r["url"].endswith("/robots.txt")]
+    assert len(page_reqs) == fetcher.MAX_REDIRECTS + 1
 
 
 def test_oversized_response_truncated_not_refused(monkeypatch):
@@ -339,3 +352,145 @@ def test_fetch_never_raises_on_client_error(monkeypatch):
     monkeypatch.setattr(fetcher.httpx, "Timeout", lambda *a, **kw: object())
     res = _run(fetch_public_url("https://example.com/"))
     assert res["error"].startswith("fetch_failed:")
+
+
+# ── robots.txt (RFC 9309, post-validation hardened fetch) ────────────────
+
+
+def test_robots_rules_parsing_and_decision():
+    rules = fetcher._parse_robots_rules(
+        "User-agent: *\nDisallow: /private\nAllow: /private/public\n"
+        "User-agent: UGA-ResearchBot\nDisallow: /bot-only\n"
+        "Sitemap: https://x/sitemap.xml\n")
+    # '*' group applies to us; UGA-ResearchBot group too.
+    assert fetcher._robots_decision(rules, "/private/x") is False
+    # Allow is more specific (longer) than Disallow /private
+    assert fetcher._robots_decision(rules, "/private/public") is True
+    assert fetcher._robots_decision(rules, "/bot-only/x") is False
+    assert fetcher._robots_decision(rules, "/anything") is True
+    # empty Disallow = allow
+    rules2 = fetcher._parse_robots_rules("User-agent: *\nDisallow:\n")
+    assert rules2 == []
+
+
+def test_robots_wildcard_and_end_anchor():
+    rules = fetcher._parse_robots_rules(
+        "User-agent: *\nDisallow: /*.pdf$\nDisallow: /tmp/*\n")
+    assert fetcher._robots_decision(rules, "/docs/a.pdf") is False
+    assert fetcher._robots_decision(rules, "/tmp/x/y") is False
+    assert fetcher._robots_decision(rules, "/docs/a.pdfx") is True
+    assert fetcher._robots_decision(rules, "/normal") is True
+
+
+def test_robots_never_fetched_for_private_hosts(monkeypatch):
+    """robots.txt must never be requested for private/loopback/metadata —
+    validation rejects before any network I/O."""
+    _dns(monkeypatch, {})
+    calls = []
+
+    async def _spy(*a, **kw):
+        calls.append(a)
+        return "ok", []
+
+    monkeypatch.setattr(fetcher, "_fetch_robots", _spy)
+    _patch_client(monkeypatch, [])
+    for bad in ("http://169.254.169.254/latest/meta-data",
+                "http://127.0.0.1:8000/", "http://10.0.0.5/x",
+                "http://localhost/x", "http://metadata.google.internal/"):
+        res = _run(fetch_public_url(bad))
+        assert res["error"].startswith("rejected:") or \
+            res["error"].startswith("fetch_failed") or "error" in res
+    assert calls == []
+    # And no HTTP request was ever attempted.
+    assert all(not inst.requests for inst in _FakeClient.instances)
+
+
+def test_robots_disallow_blocks_page(monkeypatch):
+    _dns(monkeypatch, {})
+    rules = fetcher._parse_robots_rules(
+        "User-agent: *\nDisallow: /secret\n")
+
+    async def _robots(*a, **kw):
+        return "ok", rules
+
+    monkeypatch.setattr(fetcher, "_fetch_robots", _robots)
+    _patch_client(monkeypatch, [_FakeResponse(200, b"<p>hi</p>")])
+    res = _run(fetch_public_url("https://example.com/secret/page"))
+    assert res["error"] == "robots_disallowed"
+    # allowed path still fetches
+    res2 = _run(fetch_public_url("https://example.com/public"))
+    assert res2["status"] == 200
+
+
+def test_robots_4xx_and_5xx_allow(monkeypatch):
+    _dns(monkeypatch, {})
+    for status in ("4xx", "5xx", "error", "other"):
+        async def _robots(*a, _s=status, **kw):
+            return _s, None
+        monkeypatch.setattr(fetcher, "_fetch_robots", _robots)
+        _patch_client(monkeypatch, [_FakeResponse(200, b"<p>ok</p>")])
+        res = _run(fetch_public_url("https://example.com/x"))
+        assert res["status"] == 200, status
+
+
+def test_robots_http_semantics_and_ttl(monkeypatch):
+    """End-to-end through the fake client: 200 robots enforces Disallow,
+    404/503 allow, and the TTL cache serves repeat origins."""
+    _dns(monkeypatch, {"cachetest1.com": ["93.184.216.34"],
+                       "cachetest2.com": ["93.184.216.34"],
+                       "cachetest3.com": ["93.184.216.34"]})
+    monkeypatch.setattr(_FakeClient, "auto_robots_404", False)
+    fetcher._robots_cache.clear()
+
+    # 200 robots.txt disallowing /no -> page fetch refused
+    _patch_client(monkeypatch, [
+        _FakeResponse(200, b"User-agent: *\nDisallow: /no\n"),
+        _FakeResponse(200, b"<p>never</p>"),
+    ])
+    res = _run(fetch_public_url("https://cachetest1.com/no"))
+    assert res["error"] == "robots_disallowed"
+    reqs = _FakeClient.instances[-1].requests
+    urls = [r["url"] for r in reqs]
+    assert any(u.endswith("/robots.txt") for u in urls)
+    # disallowed -> the page itself is never requested
+    assert not any(u.endswith("/no") for u in urls)
+
+    # same origin again -> robots served from cache (no 2nd robots req),
+    # allowed path fetches fine
+    _patch_client(monkeypatch, [
+        _FakeResponse(200, b"<p>hi</p>"),
+    ])
+    res2 = _run(fetch_public_url("https://cachetest1.com/yes"))
+    assert res2["status"] == 200
+    reqs2 = _FakeClient.instances[-1].requests
+    assert not any(r["url"].endswith("/robots.txt") for r in reqs2)
+
+    # 404 robots -> allowed (RFC 9309)
+    fetcher._robots_cache.clear()
+    _patch_client(monkeypatch, [
+        _FakeResponse(404),
+        _FakeResponse(200, b"<p>ok</p>"),
+    ])
+    res3 = _run(fetch_public_url("https://cachetest2.com/x"))
+    assert res3["status"] == 200
+
+    # 503 robots -> allowed but recorded
+    fetcher._robots_cache.clear()
+    _patch_client(monkeypatch, [
+        _FakeResponse(503),
+        _FakeResponse(200, b"<p>ok</p>"),
+    ])
+    res4 = _run(fetch_public_url("https://cachetest3.com/x"))
+    assert res4["status"] == 200
+    fetcher._robots_cache.clear()
+
+
+def test_robots_multi_agent_group_and_allow_tie():
+    rules = fetcher._parse_robots_rules(
+        "User-agent: *\nUser-agent: UGA-ResearchBot\n"
+        "Disallow: /shared\n"
+        "User-agent: googlebot\nDisallow: /g-only\n")
+    # consecutive UA lines = one group -> /shared disallowed for us
+    assert fetcher._robots_decision(rules, "/shared/x") is False
+    # googlebot group does not apply to us
+    assert fetcher._robots_decision(rules, "/g-only/x") is True

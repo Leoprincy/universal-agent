@@ -35,6 +35,7 @@ import ipaddress
 import logging
 import re
 import socket
+import time
 from typing import Any, Optional
 from urllib.parse import urljoin, urlsplit
 
@@ -85,36 +86,140 @@ def _classify_body(raw_text: str) -> str | None:
     return None
 
 
-# robots.txt cache: scheme://host -> robotparser (or None on failure)
-_robots_cache: dict[str, Any] = {}
+# ── robots.txt (RFC 9309) ────────────────────────────────────────────────
+# Fetched through the SAME hardened path as pages: after validate_url,
+# over the IP-pinned connection, size-capped and timeout-bound. Never
+# urllib/robotparser (blocking + unvalidated SSRF). 4xx => allow;
+# 5xx/unreachable => allow but recorded; explicit Disallow => blocked.
+
+ROBOTS_TTL_SECONDS = 3600.0
+ROBOTS_MAX_BYTES = 512_000
+# origin -> (monotonic_expiry, rules|None, status)
+_robots_cache: dict[str, tuple[float, Any, str]] = {}
 
 
-def _robots_allows(url: str) -> bool:
-    """Respect robots.txt for the URL's origin. Fail-open on fetch errors
-    (a missing robots.txt means allowed), fail-closed only on explicit
-    disallow. Cached per origin."""
+def _robots_origin(url: str) -> str:
     try:
-        parts = urlsplit(url)
-        origin = f"{parts.scheme}://{parts.netloc}".lower()
+        p = urlsplit(url)
+        return f"{p.scheme}://{p.netloc}".lower()
     except Exception:
-        return True
-    if origin in _robots_cache:
-        rp = _robots_cache[origin]
-    else:
-        import urllib.robotparser
-        rp = urllib.robotparser.RobotFileParser()
-        rp.set_url(f"{origin}/robots.txt")
-        try:
-            rp.read()
-        except Exception:
-            rp = None
-        _robots_cache[origin] = rp
-    if rp is None:
-        return True
+        return ""
+
+
+def _parse_robots_rules(text: str) -> list[tuple[str, str, bool]]:
+    """Parse robots.txt into (agent, path, is_allow) rule triples.
+
+    Groups: a User-agent line starts a group; following Allow/Disallow
+    lines belong to it until the next User-agent. Only groups matching
+    '*' or our bot token are kept.
+    """
+    token = USER_AGENT.split("/")[0].lower()  # "uga-researchbot"
+    rules: list[tuple[str, str, bool]] = []
+    agents: list[str] = []
+    in_group = False      # currently inside a group with >=1 user-agent
+    prev_was_agent = False
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        key, _, val = line.partition(":")
+        key = key.strip().lower()
+        val = val.strip()
+        if key == "user-agent":
+            if not prev_was_agent:
+                # a rule line (or group start) ended the previous group —
+                # consecutive User-agent lines belong to ONE group.
+                agents = []
+                in_group = True
+            prev_was_agent = True
+            agents.append(val.lower())
+        elif key in ("allow", "disallow") and in_group:
+            prev_was_agent = False
+            if val == "":
+                continue  # empty Disallow = allow everything
+            for a in agents:
+                if a == "*" or token in a or a in token:
+                    rules.append((a, val, key == "allow"))
+        else:
+            prev_was_agent = False
+    return rules
+
+
+def _robots_path_match(rule_path: str, path: str) -> bool:
+    """RFC 9309 path match: '*' wildcard, '$' end anchor, else prefix."""
+    if not rule_path:
+        return False
+    end_anchor = rule_path.endswith("$")
+    pat = rule_path[:-1] if end_anchor else rule_path
+    # Translate to regex: escape, then '*' -> '.*'
+    rx = "".join(".*" if ch == "*" else re.escape(ch) for ch in pat)
+    if end_anchor:
+        rx += "$"
     try:
-        return bool(rp.can_fetch(USER_AGENT, url))
-    except Exception:
-        return True
+        return re.match(rx, path) is not None
+    except re.error:
+        return path.startswith(pat)
+
+
+def _robots_decision(rules: list[tuple[str, str, bool]],
+                     path: str) -> bool:
+    """True = allowed. Longest matching rule wins; Allow wins ties."""
+    best_len = -1
+    best_allow = True
+    for _agent, rp, is_allow in rules:
+        if _robots_path_match(rp, path):
+            # specificity = length of the rule path
+            if len(rp) > best_len or (len(rp) == best_len and is_allow):
+                best_len = len(rp)
+                best_allow = is_allow
+    return best_allow
+
+
+async def _fetch_robots(client: httpx.AsyncClient, scheme: str, host: str,
+                        port: int, ip_literal: str) -> tuple[str, Any]:
+    """Fetch robots.txt through the pinned connection. Returns
+    (status, rules|None): status in ok|cached|4xx|5xx|error|other.
+    rules is None unless a 200 robots.txt was parsed — callers apply
+    RFC 9309 semantics (4xx/5xx/unreachable => allow).
+    """
+    origin = f"{scheme}://{host}:{port}".lower()
+    now = time.monotonic()
+    cached = _robots_cache.get(origin)
+    if cached and cached[0] > now:
+        _expiry, rules, _st = cached
+        return "cached", rules
+    try:
+        resp = await _fetch_once(client, scheme, host, port, ip_literal,
+                                 "/robots.txt")
+    except httpx.HTTPError:
+        _robots_cache[origin] = (now + ROBOTS_TTL_SECONDS, None, "error")
+        return "allowed", None  # unreachable -> allow, recorded
+    if resp.status_code in (401, 403) or 400 <= resp.status_code < 500:
+        await resp.aclose()
+        _robots_cache[origin] = (now + ROBOTS_TTL_SECONDS, None, "4xx")
+        return "allowed", None
+    if resp.status_code >= 500:
+        await resp.aclose()
+        _robots_cache[origin] = (now + ROBOTS_TTL_SECONDS, None, "5xx")
+        return "allowed", None
+    if resp.status_code != 200:
+        await resp.aclose()
+        _robots_cache[origin] = (now + ROBOTS_TTL_SECONDS, None, "other")
+        return "allowed", None
+    chunks: list[bytes] = []
+    total = 0
+    try:
+        async for chunk in resp.aiter_bytes(65536):
+            total += len(chunk)
+            if total > ROBOTS_MAX_BYTES:
+                break
+            chunks.append(chunk)
+    finally:
+        await resp.aclose()
+    text = b"".join(chunks).decode("utf-8", errors="replace")
+    rules = _parse_robots_rules(text)
+    _robots_cache[origin] = (now + ROBOTS_TTL_SECONDS, rules, "ok")
+    return "ok", rules
 
 HOSTNAME_DENYLIST = {
     "localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback",
@@ -266,9 +371,6 @@ async def fetch_public_url(url: str, include_raw: bool = False,
     configured total-time bound, e.g. a run's remaining deadline.
     """
     current = url.strip()
-    if not _robots_allows(current):
-        return {"url": _safe_url_for_record(current), "status": None,
-                "text": "", "error": "robots_disallowed"}
     total_timeout = TOTAL_TIMEOUT
     if timeout is not None:
         total_timeout = min(TOTAL_TIMEOUT, max(0.001, timeout))
@@ -287,6 +389,22 @@ async def fetch_public_url(url: str, include_raw: bool = False,
                     return {"url": _safe_url_for_record(current),
                             "status": None, "text": "",
                             "error": f"rejected:{exc.reason}"}
+                # robots.txt is fetched ONLY after the destination passed
+                # full SSRF validation — private/loopback/metadata hosts
+                # never reach this point, so their robots.txt is never
+                # requested. Same pinned connection, same caps.
+                req_path = (urlsplit(current).path or "/") + (
+                    ("?" + urlsplit(current).query)
+                    if urlsplit(current).query else "")
+                r_status, r_rules = await _fetch_robots(
+                    client, scheme, host, port, ip)
+                robots_note = r_status
+                if r_rules is not None and not _robots_decision(
+                        r_rules, req_path):
+                    return {"url": _safe_url_for_record(current),
+                            "status": None, "text": "",
+                            "error": "robots_disallowed",
+                            "robots": robots_note}
                 try:
                     resp = await _fetch_once(
                         client, scheme, host, port, ip,
@@ -349,7 +467,8 @@ async def fetch_public_url(url: str, include_raw: bool = False,
                 text = re.sub(r"<[^>]+>", " ", text)
                 text = re.sub(r"\s+", " ", text).strip()[:MAX_TEXT_CHARS]
                 result = {"url": _safe_url_for_record(current),
-                          "status": resp.status_code, "text": text}
+                          "status": resp.status_code, "text": text,
+                          "robots": robots_note}
                 if truncated:
                     result["truncated"] = True
                 if include_raw:

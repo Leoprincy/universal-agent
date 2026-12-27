@@ -54,3 +54,4 @@ apps/dashboard/visual-check.png
 # Generated RAG eval output (keep question sets + scripts)
 apps/backend/scripts/rag_eval_*.json
 !apps/backend/scripts/rag_eval_questions*.json
+.docker-test/
