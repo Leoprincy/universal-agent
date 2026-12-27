@@ -12,6 +12,7 @@ hints; its failure never blocks persistence.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
@@ -434,53 +435,61 @@ async def _enrich_osm_pois(pool: list[dict[str, Any]], limit: int,
         return []
 
     area = (prof.get("geography") or "").strip()
-    out: list[dict[str, Any]] = []
-    failures = 0
-    for c in unique[:limit]:
-        if run.status == "cancelled":
-            break
-        name = (c.get("title") or "").strip()
-        if not name:
-            continue
-        q = f'"{name}" {area}'.strip()[:300]
-        try:
-            results = await searxng.search(
-                q, max_results=8,
-                timeout=float(getattr(
-                    settings, "model_call_timeout_seconds", 60)))
-        except Exception:
-            results = []
-        stats["osm_enrich_queries"] = stats.get("osm_enrich_queries", 0) + 1
-        url, match_kind = _enrich_pick(results, name)
-        if not url:
-            failures += 1
-            stats.setdefault("osm_enrich_misses", []).append(
-                {"name": name[:120], "query": q[:160]})
-            continue
-        dom = normalize_domain(url)
-        if not dom:
-            failures += 1
-            continue
-        meta = c.get("osm_meta") or {}
-        out.append({
-            "title": name[:300],
-            "det_name": name[:300],
-            "name_source": "osm_poi_enriched",
-            "entity_confidence": 0.6,
-            "url": url, "domain": dom,
-            "snippet": (f"OSM POI '{name}' "
-                        f"({meta.get('osm_type') or 'node'}/"
-                        f"{meta.get('osm_id')}); site found via "
-                        f"'{q[:120]}'")[:EVIDENCE_TEXT_CHARS],
-            "provider": "osm_enrich",
-            "query": q,
-            "osm_meta": meta,
-            "enrich_match": match_kind,
-            "source_type": "organization_website",
-            "verified_fetch": False,
-            "enriched_from": "overpass_no_website",
-        })
-    stats["osm_enrich_failures"] = failures
+    targets = [c for c in unique[:limit] if (c.get("title") or "").strip()]
+
+    # Bounded-concurrency lookups — sequential SearXNG calls made large
+    # enrichment batches exceed the job timeout.
+    sem = asyncio.Semaphore(6)
+    misses: list[dict[str, Any]] = []
+
+    async def _one(c: dict[str, Any]):
+        async with sem:
+            if run.status == "cancelled":
+                return None
+            name = (c.get("title") or "").strip()
+            q = f'"{name}" {area}'.strip()[:300]
+            try:
+                results = await searxng.search(
+                    q, max_results=8,
+                    timeout=float(getattr(
+                        settings, "model_call_timeout_seconds", 60)))
+            except Exception:
+                results = []
+            stats["osm_enrich_queries"] = \
+                stats.get("osm_enrich_queries", 0) + 1
+            url, match_kind = _enrich_pick(results, name)
+            if not url:
+                misses.append({"name": name[:120], "query": q[:160]})
+                return None
+            dom = normalize_domain(url)
+            if not dom:
+                misses.append({"name": name[:120], "query": q[:160]})
+                return None
+            meta = c.get("osm_meta") or {}
+            return {
+                "title": name[:300],
+                "det_name": name[:300],
+                "name_source": "osm_poi_enriched",
+                "entity_confidence": 0.6,
+                "url": url, "domain": dom,
+                "snippet": (f"OSM POI '{name}' "
+                            f"({meta.get('osm_type') or 'node'}/"
+                            f"{meta.get('osm_id')}); site found via "
+                            f"'{q[:120]}'")[:EVIDENCE_TEXT_CHARS],
+                "provider": "osm_enrich",
+                "query": q,
+                "osm_meta": meta,
+                "enrich_match": match_kind,
+                "source_type": "organization_website",
+                "verified_fetch": False,
+                "enriched_from": "overpass_no_website",
+            }
+
+    out = [r for r in await asyncio.gather(
+        *(_one(c) for c in targets)) if r is not None]
+    stats["osm_enrich_failures"] = len(targets) - len(out)
+    if misses:
+        stats["osm_enrich_misses"] = misses[:100]
     return out
 
 
