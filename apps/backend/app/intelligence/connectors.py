@@ -672,9 +672,10 @@ class OverpassConnector:
             logger.warning("overpass: could not resolve area %r", area[:80])
             return []
         s, n, w, e = bbox
-        # Small padding so boundary businesses are included.
-        pad_lat = (n - s) * 0.15
-        pad_lon = (e - w) * 0.15
+        # Wide padding: the Nominatim city bbox covers the urban core;
+        # food businesses spill into the metro area well beyond it.
+        pad_lat = (n - s) * 0.5
+        pad_lon = (e - w) * 0.5
         s, n = s - pad_lat, n + pad_lat
         w, e = w - pad_lon, e + pad_lon
 
