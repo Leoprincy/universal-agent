@@ -56,11 +56,16 @@ def build_prospect_queries(
             queries.append(q)
 
     # Industry + geography combos — the highest-signal queries.
+    # Directory/list-style queries are interleaved BEFORE bare industry
+    # queries so the cap doesn't starve them.
     for ind in industries[:3]:
-        base = ind
         if geo:
-            add(f"{base} {geo}")
-        add(base)
+            add(f"{ind} {geo}")
+            if ind in industries[:2]:
+                add(f"{ind} {geo} official website")
+                add(f"{ind} {geo} association members")
+                add(f"list of {ind} businesses {geo}")
+        add(ind)
     # Keyword + need combos.
     for kw in keywords[:3]:
         add(f"{kw} {geo}".strip() if geo else kw)
@@ -73,14 +78,4 @@ def build_prospect_queries(
     # Fallback: project context so a sparse profile still searches.
     if pname and len(queries) < cap:
         add(f"{pname} {geo}".strip() if geo else pname)
-    # ICP-driven directory/association/list queries — these surface pages
-    # that enumerate organisations (member lists, city guides) rather than
-    # articles about the market.
-    if geo:
-        for ind in industries[:2]:
-            if len(queries) >= cap:
-                break
-            add(f"{ind} {geo} official website")
-            add(f"{ind} {geo} association members")
-            add(f"list of {ind} businesses {geo}")
     return queries[: max(1, cap)]

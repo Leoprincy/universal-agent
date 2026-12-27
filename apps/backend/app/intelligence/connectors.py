@@ -567,7 +567,13 @@ class SearxngConnector:
 # OpenStreetMap Overpass API — structured POI discovery (ICP-driven).
 # ---------------------------------------------------------------------------
 
-_OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter"
+# Public Overpass instances, tried in order — the primary rate-limits
+# aggressively (406s) so fallbacks matter.
+_OVERPASS_ENDPOINTS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 _OVERPASS_MIN_INTERVAL = 5.0  # seconds between calls (public-instance etiquette)
 _overpass_last_call = 0.0
 
@@ -679,24 +685,35 @@ class OverpassConnector:
             await asyncio.sleep(wait)
         _overpass_last_call = loop.time()
 
+        # Only POIs that carry their own website are useful prospects —
+        # the admission gate requires an own domain anyway, so filter at
+        # the source (website or contact:website tag).
         ql = (
             f"[out:json][timeout:25];"
-            f"(nwr{tags}({s},{w},{n},{e}););"
+            f"(nwr{tags}[\"website\"]({s},{w},{n},{e});"
+            f"nwr{tags}[\"contact:website\"]({s},{w},{n},{e}););"
             f"out center tags {min(max_results, 60)};"
         )
-        try:
-            async with httpx.AsyncClient(timeout=eff_timeout,
-                                         trust_env=False) as client:
-                resp = await client.post(
-                    _OVERPASS_ENDPOINT, data={"data": ql},
-                    headers={"User-Agent":
-                             "UGA-prospect-discovery/1.0 (growth research)"})
-                if resp.status_code != 200:
-                    logger.warning("overpass HTTP %s", resp.status_code)
-                    return []
-                data = resp.json()
-        except Exception as exc:
-            logger.warning("overpass failed: %s", type(exc).__name__)
+        data = None
+        for endpoint in _OVERPASS_ENDPOINTS:
+            try:
+                async with httpx.AsyncClient(timeout=eff_timeout,
+                                             trust_env=False) as client:
+                    resp = await client.post(
+                        endpoint, data={"data": ql},
+                        headers={"User-Agent":
+                                 "UGA-prospect-discovery/1.0 "
+                                 "(growth research)"})
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        break
+                    logger.info("overpass %s HTTP %s",
+                                endpoint.split("/")[2], resp.status_code)
+            except Exception as exc:
+                logger.info("overpass %s failed: %s",
+                            endpoint.split("/")[2], type(exc).__name__)
+        if data is None:
+            logger.warning("overpass: all endpoints failed")
             return []
 
         elements = data.get("elements") if isinstance(data, dict) else None
