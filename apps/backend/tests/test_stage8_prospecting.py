@@ -389,10 +389,15 @@ def test_enrich_pick_skips_aggregators_and_prefers_name_domain():
         _SR("https://directory.example.in/list", "Directory"),
     ]
     # name token 'annahar' appears in domain -> chosen over blog/directory
-    assert _enrich_pick(results, "Annahar Cafe") == \
-        "https://www.annahar-cafe.com/"
+    url, kind = _enrich_pick(results, "Annahar Cafe")
+    assert url == "https://www.annahar-cafe.com/" and kind == "domain"
     # nothing usable -> None (caller records a miss)
-    assert _enrich_pick(results[:3], "Obscure Place") is None
+    assert _enrich_pick(results[:3], "Obscure Place") == (None, "none")
+    # title-only match is allowed but flagged weaker
+    url2, kind2 = _enrich_pick(
+        [_SR("https://unrelated-domain.example/x", "Cafe Mocha Menu")],
+        "Cafe Mocha")
+    assert kind2 == "title"
 
 
 def test_enrich_osm_pois_dedupes_and_bounds(monkeypatch):

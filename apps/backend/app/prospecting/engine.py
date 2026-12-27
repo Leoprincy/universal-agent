@@ -359,22 +359,26 @@ _ENRICH_BAD_HOST_RE = re.compile(
     r"mappls|mapmyindia|wheree|blogger|litawards|architectural digest)")
 
 
-def _enrich_pick(results: list[Any], name: str) -> Optional[str]:
+def _enrich_pick(results: list[Any], name: str
+                 ) -> tuple[Optional[str], str]:
     """Choose the most likely own-domain URL for an OSM POI name.
 
-    Skips hard-reject/platform hosts and food aggregators; prefers
-    domains containing a name token, then rank order.
+    Returns (url, match_kind): "domain" when the domain contains a name
+    token, "title" when only the result title matched (weaker — the
+    gate then requires a verified fetch). Skips hard-reject/platform
+    hosts and food aggregators.
     """
     from app.prospecting.gate import _is_hard_reject_host
     # Drop tokens that match half the internet's domains.
     stop = {"place", "world", "house", "hotel", "hotels", "restaurant",
-            "restaurants", "cafe", "cafes", "food", "kitchen", "house",
-            "the", "and", "inn", "resort", "grill", "kitchen"}
+            "restaurants", "cafe", "cafes", "food", "kitchen",
+            "the", "and", "inn", "resort", "grill"}
     tokens = {t for t in re.findall(r"[a-z0-9]+", name.lower())
               if len(t) > 2 and t not in stop}
     if not tokens:
-        return None
-    best: tuple[int, int, str] | None = None
+        return None, "none"
+    domain_hits: list[tuple[int, str]] = []
+    title_hits: list[tuple[int, str]] = []
     for i, res in enumerate(results):
         url = (getattr(res, "url", "") or "").strip()
         host = normalize_domain(url) or ""
@@ -382,21 +386,20 @@ def _enrich_pick(results: list[Any], name: str) -> Optional[str]:
             continue
         if _ENRICH_BAD_HOST_RE.search(host):
             continue
-        # The domain must contain a name token — a title-only match on
-        # an unrelated domain is usually a review/directory page ABOUT
-        # the business, not its own site.
         host_alnum = re.sub(r"[^a-z0-9]", "", host.lower())
-        domain_hit = any(t in host_alnum for t in tokens)
-        if not domain_hit:
-            continue
-        score = 2
         title = (getattr(res, "title", "") or "").lower()
-        if name.lower() in title or title in name.lower():
-            score += 1
-        cand = (-score, i, url)
-        if best is None or cand < best:
-            best = cand
-    return best[2] if best else None
+        title_hit = name.lower() in title or title in name.lower()
+        if any(t in host_alnum for t in tokens):
+            domain_hits.append((2 + (1 if title_hit else 0), url))
+        elif title_hit:
+            title_hits.append((1, url))
+    if domain_hits:
+        domain_hits.sort(key=lambda x: (-x[0], x[1]))
+        return domain_hits[0][1], "domain"
+    if title_hits:
+        title_hits.sort(key=lambda x: x[1])
+        return title_hits[0][1], "title"
+    return None, "none"
 
 
 async def _enrich_osm_pois(pool: list[dict[str, Any]], limit: int,
@@ -448,7 +451,7 @@ async def _enrich_osm_pois(pool: list[dict[str, Any]], limit: int,
         except Exception:
             results = []
         stats["osm_enrich_queries"] = stats.get("osm_enrich_queries", 0) + 1
-        url = _enrich_pick(results, name)
+        url, match_kind = _enrich_pick(results, name)
         if not url:
             failures += 1
             stats.setdefault("osm_enrich_misses", []).append(
@@ -472,6 +475,7 @@ async def _enrich_osm_pois(pool: list[dict[str, Any]], limit: int,
             "provider": "osm_enrich",
             "query": q,
             "osm_meta": meta,
+            "enrich_match": match_kind,
             "source_type": "organization_website",
             "verified_fetch": False,
             "enriched_from": "overpass_no_website",
@@ -783,11 +787,14 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
             from app.prospecting.gate import evaluate_candidate
             _gate = evaluate_candidate(
                 url=c["url"], title=c.get("title") or "",
+                page_title=c.get("page_title") or "",
                 snippet=c.get("snippet") or "",
                 page_text=c.get("page_text") or "",
                 source_type=c["source_type"], org_name=name,
                 verified_fetch=bool(c.get("verified_fetch")),
-                provider=c.get("provider") or "")
+                provider=c.get("provider") or "",
+                require_verified_fetch=(
+                    c.get("enrich_match") == "title"))
             if _gate["verdict"] != "accept":
                 stats["gate_rejected"] = stats.get("gate_rejected", 0) + 1
                 stats.setdefault("gate_rejections", []).append({

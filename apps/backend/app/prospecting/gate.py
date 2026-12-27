@@ -158,7 +158,9 @@ def evaluate_candidate(*, url: str, title: str = "", snippet: str = "",
                        page_text: str = "", page_title: str = "",
                        source_type: str = "", org_name: Optional[str] = None,
                        verified_fetch: bool = False,
-                       provider: str = "") -> dict[str, Any]:
+                       provider: str = "",
+                       require_verified_fetch: bool = False
+                       ) -> dict[str, Any]:
     """Decide whether a candidate may become a prospect.
 
     Returns {"verdict": "accept"|"reject", "reason": str,
@@ -202,11 +204,13 @@ def evaluate_candidate(*, url: str, title: str = "", snippet: str = "",
                 "reason": f"source_type_not_prospect:{source_type}",
                 "checks": checks}
 
-    # Directory anchor-text names are the weakest signal — require the
-    # org's own page to have been fetched and name-verified.
-    if provider == "directory_extract" and not verified_fetch:
+    # Directory anchor-text names and title-only enrichment matches are
+    # the weakest signals — require the org's own page to have been
+    # fetched and name-verified.
+    if (provider == "directory_extract" or require_verified_fetch) \
+            and not verified_fetch:
         return {"verdict": "reject",
-                "reason": "directory_anchor_unverified_fetch",
+                "reason": "weak_name_source_unverified_fetch",
                 "checks": checks}
 
     # Domain must resolve and the fetched homepage should match the name.
