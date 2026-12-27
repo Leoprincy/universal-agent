@@ -77,6 +77,97 @@ def normalize_name(name: Optional[str]) -> Optional[str]:
     return " ".join(tokens) or None
 
 
+# ── directory-page organisation extraction ──────────────────────────────
+# SearXNG surfaces listicles/directories ("best restaurants in X"). The
+# orgs we want are the OUTBOUND links on those pages — extract them as
+# new candidates; the admission gate still verifies each one.
+
+_ANCHOR_RE = re.compile(
+    r'<a\b[^>]*?href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',
+    re.I | re.S)
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+_DIR_TITLE_RE = re.compile(
+    r"(?i)\b(list of|best|top \d+|directory|guide|restaurants in|"
+    r"places to|things to do|where to eat|spots?)\b")
+_GENERIC_ANCHOR_RE = re.compile(
+    r"(?i)^(read more|learn more|website|official site|book now|"
+    r"order (now|online)|view menu|menu|click here|sign up|log in|"
+    r"home|about|contact|share|follow|all rights reserved|privacy|"
+    r"terms|next|previous|page \d+|show more|see more|download|app)$")
+_MAX_EXTRACT_PER_PAGE = 12
+_MAX_EXTRACT_TOTAL = 40
+
+
+def _anchor_text(html_fragment: str) -> str:
+    text = _TAG_RE.sub(" ", html_fragment)
+    text = (text or "").replace("&amp;", "&").replace("&#39;", "'")
+    return _WS_RE.sub(" ", text).strip()
+
+
+def looks_like_directory(candidate: dict[str, Any]) -> bool:
+    """Heuristic: fetched page is a list/directory of organisations."""
+    if candidate.get("source_type") == "directory_listing":
+        return True
+    title = (candidate.get("page_title") or candidate.get("title") or "")
+    if _DIR_TITLE_RE.search(title):
+        return True
+    raw = candidate.get("raw_html") or ""
+    if raw:
+        external = 0
+        page_host = urllib.parse.urlparse(candidate["url"]).netloc.lower()
+        for m in _ANCHOR_RE.finditer(raw[:300_000]):
+            href = m.group(1).strip()
+            if href.startswith(("http://", "https://")):
+                h = urllib.parse.urlparse(href).netloc.lower()
+                if h and h != page_host and not h.endswith(
+                        ("facebook.com", "twitter.com", "x.com",
+                         "instagram.com", "youtube.com", "pinterest.com")):
+                    external += 1
+                    if external >= 5:
+                        return True
+    return False
+
+
+def extract_org_links(raw_html: str, page_url: str,
+                      *, limit: int = _MAX_EXTRACT_PER_PAGE
+                      ) -> list[dict[str, str]]:
+    """Pull (name, url) org candidates from a directory page's anchors."""
+    from app.prospecting.gate import _is_hard_reject_host
+    page_host = urllib.parse.urlparse(page_url).netloc.lower()
+    out: list[dict[str, str]] = []
+    seen_domains: set[str] = set()
+    for m in _ANCHOR_RE.finditer((raw_html or "")[:400_000]):
+        if len(out) >= limit:
+            break
+        href = m.group(1).strip()
+        if not href.startswith(("http://", "https://")):
+            continue
+        try:
+            parts = urllib.parse.urlparse(href)
+        except Exception:
+            continue
+        host = (parts.netloc or "").lower()
+        if not host or host == page_host:
+            continue
+        host = host[4:] if host.startswith("www.") else host
+        if _is_hard_reject_host(host):
+            continue
+        if host in seen_domains:
+            continue
+        name = _anchor_text(m.group(2))
+        if not (2 <= len(name) <= 60):
+            continue
+        if not re.search(r"[a-zA-Z]", name) or _GENERIC_ANCHOR_RE.match(name):
+            continue
+        # Skip pure-numeric / URL-like anchor text.
+        if name.startswith(("http", "/")) or name.count(".") > 2:
+            continue
+        seen_domains.add(host)
+        out.append({"name": name, "url": href.split("#")[0][:500]})
+    return out
+
+
 def _select_connectors(settings: Settings,
                        profile: dict[str, Any]) -> list[Any]:
     """Profile-aware provider selection with graceful degradation.
@@ -377,7 +468,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                 break
             try:
                 page = await fetch_public_url(
-                    c["url"], include_raw=False,
+                    c["url"], include_raw=True,
                     timeout=float(getattr(
                         settings, "model_call_timeout_seconds", 60)))
             except Exception:
@@ -386,6 +477,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
             if page.get("status") and text:
                 fetched += 1
                 c["page_text"] = text
+                c["raw_html"] = (page.get("raw_html") or "")[:400_000]
                 c["verified_fetch"] = True
                 # Prefer page-derived title when snippet title is generic.
                 title = _extract_title(text) or ""
@@ -396,6 +488,43 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                 c["fetch_error"] = page.get("error") or \
                     f"http_{page.get('status')}"
         stats["pages_fetched"] = fetched
+
+        # ── directory extraction: orgs linked from fetched list pages ──
+        # Directory/listicle results are sources, not prospects — the
+        # organisations they link to become new candidates (still gated).
+        extracted: list[dict[str, Any]] = []
+        for c in candidates[:max_candidates]:
+            if len(extracted) >= _MAX_EXTRACT_TOTAL:
+                break
+            if not (c.get("verified_fetch") and c.get("raw_html")
+                    and looks_like_directory(c)):
+                continue
+            for org in extract_org_links(c["raw_html"], c["url"]):
+                url = org["url"]
+                if url.lower() in seen_urls:
+                    continue
+                seen_urls.add(url.lower())
+                dom = normalize_domain(url)
+                if not dom:
+                    continue
+                extracted.append({
+                    "title": org["name"][:300],
+                    "det_name": org["name"][:300],
+                    "name_source": "directory_anchor",
+                    "entity_confidence": 0.55,
+                    "url": url, "domain": dom,
+                    "snippet": (f"Listed on {c.get('page_title') or c['title']}"
+                                )[:EVIDENCE_TEXT_CHARS],
+                    "provider": "directory_extract",
+                    "query": c.get("query", ""),
+                    "source_type": "organization_website",
+                    "verified_fetch": False,
+                })
+        if extracted:
+            stats["directory_extracted"] = len(extracted)
+            # Prepend: extracted orgs are higher-signal than the raw
+            # directory hits, which remain as evidence-only candidates.
+            candidates = extracted + candidates
 
         # ── classify sources + deterministic entity extraction ──
         for c in candidates[:max_candidates]:
@@ -408,7 +537,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                     c["url"],
                     (c.get("page_text") or "") + " " + c["snippet"],
                     c["provider"])
-            c["det_name"] = extract_org_from_title(
+            c["det_name"] = c.get("det_name") or extract_org_from_title(
                 c.get("page_title") or c["title"], c["url"],
                 c["source_type"])
             if c["det_name"] is None and \
