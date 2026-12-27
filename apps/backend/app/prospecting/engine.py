@@ -532,6 +532,8 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
             # map_poi, distinct from crawled org sites/directories.
             if c["provider"] == "nominatim":
                 c["source_type"] = "map_poi"
+            elif c["provider"] == "directory_extract":
+                c["source_type"] = "organization_website"
             else:
                 c["source_type"] = classify_source(
                     c["url"],
