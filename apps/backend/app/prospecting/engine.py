@@ -99,7 +99,8 @@ _GENERIC_ANCHOR_RE = re.compile(
     r"list your restaurant|investor relations|newsletters?|blogs?|"
     r"careers?|jobs?|hiring|reserve|booking|book a table|"
     r"explore|discover|offers?|deals?|gallery|videos?|press|"
-    r"sustainability|responsible dining|our story|locations?)$")
+    r"sustainability|responsible dining|our story|locations?|"
+    r"view more|view all|see all|load more|show all)$")
 
 
 def _base_domain(host: str) -> str:
