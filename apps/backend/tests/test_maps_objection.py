@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from app.database.models import Base, Prospect, Project
-from app.services import maps_scraper, prospect_signals
+from app.services import prospect_signals
 from app.services.email_parse import parse_raw_message
 from app.services.reply_classifier import classify_reply
 
@@ -118,103 +118,3 @@ def test_record_signals_unknown_code_skipped():
         ], evidence=False)
     assert n == 1
     assert p.metadata_json["signals"]["REVIEW_COUNT"]["value"] == 5
-
-
-def test_run_scrape_disabled(monkeypatch):
-    monkeypatch.setenv("UGA_MAPS_SCRAPER_MODE", "off")
-    from app.core.config import get_settings
-    get_settings.cache_clear()
-    try:
-        r = maps_scraper.run_scrape(["cafes in Athens"])
-        assert r["ok"] is False
-        assert r["error"] == "maps_scraper_disabled"
-    finally:
-        get_settings.cache_clear()
-
-
-def test_run_scrape_empty_queries(monkeypatch):
-    monkeypatch.setenv("UGA_MAPS_SCRAPER_MODE", "off")
-    from app.core.config import get_settings
-    get_settings.cache_clear()
-    try:
-        r = maps_scraper.run_scrape(["  ", ""])
-        assert r["ok"] is False
-        assert r["error"] == "no_queries"
-    finally:
-        get_settings.cache_clear()
-
-
-# ── Import into prospects (DB) ────────────────────────────────────────────
-
-@pytest.fixture()
-def session():
-    eng = create_engine(TEST_DB)
-    S = sessionmaker(bind=eng)
-    s = S()
-    yield s
-    s.close()
-    eng.dispose()
-
-
-@pytest.fixture()
-def project(session):
-    p = Project(id=str(uuid.uuid4()), name="Maps",
-                slug=f"maps-{uuid.uuid4().hex[:8]}")
-    session.add(p)
-    session.commit()
-    yield p
-    # cascade removes prospects via project delete
-    session.delete(p)
-    session.commit()
-
-
-@pytestmark_db
-def test_import_results_creates_prospects_with_signals(session, project):
-    entries = [
-        {"title": "Cafe Test", "web_site": "https://cafetest.example.com",
-         "category": "Cafe", "review_rating": 4.5, "review_count": 88,
-         "phone": "+30 1", "emails": ["owner@cafetest.example.com"],
-         "address": {"city": "Athens"}},
-        {"title": "NoSite Diner", "phone": "+30 2", "web_site": "",
-         "emails": [], "address": {"city": "Athens"}},
-    ]
-    stats = maps_scraper.import_results(
-        session, project.id, entries, actor="test")
-    session.commit()
-    assert stats["created"] == 2
-    prospects = session.scalars(select(Prospect).where(
-        Prospect.project_id == project.id)).all()
-    assert len(prospects) == 2
-    by_name = {p.name: p for p in prospects}
-    cafe = by_name["Cafe Test"]
-    assert cafe.normalized_domain == "cafetest.example.com"
-    assert cafe.discovery_source == "google_maps"
-    sig = prospect_signals.get_signals(cafe)
-    assert sig["REVIEW_RATING"]["value"] == 4.5
-    assert sig["EMAIL_FOUND"]["value"] is True
-    assert sig["MAPS_POSITION"]["value"] == 1
-    diner = by_name["NoSite Diner"]
-    dsig = prospect_signals.get_signals(diner)
-    assert dsig["NO_WEBSITE"]["value"] is True
-    assert dsig["PHONE_ONLY"]["value"] is True
-
-
-@pytestmark_db
-def test_import_results_dedupes_by_domain(session, project):
-    entry = {"title": "Cafe Test", "web_site": "https://www.cafetest.example.com",
-             "category": "Cafe", "review_count": 10}
-    maps_scraper.import_results(session, project.id, [entry], actor="t")
-    session.commit()
-    # Second run, same domain, updated rating — should update, not dup.
-    entry2 = dict(entry, review_rating=4.9, review_count=11)
-    stats = maps_scraper.import_results(session, project.id, [entry2],
-                                        actor="t")
-    session.commit()
-    assert stats["created"] == 0
-    assert stats["updated"] == 1
-    rows = session.scalars(select(Prospect).where(
-        Prospect.project_id == project.id,
-        Prospect.normalized_domain == "cafetest.example.com")).all()
-    assert len(rows) == 1
-    sig = prospect_signals.get_signals(rows[0])
-    assert sig["REVIEW_RATING"]["value"] == 4.9

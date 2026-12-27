@@ -20,8 +20,6 @@ from app.schemas.prospecting import (
     DiscoveryRunCreate,
     DiscoveryRunListResponse,
     DiscoveryRunResponse,
-    MapsScrapeCreate,
-    MapsScrapeResponse,
     ProspectDetailResponse,
     ProspectEvidenceResponse,
     ProspectListResponse,
@@ -267,37 +265,6 @@ def cancel_discovery_run(
     run = DiscoveryService(session).cancel_run(
         run_id, project.id, actor=identity.owner)
     return _run_resp(run)
-
-
-# ── google maps scrape ───────────────────────────────────────────────────
-
-@router.post("/maps-scrape", response_model=MapsScrapeResponse,
-             status_code=status.HTTP_202_ACCEPTED)
-async def create_maps_scrape(
-    project_id_or_slug: str, data: MapsScrapeCreate,
-    identity: AuthIdentity = Depends(get_current_identity),
-    project_service: ProjectService = Depends(get_project_service),
-    session: Session = Depends(get_db_session),
-    queue=Depends(get_job_queue),
-):
-    """Queue a Google Maps scrape → prospects import job.
-
-    Requires the external scraper tool (docker image or binary) to be
-    reachable from the worker — see UGA_MAPS_SCRAPER_* settings.
-    """
-    project = project_service.get_project(
-        project_id_or_slug, owner=identity.owner)
-    svc = JobService(session, queue=queue)
-    job = svc.create_job(
-        JobCreate(
-            job_type="prospecting.maps_scrape",
-            payload=data.model_dump(),
-            max_attempts=1,
-        ),
-        project_id=project.id, actor=identity.owner)
-    job = await svc.enqueue_job(job.id, project.id, identity.owner)
-    session.commit()
-    return MapsScrapeResponse(job_id=job.id, status=job.status)
 
 
 # ── prospects ────────────────────────────────────────────────────────────

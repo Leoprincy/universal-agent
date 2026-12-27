@@ -92,25 +92,8 @@ services:
       UGA_SEARXNG_BASE_URL: ${UGA_SEARXNG_BASE_URL:-}
       UGA_INTELLIGENCE_MAX_RUN_SECONDS: ${UGA_INTELLIGENCE_MAX_RUN_SECONDS:-300}
       UGA_WORKSPACE_DIR: ${UGA_WORKSPACE_DIR:-}
-      UGA_MAPS_SCRAPER_MODE: ${UGA_MAPS_SCRAPER_MODE:-auto}
-      UGA_MAPS_SCRAPER_BIN: ${UGA_MAPS_SCRAPER_BIN:-}
-      UGA_MAPS_SCRAPER_IMAGE: ${UGA_MAPS_SCRAPER_IMAGE:-gosom/google-maps-scraper:latest}
-      UGA_MAPS_SCRAPER_DOCKER_VOLUME: ${UGA_MAPS_SCRAPER_DOCKER_VOLUME:-${COMPOSE_PROJECT_NAME:-uga-prod}_uga-maps-work}
-      UGA_MAPS_SCRAPER_PLAYWRIGHT_VOLUME: ${UGA_MAPS_SCRAPER_PLAYWRIGHT_VOLUME:-${COMPOSE_PROJECT_NAME:-uga-prod}_uga-maps-playwright}
-      UGA_MAPS_SCRAPER_TIMEOUT_SECONDS: ${UGA_MAPS_SCRAPER_TIMEOUT_SECONDS:-900}
-      UGA_MAPS_SCRAPER_MAX_QUERIES: ${UGA_MAPS_SCRAPER_MAX_QUERIES:-10}
-    group_add:
-      # docker.sock is root:root 0660 — gid 0 lets the worker spawn
-      # sibling scraper containers (docker-root-equivalent; personal
-      # single-user deployment only).
-      - "0"
     volumes:
       - ${UGA_WORKSPACE_HOST_DIR:-./workspace}:/data/workspace
-      # Lets the worker spawn sibling google-maps-scraper containers.
-      - /var/run/docker.sock:/var/run/docker.sock
-      # Shared scratch volume: mounted at /work here and inside each
-      # spawned scraper container (see app/services/maps_scraper.py).
-      - uga-maps-work:/work
     command: ["python", "-m", "app.workers"]
     depends_on:
       migrate:
@@ -137,7 +120,7 @@ services:
     logging: *default-logging
 
   searxng:
-    image: searxng/searxng:latest
+    image: searxng/searxng@sha256:992e08bf38881bbde050de6520b4f0c3bb766264e455b2629e2c202cd2fa3e44
     restart: unless-stopped
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
@@ -196,5 +179,3 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  uga-maps-work:
-  uga-maps-playwright:
