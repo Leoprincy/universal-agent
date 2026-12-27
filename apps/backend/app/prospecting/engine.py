@@ -279,6 +279,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                 return {"skipped": "cancelled"}
         s.commit()
 
+        prof = _profile_dict(profile)
         from app.core.icp import project_icp, icp_query_hints
         _icp = project_icp(getattr(project, "metadata_json", None))
         # ICP region backfills a sparse profile geography.
