@@ -368,3 +368,70 @@ def test_map_poi_classification():
     assert name == "Starbucks"
     assert extract_org_from_title("Restaurants", "https://osm.org/x",
                                   "map_poi") is None
+
+
+# ── OSM website enrichment ─────────────────────────────────────────────
+
+class _SR:
+    def __init__(self, url, title=""):
+        self.url = url
+        self.title = title
+
+
+def test_enrich_pick_skips_aggregators_and_prefers_name_domain():
+    from app.prospecting.engine import _enrich_pick
+    results = [
+        _SR("https://www.zomato.com/bangalore/x", "Zomato"),
+        _SR("https://www.tripadvisor.in/Restaurant_Review-x", "TA"),
+        _SR("https://magicpin.com/hyderabad/y", "MagicPin"),
+        _SR("https://blog.example.com/review", "A food blog"),
+        _SR("https://www.annahar-cafe.com/", "Annahar Cafe"),
+        _SR("https://directory.example.in/list", "Directory"),
+    ]
+    # name token 'annahar' appears in domain -> chosen over blog/directory
+    assert _enrich_pick(results, "Annahar Cafe") == \
+        "https://www.annahar-cafe.com/"
+    # nothing usable -> None (caller records a miss)
+    assert _enrich_pick(results[:3], "Obscure Place") is None
+
+
+def test_enrich_osm_pois_dedupes_and_bounds(monkeypatch):
+    import asyncio
+    from app.prospecting import engine
+
+    class _FakeSx:
+        name = "searxng"
+
+        def __init__(self, settings):
+            pass
+
+        async def search(self, q, max_results=8, timeout=None):
+            if "Second" in q:
+                return [_SR("https://www.second-place.com/",
+                            "Second Place")]
+            return [_SR("https://www.real-place.com/", "Real Place")]
+
+    monkeypatch.setattr(engine, "get_connector",
+                        lambda n: (lambda s: _FakeSx(s))
+                        if n == "searxng" else None)
+    pool = [
+        {"title": "Real Place", "url": "https://openstreetmap.org/n/1",
+         "osm_meta": {"osm_type": "n", "osm_id": 1, "has_website": False}},
+        {"title": "Real Place", "url": "https://openstreetmap.org/n/1",
+         "osm_meta": {"osm_type": "n", "osm_id": 1, "has_website": False}},
+        {"title": "Second Place", "url": "https://openstreetmap.org/n/2",
+         "osm_meta": {"osm_type": "n", "osm_id": 2, "has_website": False}},
+    ]
+    stats: dict = {}
+
+    class _Run:
+        status = "running"
+
+    out = asyncio.run(engine._enrich_osm_pois(
+        pool, 10, {"geography": "Hyderabad"}, None, stats, _Run()))
+    assert stats["osm_pois_unique"] == 2
+    assert len(out) == 2
+    assert all(c["provider"] == "osm_enrich" for c in out)
+    assert all(c["det_name"] for c in out)
+    assert out[0]["url"] == "https://www.real-place.com/"
+    assert out[0]["domain"] == "real-place.com"

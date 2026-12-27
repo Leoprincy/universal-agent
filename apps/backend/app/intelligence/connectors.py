@@ -657,7 +657,10 @@ class OverpassConnector:
         for word in sorted(_INDUSTRY_OSM_TAGS, key=len, reverse=True):
             area = re.sub(rf"(?i)\b{re.escape(word)}\b", " ", area)
         for extra in ("cloud kitchen", "food service", "fast food",
-                      "restaurant", "cafe", "catering", "bakery"):
+                      "restaurant", "cafe", "catering", "bakery",
+                      "official website", "association members",
+                      "list of", "businesses", "business", "companies",
+                      "directory"):
             area = re.sub(rf"(?i)\b{re.escape(extra)}\b", " ", area)
         area = re.sub(r"\s+", " ", area).strip(" ,-")
         if not area:
@@ -686,39 +689,68 @@ class OverpassConnector:
             await asyncio.sleep(wait)
         _overpass_last_call = loop.time()
 
-        # Only POIs that carry their own website are useful prospects —
-        # the admission gate requires an own domain anyway, so filter at
-        # the source (website or contact:website tag).
-        ql = (
-            f"[out:json][timeout:25];"
-            f"(nwr{tags}[\"website\"]({s},{w},{n},{e});"
-            f"nwr{tags}[\"contact:website\"]({s},{w},{n},{e}););"
-            f"out center tags {min(max(max_results, 40), 60)};"
-        )
-        data = None
-        for endpoint in _OVERPASS_ENDPOINTS:
-            try:
-                async with httpx.AsyncClient(timeout=eff_timeout,
-                                             trust_env=False) as client:
-                    resp = await client.post(
-                        endpoint, data={"data": ql},
-                        headers={"User-Agent":
-                                 "UGA-prospect-discovery/1.0 "
-                                 "(growth research)"})
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        break
-                    logger.info("overpass %s HTTP %s",
-                                endpoint.split("/")[2], resp.status_code)
-            except Exception as exc:
-                logger.info("overpass %s failed: %s",
-                            endpoint.split("/")[2], type(exc).__name__)
-        if data is None:
-            logger.warning("overpass: all endpoints failed")
-            return []
-
-        elements = data.get("elements") if isinstance(data, dict) else None
-        if not isinstance(elements, list):
+        # Return ALL named POIs of the target type — not only those with
+        # a website tag. OSM website coverage is sparse; POIs without a
+        # site go through the engine's SearXNG website-enrichment step,
+        # which finds their own domain before the admission gate runs.
+        # ``has_website`` in metadata distinguishes the two paths.
+        #
+        # The padded metro bbox is too large for one Overpass call
+        # (public instances time out / rate-limit), so it is split into
+        # 2x2 tiles queried sequentially under the global rate limit.
+        mid_lat = (s + n) / 2
+        mid_lon = (w + e) / 2
+        tiles = [(s, mid_lat, w, mid_lon), (s, mid_lat, mid_lon, e),
+                 (mid_lat, n, w, mid_lon), (mid_lat, n, mid_lon, e)]
+        out_cap = min(max(max_results, 120), 200)
+        elements: list[dict] = []
+        seen_el: set[str] = set()
+        for ts, tn, tw, te in tiles:
+            ql = (
+                f"[out:json][timeout:25];"
+                f"(nwr{tags}({ts},{tw},{tn},{te}););"
+                f"out center tags {out_cap};"
+            )
+            tile_data = None
+            for endpoint in _OVERPASS_ENDPOINTS:
+                wait = _OVERPASS_MIN_INTERVAL - (
+                    loop.time() - _overpass_last_call)
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                _overpass_last_call = loop.time()
+                try:
+                    async with httpx.AsyncClient(
+                            timeout=eff_timeout,
+                            trust_env=False) as client:
+                        resp = await client.post(
+                            endpoint, data={"data": ql},
+                            headers={"User-Agent":
+                                     "UGA-prospect-discovery/1.0 "
+                                     "(growth research)"})
+                        if resp.status_code == 200:
+                            tile_data = resp.json()
+                            break
+                        logger.info("overpass %s HTTP %s",
+                                    endpoint.split("/")[2],
+                                    resp.status_code)
+                except Exception as exc:
+                    logger.info("overpass %s failed: %s",
+                                endpoint.split("/")[2],
+                                type(exc).__name__)
+            if tile_data is None:
+                logger.warning("overpass: all endpoints failed for tile")
+                continue
+            for el in (tile_data.get("elements")
+                       if isinstance(tile_data, dict) else None) or []:
+                if not isinstance(el, dict):
+                    continue
+                key = f"{el.get('type')}:{el.get('id')}"
+                if key in seen_el:
+                    continue
+                seen_el.add(key)
+                elements.append(el)
+        if not elements:
+            logger.warning("overpass: no elements returned")
             return []
         out: list[SourceResult] = []
         for el in elements:
@@ -767,7 +799,10 @@ class OverpassConnector:
                     "area": area[:120],
                 },
             ))
-            if len(out) >= max_results:
+            # POI records are cheap — return the full tile harvest, not
+            # just max_results; the engine parks website-less POIs for
+            # enrichment and dedupes downstream.
+            if len(out) >= out_cap:
                 break
         return out
 

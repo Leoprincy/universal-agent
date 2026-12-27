@@ -76,6 +76,13 @@ class Settings(BaseSettings):
     rag_top_k: int = Field(default=8, ge=1, le=20)
     # Cosine-similarity floor for vector candidates (0 disables).
     rag_min_vector_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Stricter floor for ANSWER sufficiency when no FTS hit exists —
+    # keeps weakly-related chunks from triggering generation.
+    rag_sufficiency_vector_score: float = Field(default=0.6,
+                                               ge=0.0, le=1.0)
+    # Second LLM pass verifying the answer is supported by the cited
+    # excerpts; unsupported answers become clean refusals.
+    rag_verify_answer: bool = True
     # Full-text score floor is handled by ts_rank normalization instead.
     rag_max_docs_per_run: int = Field(default=500, ge=1, le=10000)
     rag_max_file_bytes: int = Field(default=2_000_000, ge=1024, le=50_000_000)

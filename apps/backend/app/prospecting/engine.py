@@ -347,6 +347,139 @@ async def _llm_enrich(candidates: list[dict[str, Any]],
             c["llm_industry"] = best.industry
 
 
+# Food/local aggregators that are never a business's own website — the
+# gate rejects most of these anyway, but skipping them here saves a
+# fetch+gate cycle per POI.
+_ENRICH_BAD_HOST_RE = re.compile(
+    r"(?i)(zomato|swiggy|tripadvisor|magicpin|justdial|indiamart|"
+    r"sulekha|diningo|burrp|reload|hoichoi|eater|timeout|lonelyplanet|"
+    r"makemytrip|goibibo|yatra|cleartrip|easemytrip|ixigo|agoda|"
+    r"booking|expedia|airbnb|oyo|treebo|"
+    r"homefoodi|eazydiner|dineout|restaurantguru|restaurantni|"
+    r"mappls|mapmyindia|wheree|blogger|litawards|architectural digest)")
+
+
+def _enrich_pick(results: list[Any], name: str) -> Optional[str]:
+    """Choose the most likely own-domain URL for an OSM POI name.
+
+    Skips hard-reject/platform hosts and food aggregators; prefers
+    domains containing a name token, then rank order.
+    """
+    from app.prospecting.gate import _is_hard_reject_host
+    # Drop tokens that match half the internet's domains.
+    stop = {"place", "world", "house", "hotel", "hotels", "restaurant",
+            "restaurants", "cafe", "cafes", "food", "kitchen", "house",
+            "the", "and", "inn", "resort", "grill", "kitchen"}
+    tokens = {t for t in re.findall(r"[a-z0-9]+", name.lower())
+              if len(t) > 2 and t not in stop}
+    if not tokens:
+        return None
+    best: tuple[int, int, str] | None = None
+    for i, res in enumerate(results):
+        url = (getattr(res, "url", "") or "").strip()
+        host = normalize_domain(url) or ""
+        if not host or _is_hard_reject_host(host):
+            continue
+        if _ENRICH_BAD_HOST_RE.search(host):
+            continue
+        # The domain must contain a name token — a title-only match on
+        # an unrelated domain is usually a review/directory page ABOUT
+        # the business, not its own site.
+        host_alnum = re.sub(r"[^a-z0-9]", "", host.lower())
+        domain_hit = any(t in host_alnum for t in tokens)
+        if not domain_hit:
+            continue
+        score = 2
+        title = (getattr(res, "title", "") or "").lower()
+        if name.lower() in title or title in name.lower():
+            score += 1
+        cand = (-score, i, url)
+        if best is None or cand < best:
+            best = cand
+    return best[2] if best else None
+
+
+async def _enrich_osm_pois(pool: list[dict[str, Any]], limit: int,
+                           prof: dict[str, Any], settings: Settings,
+                           stats: dict[str, Any],
+                           run: Any) -> list[dict[str, Any]]:
+    """Resolve own-websites for named OSM POIs via SearXNG.
+
+    One bounded metasearch per POI (``"<name>" <area>``); the chosen
+    domain still has to survive page fetch + the admission gate.
+    """
+    # Dedupe by OSM object id (queries overlap heavily).
+    seen_osm: set[str] = set()
+    unique: list[dict[str, Any]] = []
+    for c in pool:
+        meta = c.get("osm_meta") or {}
+        key = f"{meta.get('osm_type')}:{meta.get('osm_id')}"
+        if key in seen_osm:
+            continue
+        seen_osm.add(key)
+        unique.append(c)
+    stats["osm_pois_unique"] = len(unique)
+
+    cls = get_connector("searxng")
+    if cls is None:
+        stats["osm_enrich_error"] = "searxng_connector_missing"
+        return []
+    try:
+        searxng = cls(settings)
+    except Exception:
+        stats["osm_enrich_error"] = "searxng_init_failed"
+        return []
+
+    area = (prof.get("geography") or "").strip()
+    out: list[dict[str, Any]] = []
+    failures = 0
+    for c in unique[:limit]:
+        if run.status == "cancelled":
+            break
+        name = (c.get("title") or "").strip()
+        if not name:
+            continue
+        q = f'"{name}" {area}'.strip()[:300]
+        try:
+            results = await searxng.search(
+                q, max_results=8,
+                timeout=float(getattr(
+                    settings, "model_call_timeout_seconds", 60)))
+        except Exception:
+            results = []
+        stats["osm_enrich_queries"] = stats.get("osm_enrich_queries", 0) + 1
+        url = _enrich_pick(results, name)
+        if not url:
+            failures += 1
+            stats.setdefault("osm_enrich_misses", []).append(
+                {"name": name[:120], "query": q[:160]})
+            continue
+        dom = normalize_domain(url)
+        if not dom:
+            failures += 1
+            continue
+        meta = c.get("osm_meta") or {}
+        out.append({
+            "title": name[:300],
+            "det_name": name[:300],
+            "name_source": "osm_poi_enriched",
+            "entity_confidence": 0.6,
+            "url": url, "domain": dom,
+            "snippet": (f"OSM POI '{name}' "
+                        f"({meta.get('osm_type') or 'node'}/"
+                        f"{meta.get('osm_id')}); site found via "
+                        f"'{q[:120]}'")[:EVIDENCE_TEXT_CHARS],
+            "provider": "osm_enrich",
+            "query": q,
+            "osm_meta": meta,
+            "source_type": "organization_website",
+            "verified_fetch": False,
+            "enriched_from": "overpass_no_website",
+        })
+    stats["osm_enrich_failures"] = failures
+    return out
+
+
 async def run_discovery(sf: sessionmaker, settings: Settings,
                         run_id: str) -> dict[str, Any]:
     """Execute one prospect discovery run. Idempotent across job retries."""
@@ -419,6 +552,9 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
         # ── search across selected providers (failure-isolated) ──
         seen_urls: set[str] = set()
         candidates: list[dict[str, Any]] = []
+        # OSM POIs without a website tag can't pass the gate directly —
+        # they go to a separate pool for SearXNG website-enrichment.
+        osm_pool: list[dict[str, Any]] = []
         query_stats: list[dict[str, Any]] = []
         for q in queries:
             if run.status == "cancelled":
@@ -459,14 +595,22 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                     if not domain:
                         stats["rejected"] += 1
                         continue
-                    candidates.append({
+                    cand = {
                         "title": (res.title or domain)[:300],
                         "url": url, "domain": domain,
                         "snippet": (res.content or "")[:EVIDENCE_TEXT_CHARS],
                         "provider": conn.name,
                         "query": q,
                         "osm_meta": (res.metadata or {}),
-                    })
+                    }
+                    # Overpass POIs without a website tag: the "url" is an
+                    # openstreetmap.org map record — park them for the
+                    # enrichment step instead of spending candidate slots.
+                    if conn.name == "overpass" and \
+                            (res.metadata or {}).get("has_website") is False:
+                        osm_pool.append(cand)
+                        continue
+                    candidates.append(cand)
                     if len(candidates) >= max_candidates * 2:
                         break
             if len(candidates) >= max_candidates * 2:
@@ -477,6 +621,22 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
         # record them so stats are auditable rather than silently dropped.
         stats["candidates_over_cap"] = max(
             0, len(candidates) - max_candidates)
+        stats["osm_pois_without_website"] = len(osm_pool)
+
+        # ── OSM website enrichment ──────────────────────────────────
+        # Named POIs lacking a website tag: look each name up via
+        # SearXNG, pick its own domain (never an aggregator/directory),
+        # and promote it to a normal candidate — the fetch + admission
+        # gate still verify everything downstream.
+        enrich_limit = min(max(int(params.get("osm_enrich_limit", 30)),
+                               0), 60)
+        if osm_pool and enrich_limit:
+            enriched = await _enrich_osm_pois(
+                osm_pool, enrich_limit, prof, settings, stats, run)
+            if enriched:
+                stats["osm_enriched"] = len(enriched)
+                # Enriched orgs are high-signal — evaluate them first.
+                candidates = enriched + candidates
 
         # ── fetch top candidates' pages (bounded) ──
         fetched = 0
@@ -555,7 +715,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
             # map_poi, distinct from crawled org sites/directories.
             if c["provider"] == "nominatim":
                 c["source_type"] = "map_poi"
-            elif c["provider"] == "directory_extract":
+            elif c["provider"] in ("directory_extract", "osm_enrich"):
                 c["source_type"] = "organization_website"
             else:
                 c["source_type"] = classify_source(
@@ -569,10 +729,14 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                     c["source_type"] == "organization_website" and \
                     c.get("verified_fetch"):
                 c["det_name"] = clean_org_name(domain_label(c["domain"]))
+            # OSM POI titles ARE the venue's own name (subject to the
+            # generic-category filter inside clean_org_name).
+            if c["det_name"] is None and c["provider"] == "overpass":
+                c["det_name"] = clean_org_name(c.get("title"))
             c["entity_confidence"] = (
                 0.8 if c["det_name"] and c.get("verified_fetch") else
                 0.6 if c["det_name"] else 0.2)
-            c["name_source"] = "deterministic"
+            c["name_source"] = c.get("name_source") or "deterministic"
 
         # ── optional bounded LLM enrichment (one call, validated) ──
         if params.get("use_model_enrichment") and \

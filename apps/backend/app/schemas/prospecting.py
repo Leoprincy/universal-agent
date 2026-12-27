@@ -90,6 +90,7 @@ class DiscoveryRunCreate(BaseModel):
     max_pages: int = Field(default=6, ge=0, le=15)
     max_candidates: int = Field(default=15, ge=1, le=40)
     use_model_enrichment: bool = False
+    osm_enrich_limit: int = Field(default=30, ge=0, le=60)
 
 
 class DiscoveryRunResponse(BaseModel):

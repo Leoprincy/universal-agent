@@ -32,6 +32,23 @@ HARD_REJECT_DOMAINS = {
     "crunchbase.com", "opencorporates.com", "mapquest.com",
     "openstreetmap.org", "mapcarta.com", "foursquare.com",
     "chamberofcommerce.com",
+    # OTAs / hotel & travel booking (a listing page is not the business)
+    "makemytrip.com", "goibibo.com", "yatra.com", "cleartrip.com",
+    "easemytrip.com", "ixigo.com", "agoda.com", "booking.com",
+    "expedia.com", "hotels.com", "trip.com", "airbnb.com", "oyo.com",
+    "oyo.rooms", "treebo.com", "stayzilla.com", "homestays.com",
+    # food & local directories / review platforms
+    "homefoodi.com", "eazydiner.com", "dineout.co.in", "dineout.com",
+    "restaurantguru.com", "restaurantni.com", "magicpin.com",
+    "burrp.com", "reload.in", "hoichoi.com", "wheree.com",
+    "mappls.com", "mapmyindia.com", "mappls.com",
+    # blogs / award / creative directories
+    "blogger.com", "litawards.com", "thehindu.com", "hindustantimes.com",
+    "deccanchronicle.com", "timesofindia.indiatimes.com",
+    "indiatimes.com", "ndtv.com", "thebetterindia.com",
+    "enidhi.net", "foodaholix.com", "foodaholix.in", "plantspack.com",
+    # hotel-booking doorway domains (e.g. *.hyderabad-hotel.com)
+    "hyderabad-hotel.com",
     # job boards
     "naukri.com", "foundit.com", "monster.com", "shine.com",
     "glassdoor.com", "indeed.com", "naukri.in", "monsterindia.com",
@@ -183,6 +200,13 @@ def evaluate_candidate(*, url: str, title: str = "", snippet: str = "",
                        "directory_listing", "job_posting", "government"):
         return {"verdict": "reject",
                 "reason": f"source_type_not_prospect:{source_type}",
+                "checks": checks}
+
+    # Directory anchor-text names are the weakest signal — require the
+    # org's own page to have been fetched and name-verified.
+    if provider == "directory_extract" and not verified_fetch:
+        return {"verdict": "reject",
+                "reason": "directory_anchor_unverified_fetch",
                 "checks": checks}
 
     # Domain must resolve and the fetched homepage should match the name.
