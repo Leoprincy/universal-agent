@@ -692,7 +692,7 @@ class OverpassConnector:
             f"[out:json][timeout:25];"
             f"(nwr{tags}[\"website\"]({s},{w},{n},{e});"
             f"nwr{tags}[\"contact:website\"]({s},{w},{n},{e}););"
-            f"out center tags {min(max_results, 60)};"
+            f"out center tags {min(max(max_results, 40), 60)};"
         )
         data = None
         for endpoint in _OVERPASS_ENDPOINTS:

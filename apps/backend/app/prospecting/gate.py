@@ -42,6 +42,7 @@ HARD_REJECT_DOMAINS = {
     # file/asset hosts
     "drive.google.com", "docs.google.com", "dropbox.com",
     "wetransfer.com", "mega.nz", "mediafire.com",
+    "goo.gl", "maps.app.goo.gl", "maps.google.com", "share.google",
 }
 
 # TLD-ish or host patterns that indicate non-ownable platforms.
@@ -73,6 +74,8 @@ _BAD_ORG_NAMES = {
 }
 
 _PDF_RE = re.compile(r"\.(pdf|docx?|xlsx?|pptx?|csv)(\?|#|$)", re.I)
+_DOMAIN_AS_NAME_RE = re.compile(
+    r"(?i)\b[a-z0-9-]+\.(com|in|co|net|org|io)\b")
 
 
 def _host_of(url: str) -> str:
@@ -166,6 +169,9 @@ def evaluate_candidate(*, url: str, title: str = "", snippet: str = "",
                 "checks": checks}
     if name.lower() in _BAD_ORG_NAMES:
         return {"verdict": "reject", "reason": "generic_category_name",
+                "checks": checks}
+    if _DOMAIN_AS_NAME_RE.search(name):
+        return {"verdict": "reject", "reason": "domain_used_as_name",
                 "checks": checks}
     if looks_like_article_title(name):
         return {"verdict": "reject", "reason": "article_title_as_name",
