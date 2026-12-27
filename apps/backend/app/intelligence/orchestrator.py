@@ -661,12 +661,25 @@ class _Orchestrator:
         p = session.get(Project, self._project_id)
         run = session.get(IntelligenceRun, self.run_id)
         params = (run.parameters_json if run is not None else None) or {}
+        # Project ICP supplies defaults (region/language) — explicit run
+        # parameters always win over project metadata.
+        from app.core.icp import project_icp, research_param_defaults
+        _icp = project_icp(getattr(p, "metadata_json", None))
+        params = {**research_param_defaults(
+            getattr(p, "metadata_json", None),
+            target_audience=getattr(p, "target_audience", None)),
+            **params}
+        icp_facts = _icp.get("approved_facts") or []
         self._sources = [{
             "type": "user_context", "ref": f"project:{p.slug}",
             "content": "\n".join(x for x in [
                 f"Product: {p.name} ({p.category})",
                 p.description or "",
                 f"Target audience: {p.target_audience or 'unspecified'}",
+                f"Region: {_icp.get('region') or params.get('geography') or 'unspecified'}",
+                ("Approved product facts:\n" + "\n".join(
+                    f"- {f}" for f in icp_facts)) if icp_facts else "",
+                ("ICP: " + _icp["icp"]) if _icp.get("icp") else "",
             ] if x),
         }]
         for url in self.source_urls:
@@ -894,18 +907,36 @@ class _Orchestrator:
             "with 1-5 concise, evidence-grounded findings. kinds: "
             "product_context|market|competitor|customer|finding|other. "
             "confidence 0-1 reflects evidence strength. Never invent facts; "
-            "mark weakly-supported items low. Output JSON only."
+            "mark weakly-supported items low. Output JSON only.\n"
+            "Rules: every finding MUST cite a real source_ref taken verbatim "
+            "from the provided sources; if no source supports a claim, omit "
+            "it. Marketplaces, delivery apps, aggregators and directories are "
+            "NOT competitors unless the project facts say they offer the same "
+            "service — classify them as market or other instead."
         )
         batch = await self._model_call("research_synthesis", system, user)
         prov = "mock_simulated" if self._simulated else "model_hypothesis"
+        real_refs = {s.get("ref") for s in self._sources
+                     if s.get("type") != "user_context"}
+        real_refs |= {s.get("url") for s in self._sources if s.get("url")}
         count = 0
         for f in batch.findings[:FINDINGS_LIMIT]:
+            kind = f.kind if f.kind in (
+                "product_context", "market", "competitor", "customer",
+                "finding", "other") else "finding"
+            # Require a real cited source for factual kinds; anything
+            # unsupported stays a labelled hypothesis, never a fact.
+            cited = (f.source_ref or "") in real_refs or \
+                any(r and r in (f.source_ref or "")
+                    for r in real_refs if r)
+            if kind in ("competitor", "customer", "market") and not cited:
+                kind = "finding"
             self._knowledge(
                 session,
-                kind=f.kind if f.kind in (
-                    "product_context", "market", "competitor", "customer",
-                    "finding", "other") else "finding",
-                title=f.title, content=f.content, provenance=prov,
+                kind=kind,
+                title=("[hypothesis] " if prov == "model_hypothesis"
+                       and not cited else "") + f.title,
+                content=f.content, provenance=prov,
                 source_ref=f.source_ref, confidence=f.confidence,
             )
             count += 1

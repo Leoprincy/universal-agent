@@ -279,12 +279,19 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                 return {"skipped": "cancelled"}
         s.commit()
 
-        prof = _profile_dict(profile)
+        from app.core.icp import project_icp, icp_query_hints
+        _icp = project_icp(getattr(project, "metadata_json", None))
+        # ICP region backfills a sparse profile geography.
+        if not prof.get("geography") and _icp.get("region"):
+            prof["geography"] = _icp["region"]
+        _proj_ctx = {
+            "name": project.name, "description": project.description or "",
+            "category": project.category,
+            "target_audience": project.target_audience or "",
+            "icp": _icp.get("icp") or "",
+        }
         queries = build_prospect_queries(
-            prof,
-            {"name": project.name, "description": project.description or "",
-             "category": project.category,
-             "target_audience": project.target_audience or ""},
+            prof, _proj_ctx,
             cap=int(params.get("max_queries", 4)))
         stats["queries"] = len(queries)
         stats["query_texts"] = queries[:8]
@@ -451,6 +458,27 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
             if not name:
                 stats["unmatched"] = stats.get("unmatched", 0) + 1
                 continue
+
+            # Admission gate: own-domain organisation only. Every reject
+            # is recorded with a reason — never silently dropped.
+            from app.prospecting.gate import evaluate_candidate
+            _gate = evaluate_candidate(
+                url=c["url"], title=c.get("title") or "",
+                snippet=c.get("snippet") or "",
+                page_text=c.get("page_text") or "",
+                source_type=c["source_type"], org_name=name,
+                verified_fetch=bool(c.get("verified_fetch")),
+                provider=c.get("provider") or "")
+            if _gate["verdict"] != "accept":
+                stats["gate_rejected"] = stats.get("gate_rejected", 0) + 1
+                stats.setdefault("gate_rejections", []).append({
+                    "url": c["url"][:300], "org": name[:200],
+                    "reason": _gate["reason"],
+                    "source_type": c["source_type"],
+                })
+                continue
+            c["gate"] = _gate["checks"]
+
             norm_name = normalize_name(name)
             geo_val = profile.geography
             prospect_dict = {
@@ -502,6 +530,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                     "confidence": c.get("entity_confidence", 0.2),
                     "name_source": c.get("name_source", "deterministic"),
                     "last_run_id": run_id,
+                    "gate": c.get("gate"),
                 }
                 match.metadata_json = meta
                 if classification == "identified_organization" and \
@@ -542,6 +571,7 @@ async def run_discovery(sf: sessionmaker, settings: Settings,
                             "confidence": c.get("entity_confidence", 0.2),
                             "name_source": c.get("name_source",
                                                   "deterministic"),
+                            "gate": c.get("gate"),
                         },
                     })
                 s.add(prospect)

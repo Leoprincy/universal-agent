@@ -294,11 +294,22 @@ def test_redirect_loop_bounded(monkeypatch):
     assert len(_FakeClient.instances[0].requests) == fetcher.MAX_REDIRECTS + 1
 
 
-def test_oversized_response_rejected(monkeypatch):
+def test_oversized_response_truncated_not_refused(monkeypatch):
+    # Bodies over MAX_BODY_BYTES are truncated (first ~2MB kept), not
+    # refused — only bodies beyond MAX_HARD_BYTES are rejected.
     _dns(monkeypatch, {})
     big = b"x" * (fetcher.MAX_BODY_BYTES + 10)
     _patch_client(monkeypatch, [_FakeResponse(200, big)])
     res = _run(fetch_public_url("https://example.com/big"))
+    assert "error" not in res
+    assert res.get("truncated") is True
+
+
+def test_huge_response_rejected(monkeypatch):
+    _dns(monkeypatch, {})
+    big = b"x" * (fetcher.MAX_HARD_BYTES + 10)
+    _patch_client(monkeypatch, [_FakeResponse(200, big)])
+    res = _run(fetch_public_url("https://example.com/huge"))
     assert res["error"] == "response_too_large"
 
 

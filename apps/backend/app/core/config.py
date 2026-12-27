@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     # Prospect discovery provider chain (comma-separated connector names).
     # Empty = profile-aware auto selection (brave->nominatim->hn_algolia).
     prospecting_search_providers: str = ""
+    # Official Google Places API (New) — opt-in only; connector is inert
+    # without a key and must also be listed in prospecting_search_providers.
+    places_api_key: SecretStr | None = None
+    places_max_results: int = Field(default=20, ge=0, le=200)
     # Knowledge freshness: external observations and model output expire
     # after this many days; user-provided facts do not auto-expire.
     knowledge_ttl_days: int = Field(default=30, ge=1, le=3650)

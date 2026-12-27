@@ -561,3 +561,279 @@ class SearxngConnector:
                 },
             ))
         return results
+
+
+# ---------------------------------------------------------------------------
+# OpenStreetMap Overpass API — structured POI discovery (ICP-driven).
+# ---------------------------------------------------------------------------
+
+_OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter"
+_OVERPASS_MIN_INTERVAL = 5.0  # seconds between calls (public-instance etiquette)
+_overpass_last_call = 0.0
+
+# Map common prospect industries to OSM tag queries. Kept deliberately
+# small and explicit — no scraping, official public API, attribution kept.
+_INDUSTRY_OSM_TAGS: dict[str, str] = {
+    "restaurant": '["amenity"~"^(restaurant|fast_food|cafe)$"]',
+    "food": '"amenity"~"^(restaurant|fast_food|cafe|food_court)$"',
+    "fast food": '["amenity"="fast_food"]',
+    "cafe": '["amenity"="cafe"]',
+    "bakery": '["shop"="bakery"]',
+    "catering": '["amenity"="cafe"]',
+}
+
+
+def _osm_query_for(text: str) -> str | None:
+    """Return an Overpass tag filter for a query mentioning a known
+    industry, else None."""
+    t = (text or "").lower()
+    for key, tags in sorted(_INDUSTRY_OSM_TAGS.items(),
+                            key=lambda kv: -len(kv[0])):
+        if key in t:
+            return tags
+    return '["amenity"~"^(restaurant|fast_food|cafe)$"]'
+
+
+@register_connector("overpass")
+class OverpassConnector:
+    """OpenStreetMap Overpass API — named POIs (name, address, phone,
+    website, opening_hours) inside a target area.
+
+    Query format: ``<industry words> in <area>`` — the area is resolved via
+    Nominatim (viewbox). Rate-limited to one call per 5s, attribution
+    "© OpenStreetMap contributors" is stored in result metadata.
+    Only named features with at least one contact/website tag or a clear
+    business tag are returned — unnamed map geometry is dropped upstream.
+    """
+
+    name = "overpass"
+    simulated = False
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    async def _area_bbox(self, area: str, timeout: float) -> list[float] | None:
+        import httpx
+        import urllib.parse
+        params = urllib.parse.urlencode({
+            "q": area, "format": "jsonv2", "limit": 1,
+        })
+        try:
+            async with httpx.AsyncClient(timeout=timeout,
+                                         trust_env=False) as client:
+                resp = await client.get(
+                    f"https://nominatim.openstreetmap.org/search?{params}",
+                    headers={"User-Agent":
+                             "UGA-prospect-discovery/1.0 (growth research)"})
+                if resp.status_code != 200:
+                    return None
+                data = resp.json()
+                if data and isinstance(data[0], dict):
+                    bb = data[0].get("boundingbox")
+                    if isinstance(bb, list) and len(bb) == 4:
+                        return [float(x) for x in bb]
+        except Exception:
+            return None
+        return None
+
+    async def search(self, query: str, *,
+                     max_results: int = 25,
+                     timeout: float | None = None) -> list[SourceResult]:
+        import asyncio
+        import httpx
+
+        q = (query or "").strip()
+        m = re.search(r"\bin\s+(.+)$", q, re.I)
+        area = (m.group(1) if m else q).strip()
+        industry_part = q[:m.start()].strip() if m else q
+        if not area:
+            return []
+        tags = _osm_query_for(industry_part)
+        eff_timeout = min(float(timeout or CONNECTOR_TIMEOUT), 30.0)
+
+        bbox = await self._area_bbox(area, eff_timeout)
+        if not bbox:
+            logger.warning("overpass: could not resolve area %r", area[:80])
+            return []
+        s, n, w, e = bbox
+        # Small padding so boundary businesses are included.
+        pad_lat = (n - s) * 0.15
+        pad_lon = (e - w) * 0.15
+        s, n = s - pad_lat, n + pad_lat
+        w, e = w - pad_lon, e + pad_lon
+
+        global _overpass_last_call
+        loop = asyncio.get_event_loop()
+        wait = _OVERPASS_MIN_INTERVAL - (loop.time() - _overpass_last_call)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        _overpass_last_call = loop.time()
+
+        ql = (
+            f"[out:json][timeout:25];"
+            f"(nwr{tags}({s},{w},{n},{e}););"
+            f"out center tags {min(max_results, 60)};"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=eff_timeout,
+                                         trust_env=False) as client:
+                resp = await client.post(
+                    _OVERPASS_ENDPOINT, data={"data": ql},
+                    headers={"User-Agent":
+                             "UGA-prospect-discovery/1.0 (growth research)"})
+                if resp.status_code != 200:
+                    logger.warning("overpass HTTP %s", resp.status_code)
+                    return []
+                data = resp.json()
+        except Exception as exc:
+            logger.warning("overpass failed: %s", type(exc).__name__)
+            return []
+
+        elements = data.get("elements") if isinstance(data, dict) else None
+        if not isinstance(elements, list):
+            return []
+        out: list[SourceResult] = []
+        for el in elements:
+            if not isinstance(el, dict):
+                continue
+            t = el.get("tags") or {}
+            name = (t.get("name") or "").strip()
+            if not name:
+                continue  # unnamed geometry is not a prospect
+            website = (t.get("website") or t.get("contact:website")
+                       or t.get("url") or "").strip()
+            phone = (t.get("phone") or t.get("contact:phone") or "").strip()
+            addr = t.get("addr:housenumber", "") + " " + \
+                t.get("addr:street", "")
+            addr = " ".join(addr.split())[:200]
+            osm_type = el.get("type", "n")
+            osm_id = el.get("id")
+            center = el.get("center") or {}
+            osm_url = (f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
+                       if osm_id else None)
+            content_parts = [t.get("amenity") or t.get("shop") or "poi"]
+            if addr:
+                content_parts.append(addr)
+            if phone:
+                content_parts.append(f"tel:{phone}")
+            if t.get("opening_hours"):
+                content_parts.append(f"hours:{t['opening_hours']}")
+            out.append(SourceResult(
+                type="search_result",
+                ref=website or osm_url or f"osm:{osm_type}/{osm_id}",
+                title=name[:200],
+                url=website or osm_url,
+                content="; ".join(content_parts)[:500],
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "osm_type": osm_type, "osm_id": osm_id,
+                    "osm_tags": {k: v for k, v in t.items()
+                                 if k.startswith(("addr:", "contact:",
+                                                  "opening_hours",
+                                                  "phone", "website"))},
+                    "has_website": bool(website),
+                    "phone": phone or None,
+                    "lat": center.get("lat"), "lon": center.get("lon"),
+                    "attribution": "© OpenStreetMap contributors",
+                    "area": area[:120],
+                },
+            ))
+            if len(out) >= max_results:
+                break
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Google Places API (official) — opt-in only, quota-capped.
+# ---------------------------------------------------------------------------
+
+@register_connector("places")
+class PlacesConnector:
+    """Official Google Places API (New) Text Search.
+
+    Disabled unless ``UGA_PLACES_API_KEY`` is set AND ``places`` appears in
+    ``UGA_PROSPECTING_SEARCH_PROVIDERS``. Results are capped by
+    ``UGA_PLACES_MAX_RESULTS`` (default 20/run) to respect quota. Stores
+    only organisation-level fields: name, website, formatted address,
+    business status — never reviews or personal data.
+    """
+
+    name = "places"
+    simulated = False
+    _ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._quota_used = 0
+
+    def _api_key(self) -> str | None:
+        return getattr(self._settings, "places_api_key", None) or None
+
+    async def search(self, query: str, *,
+                     max_results: int = 10,
+                     timeout: float | None = None) -> list[SourceResult]:
+        import httpx
+
+        key = self._api_key()
+        if not key:
+            return []
+        cap = int(getattr(self._settings, "places_max_results", 20) or 20)
+        remaining = max(0, cap - self._quota_used)
+        if remaining <= 0:
+            logger.info("places quota exhausted for this run")
+            return []
+        q = (query or "").strip()
+        if not q:
+            return []
+        eff_timeout = min(float(timeout or CONNECTOR_TIMEOUT), 20.0)
+        body = {
+            "textQuery": q[:400],
+            "pageSize": min(max_results, remaining, 20),
+            "languageCode": "en",
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": key,
+            "X-Goog-FieldMask": (
+                "places.id,places.displayName,places.websiteUri,"
+                "places.formattedAddress,places.businessStatus,"
+                "places.types"),
+        }
+        try:
+            async with httpx.AsyncClient(timeout=eff_timeout,
+                                         trust_env=False) as client:
+                resp = await client.post(self._ENDPOINT, json=body,
+                                         headers=headers)
+                if resp.status_code != 200:
+                    logger.warning("places HTTP %s", resp.status_code)
+                    return []
+                data = resp.json()
+        except Exception as exc:
+            logger.warning("places failed: %s", type(exc).__name__)
+            return []
+        self._quota_used += len(data.get("places") or [])
+        out: list[SourceResult] = []
+        for p in (data.get("places") or [])[:max_results]:
+            if not isinstance(p, dict):
+                continue
+            name = ((p.get("displayName") or {}).get("text") or "").strip()
+            website = (p.get("websiteUri") or "").strip()
+            if not name or not website:
+                continue
+            out.append(SourceResult(
+                type="search_result",
+                ref=website,
+                title=name[:200],
+                url=website,
+                content=(p.get("formattedAddress") or "")[:400],
+                connector=self.name,
+                simulated=False,
+                metadata={
+                    "places_id": p.get("id"),
+                    "business_status": p.get("businessStatus"),
+                    "types": p.get("types") or [],
+                    "has_website": True,
+                },
+            ))
+        return out

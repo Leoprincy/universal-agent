@@ -33,6 +33,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import re
 import socket
 from typing import Any, Optional
 from urllib.parse import urljoin, urlsplit
@@ -47,9 +48,73 @@ MAX_REDIRECTS = 3
 CONNECT_TIMEOUT = 5.0
 READ_TIMEOUT = 10.0
 TOTAL_TIMEOUT = 15.0
-MAX_BODY_BYTES = 200_000
+MAX_BODY_BYTES = 2_000_000      # stream cap — keep first ~2MB, truncate
+MAX_HARD_BYTES = 8_000_000      # beyond this we stop entirely
 MAX_TEXT_CHARS = 8_000
 USER_AGENT = "UGA-ResearchBot/0.1 (+self-hosted; respects robots.txt)"
+
+# Bot-block / deny / captcha markers — such pages are never stored as
+# content. Checked against the RAW body before tag stripping.
+_BLOCKED_MARKERS = (
+    "access denied", "accessdenied", "reference #", "errors.edgesuite.net",
+    "attention required! | cloudflare", "cf-chl-", "challenge-platform",
+    "verify you are human", "verify you're human", "are you a robot",
+    "pardon our interruption", "request blocked", "403 forbidden",
+    "captcha", "incapsula incident", "imperva", "datadome",
+    "px-captcha", "perimeterx", "akamai", "sucuri website firewall",
+)
+
+_JS_SHELL_MARKERS = (
+    "enable javascript", "javascript is required", "you need to enable",
+    "<div id=\"root\"></div>", "<div id=\"app\"></div>",
+    "<div id=\"__next\"></div>", "noscript", "please enable js",
+)
+
+
+def _classify_body(raw_text: str) -> str | None:
+    """Return 'blocked' | 'needs_render' | None for suspicious bodies."""
+    low = raw_text[:50_000].lower()
+    for m in _BLOCKED_MARKERS:
+        if m in low:
+            return "blocked"
+    stripped_len = len(re.sub(r"<[^>]+>", " ", raw_text).strip())
+    if stripped_len < 400:
+        for m in _JS_SHELL_MARKERS:
+            if m in low:
+                return "needs_render"
+    return None
+
+
+# robots.txt cache: scheme://host -> robotparser (or None on failure)
+_robots_cache: dict[str, Any] = {}
+
+
+def _robots_allows(url: str) -> bool:
+    """Respect robots.txt for the URL's origin. Fail-open on fetch errors
+    (a missing robots.txt means allowed), fail-closed only on explicit
+    disallow. Cached per origin."""
+    try:
+        parts = urlsplit(url)
+        origin = f"{parts.scheme}://{parts.netloc}".lower()
+    except Exception:
+        return True
+    if origin in _robots_cache:
+        rp = _robots_cache[origin]
+    else:
+        import urllib.robotparser
+        rp = urllib.robotparser.RobotFileParser()
+        rp.set_url(f"{origin}/robots.txt")
+        try:
+            rp.read()
+        except Exception:
+            rp = None
+        _robots_cache[origin] = rp
+    if rp is None:
+        return True
+    try:
+        return bool(rp.can_fetch(USER_AGENT, url))
+    except Exception:
+        return True
 
 HOSTNAME_DENYLIST = {
     "localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback",
@@ -201,6 +266,9 @@ async def fetch_public_url(url: str, include_raw: bool = False,
     configured total-time bound, e.g. a run's remaining deadline.
     """
     current = url.strip()
+    if not _robots_allows(current):
+        return {"url": _safe_url_for_record(current), "status": None,
+                "text": "", "error": "robots_disallowed"}
     total_timeout = TOTAL_TIMEOUT
     if timeout is not None:
         total_timeout = min(TOTAL_TIMEOUT, max(0.001, timeout))
@@ -239,21 +307,41 @@ async def fetch_public_url(url: str, include_raw: bool = False,
                                 "error": "redirect_without_location"}
                     current = urljoin(current, location)
                     continue
-                # Stream-read with hard cap.
+                # Stream-read: keep the first MAX_BODY_BYTES and mark
+                # truncated; only hard-stop beyond MAX_HARD_BYTES.
                 chunks: list[bytes] = []
                 total = 0
+                truncated = False
                 async for chunk in resp.aiter_bytes(65536):
                     total += len(chunk)
-                    if total > MAX_BODY_BYTES:
+                    if total > MAX_HARD_BYTES:
                         await resp.aclose()
                         return {"url": _safe_url_for_record(current),
                                 "status": resp.status_code, "text": "",
                                 "error": "response_too_large"}
-                    chunks.append(chunk)
+                    if total <= MAX_BODY_BYTES:
+                        chunks.append(chunk)
+                    else:
+                        truncated = True
+                        # keep partial head up to the cap
+                        keep = MAX_BODY_BYTES - (total - len(chunk))
+                        if keep > 0:
+                            chunks.append(chunk[:keep])
                 await resp.aclose()
                 body = b"".join(chunks)
-                import re
-                text = body.decode("utf-8", errors="replace")
+                raw_text = body.decode("utf-8", errors="replace")
+                # Bot-block / deny / captcha pages are never stored as
+                # content — callers must not treat them as fetched.
+                verdict = _classify_body(raw_text)
+                if verdict == "blocked":
+                    return {"url": _safe_url_for_record(current),
+                            "status": resp.status_code, "text": "",
+                            "error": "blocked_page"}
+                if verdict == "needs_render":
+                    return {"url": _safe_url_for_record(current),
+                            "status": resp.status_code, "text": "",
+                            "error": "needs_render"}
+                text = raw_text
                 text = re.sub(
                     r"<script[\s\S]*?</script>|<style[\s\S]*?</style>",
                     " ", text, flags=re.I,
@@ -262,6 +350,8 @@ async def fetch_public_url(url: str, include_raw: bool = False,
                 text = re.sub(r"\s+", " ", text).strip()[:MAX_TEXT_CHARS]
                 result = {"url": _safe_url_for_record(current),
                           "status": resp.status_code, "text": text}
+                if truncated:
+                    result["truncated"] = True
                 if include_raw:
                     result["raw_html"] = body.decode(
                         "utf-8", errors="replace")[:MAX_BODY_BYTES]
